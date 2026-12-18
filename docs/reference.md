@@ -1,0 +1,130 @@
+# ProjectTrail reference
+
+[Back to the quick start](../README.md) · [Command line](#work-from-any-repository) · [History](#import-history) · [Storage and recovery](#storage-and-recovery) · [Development](#development) · [Historical imports and benchmarks](#historical-imports-and-benchmarks)
+
+## Read the board
+
+Open [All intentions](http://127.0.0.1:43173/intentions) or choose a project or group. To find out whether playback resumes on launch, open that goal and follow its evidence.
+
+| Question | Where to look |
+| --- | --- |
+| Which part changed? | Filter by Features, Engineering or Exploration. Expand a category. **Across** compares the whole category, including other outcomes. |
+| When did it change? | Each row gives the date range and prompt counts by day, month, quarter or year. A filled circle marks the last active period. Undated prompts stay separate. |
+| Why do the totals differ? | One prompt can advance several intentions. It counts once in the header and once on each relevant row. |
+| What did I decide? | Open the intention for its history, linked replacements and your edits. Use **Source prompts** to search saved messages. **Drafts** shows alternate groupings when available. |
+
+A generated proposal can suggest what you accepted. Only your edits record a personal decision. Requests alone cannot establish that a feature shipped. Check the implementation or test result separately.
+
+## Work from any repository
+
+The checkout already supports `npm run trail -- help`. For a shorter command and the [Codex skill](../skills/project-trail/SKILL.md) across repositories, run the following once from the checkout on macOS. Keep the checkout in place and put `~/.local/bin` on your `PATH`. Check existing destinations before linking.
+
+```sh
+mkdir -p "$HOME/.local/bin" "$HOME/.agents/skills"
+ln -sh "$PWD/bin/trail.mjs" "$HOME/.local/bin/trail"
+ln -sh "$PWD/skills/project-trail" "$HOME/.agents/skills/project-trail"
+trail help
+```
+
+Use your own checkout paths in this example. Relative paths resolve from your current directory.
+
+```sh
+trail project add ../client Client
+trail project add ../server Server
+trail group create Playback Client Server
+trail intention create Client 'Resume playback on the next launch'
+trail intention list Playback
+trail open Playback
+```
+
+Use exact names or IDs. `trail project list` shows registered projects only. Copy an intention ID from the list to inspect or edit it with `trail intention show ID`, `trail intention pause ID 'Waiting for the server'` or `trail intention reopen ID`. A merge keeps the first intention’s decision. A split carries selected citations to the new goal.
+
+In a new Codex session, try “Use $project-trail to tell me where Playback stands. Show the evidence for the latest decision.” Ask explicitly for analysis when you want proposals. Codex sees the selected evidence and submits cited suggestions through the CLI. Later suggestions preserve your decisions and title corrections.
+
+To uninstall, verify the two symlinks with `ls -ld` and remove just those links with `unlink`. Your library stays in place.
+
+## Import history
+
+If you skipped the optional installation above, replace `trail` with `npm run trail --` in commands run from the ProjectTrail folder.
+
+**These commands can print private messages.** Keep the output local. Use a registered Git checkout and a signed-in Codex CLI for a fresh read.
+
+| Command | Effect |
+| --- | --- |
+| `npm run history -- ../client` | Count locally readable history from the ProjectTrail checkout without updating the library. |
+| `trail history read Client` | Import human requests and replies, fill missing Codex dates where possible and return saved evidence. |
+| `trail history list Client` | Read the saved evidence without scanning local chats again. |
+
+A read collects evidence for later analysis. It never runs inference. Check `providers`, `skipped` and `gaps` before relying on coverage. The counts describe this scan. The `sources` list also includes earlier evidence, even if a chat has disappeared.
+
+### Recover history after a move
+
+On Projects, expand the historical folder summary. Under **Archived projects**, verify the old checkout’s identity, then choose **Link to project**. Similar names alone are insufficient. Linking updates the card totals. The next explicit history read includes the missing folder. If it returns, the link becomes inactive. **Unlink** preserves imported evidence and decisions.
+
+For a reviewed batch, use `trail project link-history < links.json`. Supply the current revision from `trail project list` and absolute paths. The whole batch must validate.
+
+```json
+{"revision": 7, "links": [{"from": "/old/client", "to": "/current/client"}]}
+```
+
+<details>
+<summary>Coverage, citations and missing dates</summary>
+
+- **Discovery.** Studio reads local provider metadata and shows activity totals. A separate `TRAIL_HOME` changes the library but still uses the process’s provider directories. Counts can differ from an import, which checks registered worktrees and the active Codex account.
+- **Codex.** The [reader](../scripts/codex.ts) uses the signed-in App Server and indexed local threads, including archives. Deleted, unindexed, cloud-only or differently scoped chats may be absent. The process has a two-minute limit. The import rejects more than 20,000 collected messages before filtering.
+- **Claude Code files.** The [local reader](../scripts/claude.ts) reads top-level transcripts under `~/.claude/projects/`. They may span accounts. It checks working directories and excludes subagents, shell actions, tool output and attachment bytes. Missing origin metadata and image-only prompts can leave gaps. No Claude executable or API key is needed.
+- **Citations.** The library retains provider, chat, turn and item identities. Older numeric snapshot citations match live Codex evidence only when kind, normalized text and minute identify a unique pair in the same project. Ambiguous records stay separate.
+- **Dates.** The [timestamp reader](../scripts/codex-time.ts) checks `thread_history_1.sqlite` read-only under `CODEX_HOME`. Missing or conflicting matches stay undated. Repeating a read preserves known dates and citation IDs. `providers.codex.timestamps.recovered` counts recovered timestamps in this scan. `backfilled` counts previously saved gaps filled by this write. `added` counts new sources.
+
+</details>
+
+## Storage and recovery
+
+Studio and the CLI share one library. `trail open` prints a local URL and reuses the running server for that library. Project and group URLs use `/project/<name>` and `/group/<name>`. Names use lowercase and hyphens, with an ID added for duplicates. Old personal `#trail` bookmarks resolve to direct paths. Copy a new link after renaming a group.
+
+Use Studio on a trusted single-user machine. The first library write creates `~/.project-trail/workspace.json` with paths and raw evidence in plaintext. Local processes can access the loopback API. Keep backups private and outside served or tracked directories.
+
+| Situation | Action |
+| --- | --- |
+| Separate library | Set `TRAIL_HOME` to an absolute private directory. On macOS and Linux use mode `0700` for the directory and `0600` for files. |
+| Port occupied | Try `TRAIL_PORT=43200 trail open`. The CLI checks the recorded listener first and reuses it when its library identity matches. |
+| Stop the server | Check the actual port with `lsof -nP -iTCP:43173 -sTCP:LISTEN` and confirm the process belongs to this checkout. A PID in `server.json` can be stale. |
+| Concurrent edit | Copy pending edits, refresh and retry against the latest revision. JSON writes require the revision you read. |
+| Stale `write.lock` | Stop all writers and verify the recorded process has exited before removing the lock. |
+| Invalid workspace | Preserve the damaged file and restore a known good backup with the same permissions. Writes replace the complete file atomically. There is no automatic migration. |
+
+## Development
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Run Studio in the foreground. Stop with Ctrl+C. |
+| `npm run check` | Type-check, run tests with synthetic inputs and build into `dist/`. No model or private snapshot required. |
+| `npm test` | Run the Node test suite. |
+| `npm run preview` | Serve the static build after stopping the dev server. Preview shows startup guidance only. |
+| `npm run format` | Format source, tests and configuration. |
+
+See the [product brief](product.md), [design notes](design/README.md) and [design PDF](design/Project-Intentions.pdf). The [standalone HTML](design/index.html) contains private historical prompts. Keep it local. Studio neither serves it nor includes it in the build.
+
+### Historical imports and benchmarks
+
+<details>
+<summary>Optional commands for the original study</summary>
+
+These tools require `TRAIL_SNAPSHOT` set to the absolute path of the original HTML. The [snapshot reader](../scripts/snapshot.ts) checks the Mac sample digest. No command substitutes your live library for missing inputs.
+
+Both imports also require a private `.local/peekpal-mac.json` draft, excluded from Git. `trail project import-peekpal` copies the Mac history and proposals once. `trail project import-analysis ..` requires an empty library, all eight original sibling checkouts and the original 66-proposal draft. It preserves 375 messages, 62 curated histories and 66 separate drafts. Never clear an existing library to rerun it.
+
+**Benchmarks use 202 private Mac messages from 11 chats.** Codex runs send data to OpenAI through the Codex CLI and consume subscription usage. Run them only with authorization. The [subscription runner](../scripts/subscription.ts) requires ChatGPT sign-in and access to `gpt-6.3-astra`. Local benchmark commands require an existing Ollama server at `127.0.0.1:11434` with `gemma4:e4b`.
+
+| Workflow | Local Ollama | ChatGPT subscription |
+| --- | --- | --- |
+| Group by chat, then consolidate | `npm run benchmark` | `npm run benchmark:codex` |
+| Group the project, then judge acceptance and verification | `npm run benchmark:project:gemma` | `npm run benchmark:project` |
+
+The project workflow sends the original messages twice, with fixed groups on the second pass. Each call has a 180-second limit. Incomplete results stop scoring. The local project runner requests a 32,768-token context and up to 8,192 output tokens per call.
+
+[Scoring](../scripts/score.ts) pairs predictions with references by citation overlap. A match can miss part of a goal. In the [recorded project runs](../.docs/tests/test-project-wide-intentions.md), both runs matched 19 of 25 references and made unsupported verification claims. Review the sources before using any suggestion.
+
+`npm run analyze:peekpal` makes two subscription calls with the [draft prompts](../scripts/draft-prompts.ts) and atomically replaces the private Mac draft after validation. A new run may produce different groups and IDs.
+
+</details>

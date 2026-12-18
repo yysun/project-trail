@@ -20,8 +20,8 @@ Correction starts at fb1794f. Earlier trial found 178 exact item keys and six ma
 - [x] Backfill only null dates for unchanged matching Codex citations inside existing atomic ingestion. Keep provider diagnostics accurate. Cover key collisions, mismatches, missing or unusable DB, preserved known dates, decisions, Claude evidence and replay.
 - [x] Update README and skill for the corrected behavior. Rollback to earlier code retains populated dates. No new workspace format, automatic migration, or new command.
 ### 4. Verification
-- [ ] TT run npm run check.
-- [ ] ET run .docs/tests/test-combined-project-history.md and record aggregate evidence.
+- [x] TT run npm run check.
+- [x] ET run .docs/tests/test-combined-project-history.md and record aggregate evidence.
 
 AR risk: non-low — private transcripts and persistent citations.
 AR review round: 1; reviewer: new
@@ -42,3 +42,10 @@ AR review round: 2; reviewer: reused
 AR passed: no blocking architecture flaws
 
 Validate times against available turn bounds, batch alternate lookups, distinguish scan recoveries from stored repairs. Baseline CLI imports reproduced 184 undated Project Manager users and 221 dated PeekPal users.
+SS 217e0f8 — type checking and 11 focused tests passed, including synthetic SQLite and stored decision checks.
+
+CR risk: non-low — private index lookup and persistent timestamp backfill.
+CR review round: 2; reviewer: reused
+CR passed: no major findings
+
+The independent CLI fixture confirmed that conflicting direct keys prevent alternate lookup. A unique alternate recovered one date after the conflict was removed. Replay changed no dates. TT passed all 51 tests, type checking and Vite build. ET results are in the story test record.

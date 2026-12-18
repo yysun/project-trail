@@ -3,3 +3,5 @@ node_modules/
 dist/
 *.log
 /.local/
+.docs/reviews/
+.docs/reports/

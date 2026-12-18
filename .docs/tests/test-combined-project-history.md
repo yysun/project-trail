@@ -23,3 +23,16 @@ PeekPal had no Codex gaps or skipped threads. Project Manager skipped ten Codex 
 ## Timestamp correction
 
 4. Before the correction, prepare isolated CLI imports for both projects with a mixed-source intention and a recorded decision. Refresh each with the corrected CLI, compare the saved states except for revision and verified missing dates. Check every repaired timestamp independently against SQLite user rows and turn bounds. Require 178 direct and six unique alternate-thread matches for Project Manager, 184 repaired, no remaining undated Codex users. Compare all 221 PeekPal Codex dates with the baseline and index. Repeat the corrected read with zero additions and zero further repairs. Recheck scenarios 1–3 and remove private samples. The strict snapshot comparison remains unchanged.
+
+## Timestamp correction observed on 2026-12-18
+
+The same macOS host and Codex CLI version reproduced both pre-correction counts. The installed CLI and Studio on port 43173 both showed the same account library at revision zero with no registered projects. No account data was written. A temporary private library held the pre-fix CLI imports with a mixed-source intention and explicit acceptance for each project.
+
+| Checkout | Codex users | Dated before | Filled by direct key | Filled by unique alternate | Undated after | Second refresh filled |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Project Manager | 187 | 3 | 178 | 6 | 0 | 0 |
+| PeekPal Mac | 221 | 221 | 0 | 0 | 0 | 0 |
+
+Passed at 217e0f8. A separate Python reader matched all 408 citation hashes, user text and creation times against SQLite and checked each against turn bounds. It recomputed the six alternate matches using the original chat ID. Each had a unique turn and item pair. Both reads added zero messages per project. A full comparison of the saved JSON after each read found only the expected 184 null dates filled and the normal revision increments. Every citation, prior timestamp, Claude source, intention and accepted decision survived. List order and intention show matched. The temporary library was removed.
+
+Scenarios 1–3 passed again. The count-only command matched CLI provider counts. PeekPal strict coverage stayed at 190 of 202 with 12 same-minute wording differences and 19 newer messages. Project Manager still skipped ten threads. All 163 remaining Codex gaps concern reports, with zero undated imported user messages. The synthetic CLI and SQLite checks covered conflict, ambiguity and inaccessible index behavior. No fallback is used for Claude or agent reports.

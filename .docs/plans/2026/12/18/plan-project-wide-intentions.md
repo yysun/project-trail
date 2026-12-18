@@ -12,6 +12,8 @@ Base 47a84618eb5962744c2f0e3fceb6e2ba09d15b1e. Clean entry, no .docs index. Remo
 - [x] Test input isolation, immutable membership, separate decisions, malformed or partial results and citation handling. Document usage in README.md. Keep the legacy commands unchanged.
 
 ### 3. Measure without an answer key
-- [ ] Run npm run check and the matching E2E scenarios. Record comparative results and practical examples in .docs/reports/2026/12/18. Separate changes seen on this known sample from generalization and single-factor effects.
+- [x] Run npm run check and the matching E2E scenarios. Record comparative results and practical examples in .docs/reports/2026/12/18. Separate changes seen on this known sample from generalization and single-factor effects.
 
 Offline probe passed. The ordered Mac sample matches the subscription pin. Numbered chat arrays contain 202 messages in 11 chats and the first input is 26,027 bytes before instructions.
+
+Implementation milestone f6a2b85. Typecheck and eight focused tests passed, including malformed output, frozen groups and source membership checks.

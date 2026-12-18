@@ -1,0 +1,2 @@
+# Preserve PDF byte offsets even when the file starts with text.
+docs/design/*.pdf binary
