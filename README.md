@@ -59,3 +59,19 @@ The prompts, source IDs, response schemas, merge checks and scorer are shared. C
 `npm run benchmark:project` uses the same **remote, subscription-only** Codex setup. It sends the pinned 202 Mac messages to OpenAI twice. The first call groups original messages across the 11 numbered chats. The second receives the same messages plus the frozen predicted groups and judges acceptance and verification independently. No reference labels are sent. Run only with authorization for both transmissions.
 
 Each call has a 180-second limit. A missing or duplicate judgment prevents scoring. Out-of-group citations count as invalid. The scoring rules match `npm run benchmark:codex`. A group can clear the overlap threshold with evidence from only one chat, so inspect the matched source IDs for continuity across chats.
+
+### Local Codex draft for the frontend
+
+`npm run analyze:peekpal` sends the pinned 202 PeekPal Mac messages to OpenAI twice through the signed-in ChatGPT Codex CLI. It consumes subscription usage. Run only when authorized to send this private sample. It uses the [detailed grouping prompt](scripts/draft-prompts.ts) and adds summaries and cited decisions in the second pass. The benchmark commands keep their original prompts.
+
+After validation, the command replaces `.local/peekpal-mac.json` atomically. The file is Git-ignored, private to this checkout and contains generated text and source IDs. Keep it local. A new run can produce different groups and IDs. The original messages stay in the existing snapshot.
+
+Import the typed [draft](src/peekpal-draft.ts) from a local Vite view. This reads existing data without model access. It returns `null` when there is no local draft or in a production build. The curated interface remains the default.
+
+```ts
+import { peekpalDraft } from './peekpal-draft.ts';
+
+const intentions = peekpalDraft?.intentions ?? [];
+```
+
+Each intention has an ID scoped to this run, an area, category, title, summary, source IDs and chronological `sources`. Each source includes its message ID, text, timestamp, chat, session index and clarification flag. Use `decision.source` to open the evidence for `decision.text`. A non-null `decision.accepted` is a model-suggested acceptance message ID. Null means unconfirmed. `decision.verified` stays null because user messages cannot verify delivery. Render generated and source text as plain text with `textContent`. Keep model claims distinct from curated outcomes.

@@ -1,7 +1,7 @@
 // Opt-in remote benchmark. Only the pinned Mac sample may leave via the ChatGPT-authenticated CLI.
 // Never inherit API keys, endpoint overrides, project instructions or a previous conversation.
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { checkSample } from './sample.ts';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,11 +9,6 @@ import { groupProject } from './project-wide.ts';
 import { runExtraction, type Message, type Generate } from './extraction.ts';
 
 const model = 'gpt-6.3-astra';
-const sampleHash = 'b8144fc9835f551e86768f5546340640a30985c98fd644b5e1550ad3cc42f96a';
-export function checkSample(messages: Message[]) {
-  if (createHash('sha256').update(JSON.stringify(messages)).digest('hex') !== sampleHash)
-    throw new Error('Sample changed');
-}
 
 const disabled = [
   'shell_tool',
@@ -136,4 +131,9 @@ export async function subscription(messages: Message[]) {
 export async function projectSubscription(messages: Message[]) {
   checkSample(messages);
   return groupProject(messages, model, prepare);
+}
+
+export async function draftSubscription(messages: Message[]) {
+  checkSample(messages);
+  return groupProject(messages, model, prepare, 'draft');
 }

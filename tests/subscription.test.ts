@@ -1,8 +1,8 @@
 // No live subscription or network is required for these protocol and isolation checks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkLogin, checkSample, readTurn } from '../scripts/subscription.ts';
-import { macMessages } from '../scripts/sample.ts';
+import { checkLogin, readTurn } from '../scripts/subscription.ts';
+import { macMessages, checkSample } from '../scripts/sample.ts';
 import { readSnapshot } from '../scripts/snapshot.ts';
 import { runExtraction } from '../scripts/extraction.ts';
 import { extract, model } from '../scripts/gemma.ts';

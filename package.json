@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write index.html src scripts tests vite.config.ts tsconfig.json package.json",
     "history": "node scripts/reader.ts",
+    "analyze:peekpal": "node scripts/analyze-peekpal.ts",
     "benchmark": "node scripts/benchmark.ts",
     "benchmark:codex": "node scripts/benchmark-codex.ts",
     "benchmark:project": "node scripts/benchmark-project.ts"
