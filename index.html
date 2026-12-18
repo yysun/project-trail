@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
+    <!-- Local development workspace. Keep the sample routes independent. -->
+    <div id="localWorkspace" hidden></div>
     <header>
       <div class="shell bar">
         <div class="brand">
@@ -54,6 +56,7 @@
           <p id="homeMeta"></p>
         </div>
         <div class="homeTools">
+          <a id="localLink" hidden href="#trail">Local workspace</a>
           <label class="search"
             ><span data-icon="search"></span
             ><input

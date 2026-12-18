@@ -1,0 +1,258 @@
+// The local view owns no durable state. Pin edits to the revision the user actually saw.
+import { icon } from './catalog.ts';
+import {
+  actions,
+  decisionOf,
+  titleOf,
+  type Group,
+  type Intention,
+  type Project,
+  type Source,
+} from './core/trail.ts';
+import './workspace.css';
+
+type View = {
+  revision: number;
+  projects: Pick<Project, 'id' | 'name'>[];
+  groups: Group[];
+  intentions: Intention[];
+  sources: Source[];
+};
+const esc = (s: string) =>
+  s
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+const link = (id: string) => '#trail' + (id ? '/' + id : '');
+const decisions = { accept: 'Accepted', pause: 'Paused', abandon: 'Abandoned', reopen: 'Reopened' };
+const status = (i: Intention) => {
+  const a = decisionOf(i);
+  return `<span class="pt-status" data-action="${a ?? ''}">${a ? decisions[a] : i.proposal ? 'Proposed' : 'Open'}</span>`;
+};
+async function api(query: string, body?: object) {
+  const response = await fetch('/api/trail' + query, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'X-Project-Trail': '1', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+  });
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error);
+  return data;
+}
+function detail(i: Intention, s: View) {
+  const v = i.proposal;
+  const sources = s.sources
+    .map(
+      (src) => `<article>
+ <small>${src.kind === 'reply' ? 'Reply' : 'Request'} · ${esc(src.id)}${src.at === null ? '' : ' · ' + new Date(src.at).toLocaleString()}
+ ${src.id === v?.source ? ' · Decision source' : ''}${src.id === v?.accepted ? ' · Suggested acceptance' : ''}</small>
+ <p>${esc(src.text)}</p><small>Chat · ${esc(src.chat)}</small></article>`,
+    )
+    .join('');
+  const edits = i.edits
+    .slice()
+    .reverse()
+    .map(
+      (e) => `<article><small>${new Date(e.at).toLocaleString()}</small>
+ ${e.action ? '<strong>' + decisions[e.action] + '</strong>' : ''}${e.title ? '<p>' + esc(e.title) + '</p>' : ''}${e.note ? '<p>' + esc(e.note) + '</p>' : ''}</article>`,
+    )
+    .join('');
+  const relations = s.intentions.filter(
+    (other) =>
+      other.mergedInto === i.id ||
+      i.mergedInto === other.id ||
+      i.splitFrom === other.id ||
+      other.splitFrom === i.id,
+  );
+  return `<div class="pt-detail">
+ ${relations.map((other) => `<a href="${link(other.id)}">${i.mergedInto === other.id ? 'Merged into' : other.mergedInto === i.id ? 'Merged from' : i.splitFrom === other.id ? 'Split from' : 'Split out'} · ${esc(titleOf(other))}</a>`).join('')}
+ <div class="pt-columns">
+ <div>${
+   v
+     ? `<h2>Analysis proposal</h2><article><small>${esc(v.area)} · ${esc(v.category)}</small>
+ ${titleOf(i) !== v.title ? '<strong>' + esc(v.title) + '</strong>' : ''}<p>${esc(v.summary)}</p><strong>Suggested decision</strong><p>${esc(v.decision)}</p>
+ <small>Source · ${esc(v.source)}${v.accepted ? ' · Possible acceptance in ' + esc(v.accepted) : ' · No acceptance cited'}</small></article>`
+     : ''
+ }
+ <h2>Your changes</h2>${edits || '<p>No decisions or edits yet.</p>'}</div>
+ <div><h2>Source messages · ${s.sources.length}</h2>${sources || '<p>No linked messages.</p>'}</div>
+ </div></div>`;
+}
+
+export function mountWorkspace(root: HTMLElement, key: string) {
+  let disposed = false,
+    loading = false,
+    revision = -1,
+    query = '';
+  const mark = document.querySelector('body > header .mark')!.outerHTML;
+  root.innerHTML = `<header><div class="shell bar"><a class="brand" href="#trail">${mark}ProjectTrail</a><a class="pt-link" href="#projects">Example projects ${icon('arrow')}</a></div></header>
+ <div class="shell pt-layout"><nav aria-label="Local workspace"></nav><main><p role="status"></p><div id="pt-content">Loading workspace…</div></main></div><dialog aria-labelledby="pt-editor"></dialog>`;
+  const nav = root.querySelector('nav')!,
+    content = root.querySelector<HTMLElement>('#pt-content')!,
+    dialog = root.querySelector('dialog')!,
+    notice = root.querySelector<HTMLElement>('[role=status]')!;
+  const button = (name: string, fn: () => void) => {
+    const b = root.querySelector<HTMLButtonElement>('#pt-' + name);
+    if (b) b.onclick = fn;
+  };
+  function editor(s: View, mode: 'group' | 'create' | 'edit', group?: Group, item?: Intention) {
+    const isGroup = mode === 'group';
+    const title = item ? titleOf(item) : isGroup ? (group?.name ?? '') : '';
+    const heading = isGroup
+      ? group
+        ? 'Edit group'
+        : 'New group'
+      : item
+        ? 'Edit intention'
+        : 'New intention';
+    const choices =
+      group && !isGroup ? s.projects.filter((p) => group.members.includes(p.id)) : s.projects;
+    dialog.innerHTML = `<form><div class="between"><h2 id="pt-editor">${heading}</h2><button type="button" aria-label="Close" id="pt-close">${icon('x')}</button></div>
+    ${mode === 'create' ? `<label>Project<select required name="project">${choices.map((p) => `<option value="${p.id}" ${key === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>` : ''}
+    <label>${isGroup ? 'Group name' : 'Title'}<input required name="title" maxlength="${isGroup ? 80 : 200}" value="${esc(title)}"></label>
+    ${
+      isGroup
+        ? `<fieldset><legend>Projects</legend>${s.projects.map((p) => `<label><input type="checkbox" name="member" value="${p.id}" ${group?.members.includes(p.id) ? 'checked' : ''}>${esc(p.name)}</label>`).join('')}</fieldset>`
+        : `${item ? `<label>Decision<select name="decision"><option value="">Keep current decision</option>${actions.map((a) => `<option value="${a}">${a[0].toUpperCase() + a.slice(1)}</option>`).join('')}</select></label>` : ''}
+    <label>Note<textarea name="note" rows="4" maxlength="2000"></textarea></label>`
+    }
+    <p role="alert"></p><div class="between"><button type="button" id="pt-cancel">Cancel</button><button class="primary">Save</button></div>
+    ${isGroup && group ? '<button type="button" id="pt-remove">Remove group and keep projects</button>' : ''}</form>`;
+    button('close', () => dialog.close());
+    button('cancel', () => dialog.close());
+    const form = dialog.querySelector('form')!;
+    let pending = false;
+    async function save(operation: object, remove = false) {
+      if (pending) return;
+      pending = true;
+      try {
+        const { result } = await api('', { revision: s.revision, operation });
+        if (disposed) return;
+        dialog.close();
+        location.hash = link(remove ? '' : result);
+      } catch (e) {
+        dialog.querySelector('[role=alert]')!.textContent = (e as Error).message;
+      } finally {
+        pending = false;
+      }
+    }
+    button('remove', () => void save({ type: 'ungroup', id: group?.id }, true));
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const values = new FormData(form),
+        name = String(values.get('title')).trim(),
+        note = String(values.get('note') ?? '').trim() || undefined;
+      if (isGroup) void save({ type: mode, id: group?.id, name, members: values.getAll('member') });
+      else if (item)
+        void save({
+          type: mode,
+          id: item.id,
+          title: name === title ? undefined : name,
+          note,
+          action: values.get('decision') || undefined,
+        });
+      else void save({ type: mode, title: name, note, project: values.get('project') });
+    };
+    dialog.showModal();
+    form.querySelector<HTMLInputElement>('input[name=title]')!.focus();
+  }
+  function render(s: View) {
+    const item = s.intentions.find((i) => i.id === key);
+    const project = s.projects.find((p) => p.id === (item?.project ?? key));
+    const group = s.groups.find((g) => g.id === key);
+    const scope = group ?? project;
+    const name = scope?.name ?? 'All intentions';
+    const projectName = (id: string) => s.projects.find((p) => p.id === id)!.name;
+    const navLink = (id: string, label: string, symbol: string) =>
+      `<a href="${link(id)}" ${id === (scope?.id ?? '') ? 'aria-current="page"' : ''}>${icon(symbol)}${esc(label)}</a>`;
+    nav.innerHTML = `${navLink('', 'All intentions', 'path')}<div class="between">Groups<button id="pt-add-group" aria-label="New group">${icon('plus')}</button></div>
+   ${s.groups.map((g) => navLink(g.id, g.name, 'folder')).join('') || '<small>No groups yet</small>'}
+   <div class="between">Projects</div>${s.projects.map((p) => navLink(p.id, p.name, 'code')).join('') || '<small>No projects yet</small>'}`;
+    button('add-group', () => editor(s, 'group'));
+    if (key && !scope) {
+      content.textContent = 'This view is no longer available. Choose another project or group.';
+      return;
+    }
+    document.title = (item ? titleOf(item) : name) + ' · ProjectTrail';
+    if (item) {
+      content.innerHTML = `<a class="pt-link" href="${link(item.project)}">${icon('back')}${esc(name)}</a>
+       <div class="pt-top"><h1>${esc(titleOf(item))}</h1>${item.mergedInto ? '' : '<button class="primary" id="pt-edit">Edit intention</button>'}</div>${status(item)}${detail(item, s)}`;
+      button('edit', () => editor(s, 'edit', undefined, item));
+      return;
+    }
+    const items = s.intentions.filter(
+      (i) => !i.mergedInto && (!key || i.project === key || group?.members.includes(i.project)),
+    );
+    const count = group?.members.length ?? (project ? 1 : s.projects.length);
+    const focused = document.activeElement?.id === 'pt-search';
+    content.innerHTML = `<small>Local workspace</small><div class="pt-top"><h1>${esc(name)}</h1>
+   ${group ? '<button id="pt-edit-group">Edit group</button>' : ''}
+   ${count ? `<button class="primary" id="pt-add">${icon('plus')}New intention</button>` : ''}</div>
+   <p>${count} project${count === 1 ? '' : 's'} · ${items.length} intention${items.length === 1 ? '' : 's'}</p>
+   ${
+     items.length
+       ? `<label class="search">${icon('search')}<input id="pt-search" type="search" aria-label="Search intentions" placeholder="Search intentions"></label><div id="pt-rows"></div>`
+       : `<div class="pt-empty">${icon('path')}<h2>${!s.projects.length ? 'Start with a project' : count ? 'No intentions yet' : 'This group is empty'}</h2>
+   ${!s.projects.length ? '<p>Register a folder from the ProjectTrail checkout.</p><code>npm run trail -- project add /path/to/project</code><a class="pt-link" href="#projects">Browse example projects →</a>' : count ? 'Add an intention here or ask Codex to analyze this project.' : 'Edit the group to add projects.'}</div>`
+   }`;
+    button('edit-group', () => editor(s, 'group', group));
+    button('add', () => editor(s, 'create', group));
+    const input = content.querySelector<HTMLInputElement>('#pt-search');
+    if (!input) return;
+    input.value = query;
+    if (focused) input.focus();
+    const filter = () => {
+      query = input.value;
+      content.querySelector('#pt-rows')!.innerHTML =
+        items
+          .filter((i) =>
+            [titleOf(i), i.proposal?.summary, projectName(i.project), i.proposal?.category]
+              .join(' ')
+              .toLowerCase()
+              .includes(query.toLowerCase().trim()),
+          )
+          .map(
+            (i) =>
+              `<a class="pt-row" href="${link(i.id)}"><div><small>${esc(projectName(i.project))}${i.proposal ? ' · ' + esc(i.proposal.category) : ''}</small>
+     <strong>${esc(titleOf(i))}</strong>${i.proposal ? '<p>' + esc(i.proposal.summary) + '</p>' : ''}</div>${status(i)}${icon('chev')}</a>`,
+          )
+          .join('') || '<p>No matching intentions.</p>';
+    };
+    input.oninput = filter;
+    filter();
+  }
+  async function refresh() {
+    if (loading || disposed) return;
+    loading = true;
+    try {
+      const params = new URLSearchParams({ revision: String(revision) });
+      if (key.startsWith('i-')) params.set('intention', key);
+      const data = await api('?' + params);
+      if (disposed) return;
+      notice.textContent = '';
+      if (data.revision === revision) return;
+      if (dialog.open) {
+        dialog.querySelector('[role=alert]')!.textContent =
+          'Workspace changed. Copy your edits, then cancel to review the latest version.';
+        return;
+      }
+      render(data);
+      revision = data.revision;
+    } catch (e) {
+      if (!disposed) notice.textContent = (e as Error).message;
+    } finally {
+      loading = false;
+    }
+  }
+  dialog.onclose = () => void refresh();
+  void refresh();
+  const timer = setInterval(() => void refresh(), 2000);
+  return () => {
+    disposed = true;
+    clearInterval(timer);
+    dialog.close();
+    root.replaceChildren();
+  };
+}

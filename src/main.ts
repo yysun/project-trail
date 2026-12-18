@@ -1,3 +1,5 @@
+// Route private development views separately from the standalone sample library.
+import { mountWorkspace } from './workspace.ts';
 import { enableDragging } from './drag.ts';
 import snapshot from 'virtual:project-trail-snapshot';
 import { createHistory, decisionLabel, type Track, type Group } from './history.ts';
@@ -931,11 +933,26 @@ function navigate(id: string) {
   if (location.hash === hash) renderRoute();
   else location.hash = hash;
 }
+let unmount: (() => void) | undefined;
 function renderRoute() {
+  unmount?.();
+  unmount = undefined;
   if (panel.open) panel.close();
   if (editorControl.open) editorControl.close();
   $('notice').hidden = true;
   const id = location.hash.slice(1);
+  const local = import.meta.env.DEV && (!id || id === 'trail' || id.startsWith('trail/'));
+  $('localLink').hidden = !import.meta.env.DEV;
+  $('localWorkspace').hidden = !local;
+  document.querySelector('body > header')!.toggleAttribute('hidden', local);
+  if (local) {
+    active = null;
+    document.body.classList.remove('world');
+    $('home').hidden = $('analysisPage').hidden = true;
+    unmount = mountWorkspace($('localWorkspace'), id.slice(6));
+    window.scrollTo(0, 0);
+    return;
+  }
   active = routeScope(id) ?? null;
   $('brandSep').hidden = !active;
   $('home').hidden = !!active;
