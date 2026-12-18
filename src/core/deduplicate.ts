@@ -22,7 +22,7 @@ function key(m: Match) {
   ]);
 }
 
-export function snapshotDuplicates(rows: Source[]) {
+function snapshotDuplicates(rows: Source[]) {
   const groups = new Map<string, { saved: Set<string>; live: Set<string> }>();
   for (const row of rows) {
     if (row.at === null || row.chat.startsWith('claude:')) continue;

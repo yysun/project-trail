@@ -1,5 +1,5 @@
 // Import only explicit user evidence. Immutable keys prevent a refresh from changing old citations.
-import { messageId, snapshotDuplicates } from './deduplicate.ts';
+import { messageId } from './deduplicate.ts';
 import {
   isHumanKind,
   propose,
@@ -18,13 +18,10 @@ export function ingest(p: Project, messages: Evidence[]) {
   const known = new Map(p.sources.map((x) => [x.id, x]));
   let added = 0,
     backfilled = 0;
-  const incoming = messages.flatMap((m) =>
-    isHumanKind(m.kind)
-      ? [{ id: messageId(m), chat: m.thread, kind: m.kind, text: m.text, at: m.at }]
-      : [],
-  );
-  const duplicates = snapshotDuplicates([...p.sources, ...incoming]);
-  for (const entry of incoming) {
+  // Keep every exact ID. A later read can turn a unique snapshot match into an ambiguous one.
+  for (const m of messages) {
+    if (!isHumanKind(m.kind)) continue;
+    const entry = { id: messageId(m), chat: m.thread, kind: m.kind, text: m.text, at: m.at };
     const { id, chat, kind, text, at } = entry;
     const old = known.get(id);
     if (old) {
@@ -36,7 +33,7 @@ export function ingest(p: Project, messages: Evidence[]) {
         old.at = at;
         backfilled++;
       }
-    } else if (!duplicates.has(id)) {
+    } else {
       p.sources.push(entry);
       known.set(id, entry);
       added++;

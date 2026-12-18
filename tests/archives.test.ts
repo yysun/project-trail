@@ -170,7 +170,8 @@ test('CLI imports linked human evidence once and keeps the original numeric cita
   assert.equal(readState(home).revision, 1);
   run(['project', 'link-history'], { revision: 1, links: [pair] });
   const first = run(['history', 'read', 'Current']);
-  assert.equal(first.added, 3);
+  assert.equal(first.added, 4);
+  assert.equal(readState(home).projects[0].sources.length, 5);
   assert.equal(first.sources.length, 4);
   assert.equal(first.sources.find((r: Source) => r.text === 'Original').id, '42');
   assert.equal(run(['history', 'read', 'Current']).added, 0);
@@ -207,4 +208,27 @@ test('same words across providers or ambiguous minutes never erase distinct huma
   assert.deepEqual(uniqueSources(rows), [src]);
   assert.equal(rows.length, 2);
   assert.equal(uniqueSources([...rows, { ...src, id: '2' }]).length, 3);
+});
+
+test('separate reads retain both provider identities when a snapshot match becomes ambiguous', () => {
+  const p = register(emptyWorkspace(), 'Project', '/repo');
+  const original: Source = { id: '1', chat: 'snapshot', kind: 'request', text: 'yes', at: 60000 };
+  p.sources.push(original);
+  const first: Evidence = {
+    thread: 'a',
+    item: '1',
+    turn: '1',
+    kind: 'request',
+    text: 'yes',
+    at: 60040,
+  };
+  const later = { ...first, thread: 'b', at: 60200 };
+  assert.equal(ingest(p, [first]).added, 1);
+  assert.deepEqual(uniqueSources(p.sources), [original]);
+  assert.equal(ingest(p, [later]).added, 1);
+  assert.equal(ingest(p, [first, later]).added, 0);
+  assert.deepEqual(
+    uniqueSources(p.sources).map((m) => m.chat),
+    ['snapshot', 'a', 'b'],
+  );
 });
