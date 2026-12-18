@@ -1,6 +1,6 @@
 ---
 name: project-trail
-description: Manage ProjectTrail project groups and intentions, trace decisions to Codex and Claude Code messages, analyze a selected checkout on demand, or open the local web view. Use for cross-session intent and evidence, not delivery task management.
+description: Manage ProjectTrail groups and intentions, trace a founding idea and its evolution across projects to human messages, analyze a selected checkout or group on demand, or open the local web view. Use for cross-session intent and evidence, not delivery task management.
 ---
 
 # ProjectTrail
@@ -26,6 +26,8 @@ The default library and server record live under `~/.project-trail`. Keep any ex
 - An explicit `history read PROJECT` includes linked folders. Use the deduplicated evidence returned by the CLI. Keep original citation IDs. The same provider, chat, turn and item identify one message. Reconcile a numeric Codex snapshot citation only with a unique match in the same project by kind, normalized text and minute in both directions. Never merge separate requests by wording alone or across providers. Keep ambiguous records separate. Never rewrite decisions during recovery.
 
 ## Analyze only when requested
+
+For an explicit LKB Memory request, follow [Reconstruct and review Memory](references/lkb-memory.md). Reuse the supplied evidence packet when available. Otherwise collect evidence as described below. For Memory alone, stop after returning the history and review findings.
 
 For read-only analysis, use the supplied evidence or `history list`. Skip `history read` because it imports records. For a requested intention analysis or refresh, draft in three passes, then run the correction loop below before returning or submitting proposals. Lookups and manual edits do not start this analysis.
 
