@@ -4,14 +4,20 @@ Follow an idea across AI coding sessions and repositories, from the first reques
 
 [Product brief](docs/product.md) · [Design and evidence](docs/design/README.md) · [Standalone prototype](docs/design/index.html)
 
-## Run locally
+## Install for your account
 
-Use Node.js 22.18+ on the 22.x line, or Node.js 24+, with npm.
+Run once from the ProjectTrail checkout with Node.js 22.18+ on the 22.x line, or Node.js 24+, and npm. These macOS commands link the executable and skill without copying private history or publishing a package. Keep this checkout and its dependencies in place. Ensure `~/.local/bin` is on PATH. If either destination already exists, check where it points before changing it.
 
 ```sh
 npm ci
-npm run dev
+mkdir -p "$HOME/.local/bin" "$HOME/.agents/skills"
+ln -sh "$PWD/bin/trail.mjs" "$HOME/.local/bin/trail"
+ln -sh "$PWD/skills/project-trail" "$HOME/.agents/skills/project-trail"
+trail help
+trail open
 ```
+
+Start a new Codex session in any repository and try “Use $project-trail to group these two folders under PeekPal and open it.” The checkout also provides the skill under `.agents/skills` and supports `npm run trail -- help` without installation. To uninstall, check the links with `ls -ld` and use `unlink` on just those two links. This preserves the library.
 
 Open the [local workspace](http://127.0.0.1:43173/#trail) or [example projects](http://127.0.0.1:43173/#projects). In [Agent World](http://127.0.0.1:43173/#g-aw), select **Superseded** and follow the YAML requirement to `world.json`. In [PeekPal](http://127.0.0.1:43173/#g-pp), choose **Trace handoff** to check what reached the server and what remains unverified on the display.
 
@@ -21,30 +27,32 @@ Open the [local workspace](http://127.0.0.1:43173/#trail) or [example projects](
 
 The [ProjectTrail skill](skills/project-trail/SKILL.md) follows the Project Manager workflow. The host interprets requests and uses a CLI. The web app and CLI share [TypeScript operations](src/core/trail.ts) and a private file. No MCP server, database setup or background analysis is required.
 
-This checkout links the skill under `.agents/skills`. In a new Codex session here, try “Use $project-trail to group these two folders under PeekPal and open it.” To use it elsewhere, link this checkout's `skills/project-trail` directory into your host's skills directory. Keep the checkout and dependencies in place. No global installation is performed.
-
-Run commands in this checkout, or use `node /absolute/path/to/project-trail/bin/trail.mjs` from anywhere. Substitute real folder paths.
+Run these commands from any directory, substituting your actual project paths. Relative paths resolve from that directory. Changing repositories never registers a project or changes the library.
 
 ```sh
-npm run trail -- project add ../mac Mac
-npm run trail -- project add ../server Server
-npm run trail -- group create PeekPal Mac Server
-npm run trail -- intention create Mac 'Resume playback'
-npm run trail -- intention list PeekPal
-npm run trail -- open PeekPal
+trail project add ../mac Mac
+trail project add ../server Server
+trail group create PeekPal Mac Server
+trail intention create Mac 'Resume playback'
+trail intention list PeekPal
+trail open PeekPal
 ```
 
-`open` starts or reuses the loopback Vite development server and prints a link for the host browser. Pass a project, group or intention ID for a direct link. For foreground operation start `npm run dev` first and stop it with Ctrl+C. A background server lasts until stopped. Identify it with `lsof -nP -iTCP:43173 -sTCP:LISTEN` and terminate only the matching Vite process. Set TRAIL_PORT consistently if another workspace uses that port. The static build and preview show the examples only.
+`trail open` prints a scoped browser link. It checks the recorded server first, even if you changed directories or set a different port. If no matching server answers, it checks TRAIL_PORT (default 43173) and starts Studio there when free. If another service or library owns that port, choose a free one with `TRAIL_PORT=43200 trail open`. Later opens reuse the live server without the override. For foreground operation use `npm run dev` in this checkout and stop with Ctrl+C. The static build and preview show the examples only.
 
-- Use `node bin/trail.mjs help` for all commands. Group membership never owns evidence. A merge retains the first decision and links the original intentions. A split copies selected references to a new goal.
-- For an existing local draft, `npm run trail -- project import-peekpal` copies the validated PeekPal Mac snapshot and proposals once as a separate project. It leaves the file untouched. No provider is called.
+- Use `trail help` for all commands. Group membership never owns evidence. A merge retains the first decision and links the original intentions. A split copies selected references to a new goal.
+- For an existing local draft, `trail project import-peekpal` copies the validated PeekPal Mac snapshot and proposals once as a separate project. It leaves the file untouched. No provider is called.
 - Only `trail history read PROJECT` imports indexed user messages into this workspace, including clarification replies from registered worktrees. It uses the local Codex App Server and requires a Git checkout. The existing reader has a two-minute process limit. Imports over 20,000 collected messages are rejected. Earlier evidence remains even if a thread disappears. `history list` and `intention show` also print private text. Keep outputs local.
 - Ask the host to analyze a selected project when you want suggestions. The [skill](skills/project-trail/SKILL.md) explains cited JSON submission and revision checks. The selected host sees that evidence. The CLI never launches inference. An explicit decision and any corrected title survive subsequent proposals. User messages cannot verify delivery.
 - The browser polls every two seconds. If another edit wins, copy unsaved changes before cancelling the form and reviewing the latest version. CLI registration, ingestion and submitted proposals stay outside the browser API.
 
 ### Storage and recovery
 
-The first write creates `~/.project-trail/workspace.json` (format 1). Use an absolute TRAIL_HOME outside any served or tracked folder to isolate workspaces. Keep it private, with mode 0700 for the directory and 0600 for the file on macOS/Linux. Data includes paths and raw evidence in plaintext. Use only on a trusted single-user machine. Local processes can access the loopback API. No remote or multi-user access is supported.
+The first data write creates `~/.project-trail/workspace.json` (format 1). Opening a view alone leaves it untouched. Use an absolute TRAIL_HOME outside any served or tracked folder to isolate workspaces. Keep it private, with mode 0700 for the directory and 0600 for the file on macOS/Linux. Data includes paths and raw evidence in plaintext. Use only on a trusted single-user machine. Local processes can access the loopback API. No remote or multi-user access is supported.
+
+The running server records its PID, port, loopback URL, process start time and library identity in `~/.project-trail/server.json`. TRAIL_HOME overrides the directory for both files. The CLI checks the live library identity and constructs a loopback address from a validated port. After a crash the record may remain. The next successful open repairs it. To rediscover a custom listener if its record is missing or damaged, supply its TRAIL_PORT once. Unsafe file permissions or symbolic links are rejected.
+
+A background server runs until stopped. Check the listener with `lsof -nP -iTCP:43173 -sTCP:LISTEN` using the actual port. Confirm the process belongs to this checkout before stopping it. A saved PID alone is insufficient.
 
 Writes check the revision while holding an exclusive lock and atomically rename a complete file. Back up the file privately. If a crash leaves `write.lock`, stop all writers and confirm the recorded PID has exited before removing that lock. If data fails validation, preserve the damaged file and restore a known good backup with the same permissions. There is no automatic migration. Each operation reads the entire workspace, so keep it small.
 

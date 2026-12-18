@@ -20,7 +20,7 @@ import { importSample, ingest } from '../core/evidence.ts';
 import { readProject } from '../../scripts/codex.ts';
 import { openStudio } from './open.ts';
 
-const help = `ProjectTrail • local workspace
+const help = `ProjectTrail • personal library in ~/.project-trail (or TRAIL_HOME)
 trail project add PATH [NAME] | project list | project import-peekpal
 trail group list | group create NAME [PROJECT...] | group rename GROUP NAME
 trail group add GROUP PROJECT... | group remove GROUP PROJECT... | group ungroup GROUP
@@ -31,7 +31,8 @@ trail intention rename ID TITLE | intention accept|pause|abandon|reopen ID [NOTE
 trail intention merge KEEP OTHER | intention split ID TITLE SOURCE...
 trail intention apply PROJECT < proposals.json
 trail open [PROJECT|GROUP|INTENTION]
-Use exact project/group names or IDs. JSON writes require revision. See skills/project-trail/SKILL.md.`;
+Open reuses the library's local server or starts it. Other commands work offline.
+Use exact project/group names or IDs. JSON writes require revision.`;
 
 async function input() {
   let data = '';

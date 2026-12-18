@@ -5,7 +5,9 @@ description: Manage ProjectTrail project groups and intentions, trace decisions 
 
 # ProjectTrail
 
-Translate the request into operations. Resolve this SKILL.md through symlinks. In these instructions `trail` means `node <real-skill-directory>/../../bin/trail.mjs` in the ProjectTrail checkout. Use absolute paths from other projects. Run `trail help` for exact syntax. Leave the user's TRAIL_HOME and TRAIL_PORT unchanged. Use the CLI for all mutations.
+Use the user's single ProjectTrail library from any working directory. Run the installed `trail` CLI for reads and writes. If it is missing from PATH, try `~/.local/bin/trail`, then resolve this SKILL.md through symlinks and run `node <real-skill-directory>/../../bin/trail.mjs`. Preserve the caller's directory for relative project paths. Run `trail help` for syntax.
+
+The default library and server record live under `~/.project-trail`. Keep any explicit TRAIL_HOME or TRAIL_PORT unchanged. A different project does not need a new library, installation or server. Never edit the files directly or act on a recorded PID.
 
 ## Choose scope and act
 
@@ -14,7 +16,7 @@ Translate the request into operations. Resolve this SKILL.md through symlinks. I
 - “Where did we leave off?” means `intention list SCOPE`, then `intention show ID` for relevant goals. Report the current decision, what changed and the evidence or gap. A proposal is a suggestion. Only a user's explicit decision authorizes accept, pause, abandon or reopen.
 - For manual goals use `intention create PROJECT TITLE [SOURCE...]`. For a correction submit JSON on stdin to `intention edit ID`, e.g. `{"revision":7,"action":"pause","note":"Wait for hardware"}`. Include title only when changing it. Use the revision just read. On conflict re-read and reconcile before retrying.
 - Merge preserves the first ID and its decision. Split creates a related goal citing selected messages and keeps original citations intact. Recheck the result by ID.
-- When asked to open a view, run `trail open [ID]`. Open the returned loopback URL in the host's in-app browser when available and share the link. No process is needed for CLI-only tasks.
+- When asked to open a view, run `trail open [ID]`. It discovers the running server or starts one if needed. Open the returned loopback URL in the host's in-app browser when available and share the link. No process is needed for CLI-only tasks.
 
 ## Analyze only when requested
 
