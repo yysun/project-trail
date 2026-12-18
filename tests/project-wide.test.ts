@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { groupProject } from '../scripts/project-wide.ts';
 import { projectSubscription } from '../scripts/subscription.ts';
+import { projectGemma } from '../scripts/gemma.ts';
 import { score } from '../scripts/score.ts';
 
 const messages = [
@@ -110,4 +111,64 @@ test('oversize inputs stop before inference', async () => {
     ),
     /too large/,
   );
+});
+
+test('local Gemma uses the same project instructions, evidence, schemas and decisions', async () => {
+  const calls: unknown[] = [];
+  const responses = [groups, [second, first]];
+  const expected = await groupProject(messages, 'fixture', async () => async (...args) => {
+    calls.push(args.slice(0, 3));
+    return responses[calls.length - 1];
+  });
+  let chats = 0;
+  const result = await projectGemma(messages, async (url, init) => {
+    assert.equal(init?.redirect, 'error');
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.model, 'gemma4:e4b');
+    if (url === 'http://127.0.0.1:11434/api/show') {
+      assert.deepEqual(Object.keys(body), ['model']);
+      return Response.json({
+        details: { family: 'gemma4' },
+        capabilities: ['completion'],
+        model_info: {},
+      });
+    }
+    assert.equal(url, 'http://127.0.0.1:11434/api/chat');
+    assert.equal(body.think, false);
+    assert.deepEqual(body.options, { temperature: 0, seed: 42, num_ctx: 32768, num_predict: 8192 });
+    assert.deepEqual(
+      [body.messages[0].content, body.messages[1].content, body.format],
+      calls[chats],
+    );
+    return Response.json({
+      model: body.model,
+      done: true,
+      done_reason: 'stop',
+      message: { role: 'assistant', content: JSON.stringify({ rows: responses[chats++] }) },
+    });
+  });
+  assert.equal(chats, 2);
+  assert.deepEqual(result.predictions, expected.predictions);
+});
+
+test('project Gemma rejects a truncated acceptance pass without splitting or retrying', async () => {
+  let chats = 0;
+  await assert.rejects(
+    projectGemma(messages, async (url) => {
+      if (String(url).endsWith('/show'))
+        return Response.json({
+          details: { family: 'gemma4' },
+          capabilities: ['completion'],
+          model_info: {},
+        });
+      return Response.json({
+        model: 'gemma4:e4b',
+        done: true,
+        done_reason: ++chats === 1 ? 'stop' : 'length',
+        message: { role: 'assistant', content: JSON.stringify({ rows: groups }) },
+      });
+    }),
+    /No complete rows/,
+  );
+  assert.equal(chats, 2);
 });

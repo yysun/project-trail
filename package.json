@@ -21,6 +21,7 @@
     "benchmark": "node scripts/benchmark.ts",
     "benchmark:codex": "node scripts/benchmark-codex.ts",
     "benchmark:project": "node scripts/benchmark-project.ts",
+    "benchmark:project:gemma": "node scripts/benchmark-project-gemma.ts",
     "trail": "node bin/trail.mjs"
   },
   "devDependencies": {
