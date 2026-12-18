@@ -14,10 +14,17 @@ Reuse Evidence, the existing ID hash and revision-checked ingestion. Prefix Clau
 - [x] Share checkout roots and combine both readers for CLI and count-only inventory, retaining Codex-only snapshot comparison. Exercise combined refresh, absence, citations and conflicts through the CLI.
 - [x] Update README and skills/project-trail/SKILL.md with source, privacy and coverage limits.
 ### 3. Verification
-- [ ] TT run npm run check.
-- [ ] ET run .docs/tests/test-combined-project-history.md and record aggregate evidence.
+- [x] TT run npm run check.
+- [x] ET run .docs/tests/test-combined-project-history.md and record aggregate evidence.
 
 AR risk: non-low — private transcripts and persistent citations.
 AR review round: 1; reviewer: new
 AR passed: no blocking architecture flaws
 SS 6fd66a2 — three focused reader tests and type checking passed.
+SS 9768e4c — type checking and all 11 focused history and workspace tests passed.
+
+CR risk: non-low — private transcripts and persistent evidence.
+CR review round: 1; reviewer: reused
+CR passed: no major findings
+
+TT on macOS, Node 22.23.4, Codex CLI 0.178.0. npm run check passed type checking, all 42 tests and Vite build. The suite includes the isolated CLI fixture in ET scenario 1.
