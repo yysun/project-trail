@@ -4,7 +4,7 @@ import test from 'node:test';
 import { consolidate, parseGoals } from '../scripts/extraction.ts';
 import { extract, model, rowsFrom } from '../scripts/gemma.ts';
 import { score } from '../scripts/score.ts';
-import { readSnapshot } from '../scripts/snapshot.ts';
+import { syntheticHistory } from './synthetic-history.ts';
 import { macMessages } from '../scripts/sample.ts';
 
 const local = {
@@ -158,8 +158,8 @@ test('greedy source matching is one-to-one with an inclusive .5 cutoff and audit
   assert.ok(!JSON.stringify(report).includes(a.title));
 });
 
-test('frozen Mac subset includes context and excludes server messages', () => {
-  const { peekpal } = readSnapshot();
+test('Mac subset includes context and excludes server messages', () => {
+  const { peekpal } = syntheticHistory();
   const rows = macMessages(peekpal.prompts);
   assert.deepEqual(
     [rows.length, new Set(rows.map((r) => r.session)).size, rows.filter((r) => r.reply).length],

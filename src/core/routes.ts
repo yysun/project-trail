@@ -1,3 +1,4 @@
+// Studio and the CLI share paths. Route keys have no leading slash.
 type Named = { id: string; name: string };
 
 // Names are URL segments. Stable IDs still identify records during edits and refreshes.
@@ -16,6 +17,8 @@ export function namedRoutes(kind: 'group' | 'project', items: Named[]) {
     ids.set(path + '/' + id, id);
     if (counts.get(path) === 1) ids.set(path, id);
     else paths.set(id, path + '/' + id);
+    // Browsers collapse dot segments. Keep the original slug for legacy hash input only.
+    if (path === kind + '/.' || path === kind + '/..') paths.set(id, id);
   }
   return { paths, ids };
 }
@@ -29,10 +32,10 @@ export function workspaceRoutes(data: { projects: Named[]; groups: Named[] }) {
   };
 }
 
-export const trailLink = (path: string) => '#trail' + (path ? '/' + path : '');
+export const trailLink = (path: string) => '/' + path;
 
-// Empty keys are the personal Projects home. Only non-workspace hashes reach the example viewer.
-export function workspaceKey(route: string) {
-  if (!route || route === 'projects' || route === 'trail') return '';
-  return route.startsWith('trail/') ? route.slice(6) : null;
+// Retired sample bookmarks must never select a similarly named private record.
+export function workspaceKey({ pathname, hash }: Pick<URL, 'pathname' | 'hash'>) {
+  if (hash) return hash.startsWith('#trail/') ? hash.slice(7) : '';
+  return pathname === '/projects' ? '' : pathname.slice(1).replace(/\/$/, '');
 }

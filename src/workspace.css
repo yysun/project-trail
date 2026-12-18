@@ -1,14 +1,12 @@
-/* Reuse the example library's typography, controls and colors in the private workspace. */
+/* Studio workspace, evidence and editor controls. */
 #localWorkspace {
   overflow-wrap: anywhere;
 }
-#localWorkspace a,
-#localLink {
+#localWorkspace a {
   color: inherit;
   text-decoration: none;
 }
-#localWorkspace .pt-link,
-#localLink {
+#localWorkspace .pt-link {
   display: inline-flex;
   gap: 7px;
   align-items: center;
@@ -16,8 +14,7 @@
   color: var(--soft);
   font-size: 14px;
 }
-#localWorkspace .pt-link:hover,
-#localLink:hover {
+#localWorkspace .pt-link:hover {
   color: #7541c6;
 }
 .pt-layout {

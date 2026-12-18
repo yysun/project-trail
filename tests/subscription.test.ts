@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkLogin, readTurn } from '../scripts/subscription.ts';
-import { macMessages, checkSample } from '../scripts/sample.ts';
-import { readSnapshot } from '../scripts/snapshot.ts';
+import { macMessages, checkSample, sampleDigest } from '../scripts/sample.ts';
+import { syntheticHistory } from './synthetic-history.ts';
 import { runExtraction } from '../scripts/extraction.ts';
 import { extract, model } from '../scripts/gemma.ts';
 
@@ -15,9 +15,11 @@ const reply = item('agent_message', '{"rows":[[1,2]]}');
 const log = (...events: object[]) => events.map((e) => JSON.stringify(e)).join('\n');
 
 test('the opt-in input pin rejects even a same-size one-character substitution', () => {
-  const rows = macMessages(readSnapshot().peekpal.prompts);
-  checkSample(rows);
+  const rows = macMessages(syntheticHistory().peekpal.prompts);
+  const digest = sampleDigest(rows);
+  assert.throws(() => checkSample(rows), /changed/);
   rows[0].text = '!' + rows[0].text.slice(1);
+  assert.notEqual(sampleDigest(rows), digest);
   assert.throws(() => checkSample(rows), /changed/);
 });
 

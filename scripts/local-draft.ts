@@ -1,20 +1,19 @@
+// Drafts reference an independently supplied, pinned snapshot by digest and source IDs.
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, rename, writeFile, unlink } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { resolveDraft, type MacDraft } from '../src/analysis.ts';
-import { checkSample, macMessages, sampleHash } from './sample.ts';
+import { macMessages, sampleDigest } from './sample.ts';
 import { readSnapshot } from './snapshot.ts';
 
 export const draftPath = fileURLToPath(new URL('../.local/peekpal-mac.json', import.meta.url));
 
-function validate(draft: MacDraft) {
-  const snapshot = readSnapshot();
-  checkSample(macMessages(snapshot.peekpal.prompts));
+function validate(draft: MacDraft, snapshot = readSnapshot()) {
   if (
     draft.project !== 'PeekPal Mac' ||
-    draft.sampleSha256 !== sampleHash ||
+    draft.sampleSha256 !== sampleDigest(macMessages(snapshot.peekpal.prompts)) ||
     !Number.isFinite(Date.parse(draft.generatedAt)) ||
     !draft.model?.trim() ||
     !Array.isArray(draft.intentions) ||
@@ -25,12 +24,19 @@ function validate(draft: MacDraft) {
   return draft;
 }
 
-export function readDraft(path = draftPath): MacDraft | null {
-  return existsSync(path) ? validate(JSON.parse(readFileSync(path, 'utf8'))) : null;
+export function readDraft(
+  path = draftPath,
+  snapshot?: ReturnType<typeof readSnapshot>,
+): MacDraft | null {
+  return existsSync(path) ? validate(JSON.parse(readFileSync(path, 'utf8')), snapshot) : null;
 }
 
-export async function saveDraft(draft: MacDraft, path = draftPath) {
-  validate(draft);
+export async function saveDraft(
+  draft: MacDraft,
+  path = draftPath,
+  snapshot?: ReturnType<typeof readSnapshot>,
+) {
+  validate(draft, snapshot);
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   const temporary = path + '.' + randomUUID();
   try {

@@ -1,4 +1,4 @@
-// Shared presentation for the saved library and the read-only examples.
+// Presentation and calendar periods for saved intentions.
 import { areas } from './analysis.ts';
 import { icon } from './icons.ts';
 
@@ -127,7 +127,6 @@ export function timeline(dates: number[]) {
   return { unit: '', labels: [], counts: () => [] };
 }
 
-// The examples open a dialog and Studio uses a durable link. Both expose the same row.
 export function rowCells(row: {
   title: string;
   aspect: string;

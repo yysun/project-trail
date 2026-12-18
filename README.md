@@ -19,9 +19,9 @@ trail open
 
 Start a new Codex session in any repository and try “Use $project-trail to group these two folders under PeekPal and open it.” The checkout also provides the skill under `.agents/skills` and supports `npm run trail -- help` without installation. To uninstall, check the links with `ls -ld` and use `unlink` on just those two links. This preserves the library.
 
-Open [Projects](http://127.0.0.1:43173/#projects) at `/`, `#trail` or with `trail open`. The home page shows registered projects first, then other local folders found in Codex and Claude Code. Each card shows the providers and saved intention count, including shared histories. Draft counts appear separately. **No intentions** means there is no saved analysis or manual intention for that folder. Browsing never starts analysis.
+Open [Projects](http://127.0.0.1:43173/) at `/` or with `trail open`. The home page shows registered projects first, then other local folders found in Codex and Claude Code. Each card shows the providers and saved intention count, including shared histories. Draft counts appear separately. **No intentions** means there is no saved analysis or manual intention for that folder. Browsing never starts analysis.
 
-Use **Add group** or drag a card onto another project or group. Saving registers only the new folders you selected. Search by name or provider. Studio remembers the Projects search in this browser for each library until you clear it. `trail project list` lists registered projects only. [All intentions](http://127.0.0.1:43173/#trail/intentions) spans those projects. When no local folders are available, run `trail project add .` in the project directory.
+Use **Add group** or drag a card onto another project or group. Saving registers only the new folders you selected. Search by name or provider. Studio remembers the Projects search in this browser for each library until you clear it. `trail project list` lists registered projects only. [All intentions](http://127.0.0.1:43173/intentions) spans those projects. When no local folders are available, run `trail project add .` in the project directory.
 
 Green cards have saved intentions. The Codex and Claude Code rows count locally readable user messages and the distinct chats containing them for that folder. Studio reads the local Codex user-message index and top-level Claude Code transcripts without running either app. It sends only totals to the cards. Only human requests and replies count toward activity and provide evidence for inferred intentions. Assistant output, tool results, ambient context alone and chats of unknown origin are excluded. Stored citations remain accessible in intention details and through `trail history list PROJECT`. The local folder totals can differ from an explicit history import, which checks registered worktrees and scopes Codex to the current account.
 
@@ -29,11 +29,7 @@ Studio checks the local Codex index (`state_5.sqlite` project roots and interact
 
 Open a saved project or group to browse intentions by aspect and category. Filter a group by project or outcome. **Across** compares the whole category, including other outcomes. The timeline counts dated prompts for each intention and marks the last active period with a filled circle. Longer histories use months, quarters or years. Each row shows its exact date range, and undated prompts stay separate. Shared prompts can appear on multiple rows but count once in the header. **Source prompts** searches saved evidence. When a scope has both intentions and alternate drafts, select **Drafts** to inspect the alternate grouping.
 
-[Examples](http://127.0.0.1:43173/#examples) loads the separate snapshot. Opening it never adds projects to your library. In [Agent World](http://127.0.0.1:43173/#group/agent-world), select **Superseded** and follow the YAML requirement to `world.json`. In [PeekPal](http://127.0.0.1:43173/#group/peekpal), choose **Trace handoff** to check what reached the server and what remains unverified on the display.
-
-**Keep the app and its build local.** Both contain real prompts from the eight sample projects. Browsing never imports chats or makes model calls. In the examples, only group names, IDs and membership are saved in the browser. Groups saved under the standalone prototype or port 43172 stay separate from the app on port 43173.
-
-Project and group links use lowercase names with spaces replaced by hyphens. For example, `#agent-world` opens the example project and `#group/agent-world` opens the group. Local links use `#trail/project/mac` and `#trail/group/peekpal`. If two names produce the same link within a category, the app adds the ID to distinguish them. Old ID links still work. After renaming a group, copy its new link to update name-based bookmarks.
+Studio links go directly to the saved library. [Agent World](http://127.0.0.1:43173/group/agent-world) opens the group when present. [agent-world](http://127.0.0.1:43173/project/agent-world) opens the project. Project and group names use lowercase letters and hyphens in place of spaces. Duplicate names include an ID. Existing personal `#trail` bookmarks resolve to the new paths. After renaming a group, update name-based bookmarks.
 
 ## Manage your workspace
 
@@ -50,7 +46,7 @@ trail intention list PeekPal
 trail open PeekPal
 ```
 
-`trail open` prints a scoped browser link. It checks the recorded server first, even if you changed directories or set a different port. If no matching server answers, it checks TRAIL_PORT (default 43173) and starts Studio there when free. If another service or library owns that port, choose a free one with `TRAIL_PORT=43200 trail open`. Later opens reuse the live server without the override. For foreground operation use `npm run dev` in this checkout and stop with Ctrl+C. The static build and preview offer an explicit Examples link and have no library access.
+`trail open` prints a scoped browser link. It checks the recorded server first, even if you changed directories or set a different port. If no matching server answers, it checks TRAIL_PORT (default 43173) and starts Studio there when free. If another service or library owns that port, choose a free one with `TRAIL_PORT=43200 trail open`. Later opens reuse the live server without the override. For foreground operation use `npm run dev` in this checkout and stop with Ctrl+C. Static preview shows startup instructions only. It has no access to the library or bundled history.
 
 - Use `trail help` for all commands. Group membership never owns evidence. A merge retains the first decision and links the original intentions. A split copies selected references to a new goal.
 - For an existing local draft, `trail project import-peekpal` copies the validated PeekPal Mac snapshot and proposals once as a separate project. It leaves the file untouched. No provider is called.
@@ -60,9 +56,11 @@ trail open PeekPal
 
 ### Preserve the existing analysis
 
+The standalone design contains private prompts. Studio never reads or serves it. Legacy imports, benchmarks and `npm run analyze:peekpal` require `TRAIL_SNAPSHOT` set to the absolute path of the original HTML. Both legacy imports also need the private `.local/peekpal-mac.json` draft, which is no longer included. Neither input is needed to open an existing library.
+
 This checkout includes a one-time CLI migration for the original eight sibling repositories. From the ProjectTrail checkout, `trail project import-analysis ..` requires an empty library, those eight Git checkout roots, the original snapshot and the saved 66-proposal Mac draft. It validates and publishes one private workspace. A missing input or nonempty library stops the operation. Do not clear a library to rerun it.
 
-The migration keeps 375 historical messages in their original projects. Each of the 62 curated histories appears once across its participating projects. The outcome project owns its editable proposal. Historical steps and shared references stay attached to the record. The 66 Mac drafts use the same evidence and are labelled separately. Historical outcomes and model proposals never create personal edits. Later library changes leave the examples and input files alone. A fresh installation never imports them automatically.
+The migration keeps 375 historical messages in their original projects. Each of the 62 curated histories appears once across its participating projects. The outcome project owns its editable proposal. Historical steps and shared references stay attached to the record. The 66 Mac drafts use the same evidence and are labelled separately. Historical outcomes and model proposals never create personal edits. Later library changes leave the offline input files alone. A fresh installation never imports them automatically.
 
 The snapshot uses numeric citations and Toronto minute precision. Later live imports use original chat IDs and can include the same prompts with different formatting. Existing references remain valid when comparing the two sources. Use `trail intention show ID` for a shared history's complete evidence.
 
@@ -98,14 +96,14 @@ Writes check the revision while holding an exclusive lock and atomically rename 
 
 ## Development
 
-The app uses strict TypeScript, browser DOM APIs and Vite. Edit the interface in [index.html](index.html), [src/main.ts](src/main.ts) [src/workspace.ts](src/workspace.ts), [src/examples.ts](src/examples.ts) and [src/style.css](src/style.css). [src/history.ts](src/history.ts) connects intentions to evidence and keeps shared histories intact across project filters.
+The app uses strict TypeScript, browser DOM APIs and Vite. Edit the interface in [index.html](index.html), [src/main.ts](src/main.ts), [src/workspace.ts](src/workspace.ts), [src/library-board.ts](src/library-board.ts) and [src/style.css](src/style.css). [src/history.ts](src/history.ts) connects intentions to evidence and keeps shared histories intact across project filters.
 
-[scripts/snapshot.ts](scripts/snapshot.ts) reads the two embedded JSON objects in the standalone prototype for Vite and the tests. If their declarations change, update the reader and rerun the checks. The standalone HTML still opens directly without npm.
+[scripts/snapshot.ts](scripts/snapshot.ts) extracts two JSON objects from an explicitly supplied snapshot and checks the Mac sample digest. Tests generate synthetic history in memory. The static build contains no project history.
 
 | Command | Purpose |
 | --- | --- |
 | `npm run check` | Type-check, run the tests and build into `dist/`. |
-| `npm test` | Check snapshot coverage, source links and the four decisions from the product brief. |
+| `npm test` | Check navigation, evidence, decisions and synthetic import coverage. |
 | `npm run preview` | Serve the build locally after stopping the dev server. |
 | `npm run format` | Format app code, tests and configuration. |
 
@@ -115,7 +113,7 @@ The tests check the evidence available to the reader. The [15-second reader tria
 
 The local history and Ollama commands run independently of the browser. Neither writes a transcript or analysis cache. Keep their output local.
 
-- `npm run history -- ../peeky-pal` counts both local histories without updating your library. Replace the argument with another checkout root for its inventory. Only the sibling PeekPal Mac checkout gets the Codex-only snapshot comparison. The command prints counts. [The reader](scripts/codex.ts) returns text and source IDs in memory and never invokes a model.
+- `npm run history -- ../peeky-pal` counts both local histories without updating your library. Replace the argument with another checkout root for its inventory. For the sibling PeekPal Mac checkout, setting `TRAIL_SNAPSHOT` adds a Codex-only snapshot comparison. The command prints counts. [The reader](scripts/codex.ts) returns text and source IDs in memory and never invokes a model.
 - `npm run benchmark` sends **only the frozen Mac sample** to a trusted local Ollama server at `127.0.0.1:11434`. It requires the local `gemma4:e4b` model. It does not install models, start a server, switch providers or read live chats. The first stdout line after the npm banner is the summary. Further lines show candidate numbers, matching reference numbers, limited topic keywords and snapshot prompt IDs. Progress goes to stderr.
 - `npm run check` uses synthetic fixtures for external services. It requires neither Codex history access nor an Ollama server.
 
@@ -139,18 +137,10 @@ The prompts, source IDs, response schemas, merge checks and scorer are shared. C
 
 Each call has a 180-second limit. A missing or duplicate judgment prevents scoring. Out-of-group citations count as invalid. The scoring rules match `npm run benchmark:codex`. A group can clear the overlap threshold with evidence from only one chat, so inspect the matched source IDs for continuity across chats.
 
-### Local Codex draft for the frontend
+### Local Codex draft for import
 
 `npm run analyze:peekpal` sends the pinned 202 PeekPal Mac messages to OpenAI twice through the signed-in ChatGPT Codex CLI. It consumes subscription usage. Run only when authorized to send this private sample. It uses the [detailed grouping prompt](scripts/draft-prompts.ts) and adds summaries and cited decisions in the second pass. The benchmark commands keep their original prompts.
 
 After validation, the command replaces `.local/peekpal-mac.json` atomically. The file is Git-ignored, private to this checkout and contains generated text and source IDs. Keep it local. A new run can produce different groups and IDs. The original messages stay in the existing snapshot.
 
-Import the typed [draft](src/peekpal-draft.ts) from a local Vite view. This reads existing data without model access. It returns `null` when there is no local draft or in a production build. The curated interface remains the default.
-
-```ts
-import { peekpalDraft } from './peekpal-draft.ts';
-
-const intentions = peekpalDraft?.intentions ?? [];
-```
-
-Each intention has an ID scoped to this run, an area, category, title, summary, source IDs and chronological `sources`. Each source includes its message ID, text, timestamp, chat, session index and clarification flag. Use `decision.source` to open the evidence for `decision.text`. A non-null `decision.accepted` is a model-suggested acceptance message ID. Null means unconfirmed. `decision.verified` stays null because user messages cannot verify delivery. Render generated and source text as plain text with `textContent`. Keep model claims distinct from curated outcomes.
+Use `trail project import-peekpal` to register the validated local draft once. Inspect the saved proposals and citations in Studio. Model-suggested acceptance stays separate from personal decisions.

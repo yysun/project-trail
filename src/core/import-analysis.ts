@@ -28,7 +28,12 @@ function timestamp(stamp: string) {
   return candidates[0];
 }
 
-export function importAnalysis(s: Workspace, parent: string, draft = readDraft()) {
+export function importAnalysis(
+  s: Workspace,
+  parent: string,
+  draft = readDraft(),
+  load = readSnapshot,
+) {
   requireThat(
     !s.projects.length && !s.groups.length && !s.intentions.length,
     'Import requires an empty library. Nothing replaced.',
@@ -37,7 +42,7 @@ export function importAnalysis(s: Workspace, parent: string, draft = readDraft()
     draft && draft.intentions.length === 66,
     'Expected the saved 66-proposal PeekPal Mac draft',
   );
-  const snapshot = readSnapshot();
+  const snapshot = load();
   const h = createHistory(snapshot);
   requireThat(
     h.allIds.length === 375 && h.tracks.length === 62 && h.sessions.length === 66,
@@ -45,7 +50,7 @@ export function importAnalysis(s: Workspace, parent: string, draft = readDraft()
   );
   const names: Record<string, string> = { Mac: 'PeekPal Mac', Server: 'PeekPal Server' };
   const folders = Object.fromEntries(
-    Object.entries(projects).map(([k, [repo]]) => {
+    Object.entries(projects).map(([k, repo]) => {
       const path = realpathSync(join(parent, repo));
       rootsFor(path);
       return [k, register(s, names[k] ?? repo, path)];

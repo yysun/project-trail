@@ -17,7 +17,7 @@ try {
       {
         ...stats,
         ...totals,
-        ...(realpathSync(dir) === mac
+        ...(realpathSync(dir) === mac && process.env.TRAIL_SNAPSHOT
           ? { coverage: coverage(codex, macMessages(readSnapshot().peekpal.prompts)) }
           : {}),
       },

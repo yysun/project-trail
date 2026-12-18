@@ -1,4 +1,4 @@
-// Exercise the original snapshot with temporary repositories and a synthetic alternative draft.
+// Exercise the legacy import with temporary repositories and a synthetic alternative draft.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { projects } from '../src/catalog.ts';
 import { createHistory } from '../src/history.ts';
-import { readSnapshot } from '../scripts/snapshot.ts';
+import { syntheticHistory } from './synthetic-history.ts';
 import { importAnalysis } from '../src/core/import-analysis.ts';
 import { overview } from '../src/server/overview.ts';
 import { timeline } from '../src/intention-board.ts';
@@ -19,7 +19,7 @@ test('import is atomic, retains cross-project history and never turns proposals 
   const parent = realpathSync(mkdtempSync(join(tmpdir(), 'pt-analysis-')));
   t.after(() => rmSync(parent, { force: true, recursive: true }));
   const home = join(parent, 'library');
-  const h = createHistory(readSnapshot());
+  const h = createHistory(syntheticHistory());
   const draft: MacDraft = {
     project: 'PeekPal Mac',
     model: 'fixture',
@@ -39,8 +39,9 @@ test('import is atomic, retains cross-project history and never turns proposals 
     }),
   };
   assert.throws(() => importAnalysis(emptyWorkspace(), parent, null), /draft/);
-  const run = (revision: number) => update(revision, (s) => importAnalysis(s, parent, draft), home);
-  for (const [k, [name]] of Object.entries(projects)) {
+  const run = (revision: number) =>
+    update(revision, (s) => importAnalysis(s, parent, draft, syntheticHistory), home);
+  for (const [k, name] of Object.entries(projects)) {
     if (k === 'Server') {
       assert.throws(() => run(0));
       assert.equal(readState(home).revision, 0);

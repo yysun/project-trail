@@ -5,9 +5,10 @@ import type { Evidence } from './codex.ts';
 import type { Snapshot } from '../src/history.ts';
 
 export const sampleHash = 'b8144fc9835f551e86768f5546340640a30985c98fd644b5e1550ad3cc42f96a';
+export const sampleDigest = (messages: Message[]) =>
+  createHash('sha256').update(JSON.stringify(messages)).digest('hex');
 export function checkSample(messages: Message[]) {
-  if (createHash('sha256').update(JSON.stringify(messages)).digest('hex') !== sampleHash)
-    throw new Error('Sample changed');
+  if (sampleDigest(messages) !== sampleHash) throw new Error('Sample changed');
 }
 
 export function macMessages(prompts: Snapshot['peekpal']['prompts']) {

@@ -1,4 +1,4 @@
-// These types describe the curated example only. Prompt IDs are local to this snapshot.
+// Archived track definitions and offline import helpers. Prompt IDs are local to the snapshot.
 type Prompt = [
   session: number,
   timestamp: string,
@@ -8,7 +8,6 @@ type Prompt = [
 ];
 
 export type Comparison = { note: string; quotes: (number | null)[] };
-export type Group = { id: string; name: string; members: string[] };
 type Intention = {
   area: 'Exploration' | 'Features' | 'Engineering';
   title: string;
@@ -82,8 +81,6 @@ export function createHistory({ peekpal, world }: Snapshot) {
         .map((link) => ({ target, link })),
     );
   }
-  const display = findTrack('Show live work on a second monitor');
-  const publisher = findTrack('Publish live project stories');
   return {
     prompts,
     sessions,
@@ -98,8 +95,6 @@ export function createHistory({ peekpal, world }: Snapshot) {
     scope,
     findTrack,
     replacements,
-    display,
-    publisher,
   };
 }
 

@@ -1,3 +1,4 @@
+// Exercise draft generation and evidence validation without reading a private snapshot.
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, stat, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -6,8 +7,8 @@ import test from 'node:test';
 import { groupProject } from '../scripts/project-wide.ts';
 import { readDraft, saveDraft } from '../scripts/local-draft.ts';
 import { draftSubscription } from '../scripts/subscription.ts';
-import { readSnapshot } from '../scripts/snapshot.ts';
-import { sampleHash } from '../scripts/sample.ts';
+import { syntheticHistory } from './synthetic-history.ts';
+import { macMessages, sampleDigest } from '../scripts/sample.ts';
 import { resolveDraft, type MacDraft } from '../src/analysis.ts';
 
 const messages = [
@@ -88,17 +89,20 @@ test('local file is private and invalid updates leave the last complete draft in
   const path = join(dir, 'draft.json');
   assert.equal(readDraft(path), null);
   const { intentions } = await generate([other, result]);
+  const snapshot = syntheticHistory();
   const draft: MacDraft = {
     project: 'PeekPal Mac',
-    sampleSha256: sampleHash,
+    sampleSha256: sampleDigest(macMessages(snapshot.peekpal.prompts)),
     generatedAt: new Date().toISOString(),
     model: 'fixture',
     intentions,
   };
-  await saveDraft(draft, path);
-  assert.deepEqual(readDraft(path), draft);
+  await saveDraft(draft, path, snapshot);
+  assert.deepEqual(readDraft(path, snapshot), draft);
   if (process.platform !== 'win32') assert.equal((await stat(path)).mode & 0o777, 0o600);
-  const snapshot = readSnapshot();
+  const changed = structuredClone(snapshot);
+  changed.peekpal.prompts[1][2] = '!' + changed.peekpal.prompts[1][2].slice(1);
+  assert.throws(() => readDraft(path, changed), /Invalid draft metadata/);
   const resolved = resolveDraft(draft, snapshot);
   assert.equal(resolved[0].sources[1].text, snapshot.peekpal.prompts[2][2]);
   assert.ok(!(await readFile(path, 'utf8')).includes('"sources"'));
@@ -112,6 +116,6 @@ test('local file is private and invalid updates leave the last complete draft in
     { ...draft, intentions: [{ ...item, decision: { ...item.decision, source: 3 } }] },
     { ...draft, intentions: [{ ...item, decision: { ...item.decision, accepted: 3 } }] },
   ])
-    await assert.rejects(saveDraft(invalid, path));
-  assert.deepEqual(readDraft(path), draft);
+    await assert.rejects(saveDraft(invalid, path, snapshot));
+  assert.deepEqual(readDraft(path, snapshot), draft);
 });

@@ -1,4 +1,4 @@
-// Shared controls use fixed SVG paths without loading example projects.
+// Studio controls use fixed SVG paths.
 const paths: Record<string, string> = {
   plus: '<path d="M12 4v16M4 12h16"/>',
   more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>',

@@ -1,14 +1,8 @@
-// Development only. Static builds keep the original examples and omit local workspace access.
+// Development only. Static previews have no library access or bundled history.
 import { workspaceApi } from './src/server/workspace.ts';
 import { port, discover, serverInfo } from './src/server/runtime.ts';
 import { defineConfig } from 'vite';
-import { prototypePath, readSnapshot } from './scripts/snapshot.ts';
-import { draftPath, readDraft } from './scripts/local-draft.ts';
-
 const local = { host: '127.0.0.1', port: port(), strictPort: true, cors: false };
-const snapshot = 'virtual:project-trail-snapshot';
-const draft = 'virtual:peekpal-draft';
-
 export default defineConfig({
   publicDir: false,
   // Vite keeps its process lock in the cache. Independent ports must not share it.
@@ -24,6 +18,7 @@ export default defineConfig({
         '.yarnrc.yml',
         '**/.git/**',
         '**/.local/**',
+        '**/docs/design/**',
         '**/workspace.json',
         '**/server.json',
         '**/write.lock',
@@ -60,24 +55,16 @@ export default defineConfig({
         });
         server.middlewares.use((req, res, next) => {
           if (req.url?.split('?')[0] === '/api/trail') void workspaceApi(req, res, listenerPort);
-          else next();
+          else {
+            // A project name may look like a module or contain an encoded slash.
+            if (
+              /^\/(project|group)\//.test(req.url ?? '') &&
+              req.headers.accept?.includes('text/html')
+            )
+              req.url = '/index.html';
+            next();
+          }
         });
-      },
-    },
-    {
-      name: 'project-trail-snapshot',
-      resolveId(id) {
-        if (id === snapshot || id === draft) return '\0' + id;
-      },
-      load(id) {
-        if (id === '\0' + draft) {
-          if (this.environment.config.command !== 'serve') return 'export default null';
-          this.addWatchFile(draftPath);
-          return 'export default ' + JSON.stringify(readDraft());
-        }
-        if (id !== '\0' + snapshot) return;
-        this.addWatchFile(prototypePath);
-        return 'export default ' + JSON.stringify(readSnapshot());
       },
     },
   ],

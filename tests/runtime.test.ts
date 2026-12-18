@@ -57,8 +57,8 @@ test('trail open prints named links for project and group selections and keeps i
   const project = await run(['project', 'add', dir, 'My App']);
   const group = await run(['group', 'create', 'My Group', 'My App']);
   const item = await run(['intention', 'create', 'My App', 'Example']);
-  const base = server.url + '/#trail';
-  assert.equal(await run(['open']), base);
+  const base = server.url;
+  assert.equal(await run(['open']), base + '/');
   for (const [record, name, path] of [
     [project, 'My App', '/project/my-app'],
     [group, 'My Group', '/group/my-group'],

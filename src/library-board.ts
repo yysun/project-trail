@@ -1,3 +1,4 @@
+// Render saved intentions and their dated citations within the selected library scope.
 import { areas } from './analysis.ts';
 import { decisionOf, ownersOf, titleOf, type Intention } from './core/trail.ts';
 import { trailLink } from './core/routes.ts';
@@ -90,7 +91,7 @@ export function renderBoard(
   const list = items.filter((i) => !separate || !!i.draft === state.drafts);
   const projects = members.length > 1 ? members : [];
   if (members.length === 1) {
-    // As in the single-project examples, surface the latest dated requests first.
+    // Surface the latest dated requests first.
     const latest = (i: Intention) =>
       citations[i.id].reduce((last, n) => Math.max(last, messages[n].at ?? -Infinity), -Infinity);
     list.sort((a, b) => latest(b) - latest(a));

@@ -1,46 +1,44 @@
-// Studio owns the default routes. The example snapshot and its browser state load on demand.
+// Studio keeps the mounted board's filters when moving through browser history.
 import { workspaceKey } from './core/routes.ts';
 import { mountWorkspace } from './workspace.ts';
 
 const root = document.getElementById('localWorkspace')!;
-const header = document.querySelector<HTMLElement>('body > header')!;
-let unmount: (() => void) | undefined;
-let examples: typeof import('./examples.ts') | undefined;
-let navigation = 0;
-
-async function route() {
-  const visit = ++navigation;
-  unmount?.();
-  unmount = undefined;
-  examples?.hideExamples();
-  header.hidden = true;
-  root.hidden = false;
-  window.scrollTo(0, 0);
-  const key = workspaceKey(location.hash.slice(1));
-  if (key !== null) {
-    if (import.meta.env.DEV) unmount = mountWorkspace(root, key);
-    else {
-      document.title = 'ProjectTrail · Static preview';
-      root.innerHTML = `<main class="shell pt-empty"><h1>ProjectTrail preview</h1>
-        <p>Run <code>trail open</code> to view your projects in Studio.</p>
-        <a class="pt-link" href="#examples">Browse examples →</a></main>`;
+if (import.meta.env.DEV) {
+  let unmount: (() => void) | undefined;
+  function route() {
+    unmount?.();
+    const key = workspaceKey(location);
+    if (location.hash || location.pathname === '/projects') {
+      // Resolve personal hash bookmarks against the library before naming the destination.
+      history.replaceState(history.state, '', '/');
     }
-    return;
+    window.scrollTo(0, 0);
+    unmount = mountWorkspace(root, key, navigate);
   }
-  root.textContent = 'Loading examples…';
-  try {
-    examples ??= await import('./examples.ts');
-    if (navigation !== visit) return;
-    root.replaceChildren();
-    root.hidden = true;
-    header.hidden = false;
-    examples.renderRoute();
-  } catch {
-    if (navigation !== visit) return;
-    root.hidden = false;
-    root.innerHTML =
-      '<p class="shell">Could not open examples. <a href="#projects">Return to Projects</a></p>';
+  function navigate(path: string) {
+    if (path === location.pathname) return;
+    history.pushState(null, '', path);
+    route();
   }
+  root.addEventListener('click', (event) => {
+    if (
+      event.defaultPrevented ||
+      event.button ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    const link = event.target instanceof Element && event.target.closest('a');
+    if (!link || link.target || link.origin !== location.origin) return;
+    event.preventDefault();
+    navigate(link.pathname);
+  });
+  window.addEventListener('popstate', route);
+  route();
+} else {
+  document.title = 'ProjectTrail · Static preview';
+  root.innerHTML = `<main class="shell pt-empty"><h1>ProjectTrail preview</h1>
+    <p>Run <code>trail open</code> to view your projects in Studio.</p></main>`;
 }
-window.addEventListener('hashchange', route);
-void route();

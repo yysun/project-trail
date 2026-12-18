@@ -169,7 +169,7 @@ function distinguish(data: View) {
 
 // Returning from an intention restores the originating group and its filters.
 let lastBoard: { key: string; name: string; settings: ReturnType<typeof viewSettings> } | undefined;
-export function mountWorkspace(root: HTMLElement, key: string) {
+export function mountWorkspace(root: HTMLElement, key: string, navigate: (path: string) => void) {
   let disposed = false,
     loading = false,
     revision = -1,
@@ -181,8 +181,11 @@ export function mountWorkspace(root: HTMLElement, key: string) {
   let promptsLoaded = false;
   let drag: AbortController | undefined;
   document.title = (home ? 'Projects' : 'Library') + ' · ProjectTrail';
-  const mark = document.querySelector('body > header .mark')!.outerHTML;
-  root.innerHTML = `<header><div class="shell bar"><a class="brand" href="#trail">${mark}ProjectTrail</a><nav class="pt-scope" hidden></nav><div class="pt-links">${home ? '<a class="pt-link" href="#trail/intentions">All intentions</a>' : ''}<a class="pt-link" href="#examples">Examples ${icon('arrow')}</a></div></div></header>
+  const mark = `<svg class="mark" viewBox="0 0 36 36" aria-hidden="true" stroke-width="4.8">
+            <path stroke="#8358db" d="M4 11C13 11 12 4 20 4H31" />
+            <path stroke="#16a589" d="M4 19C17 19 16 11 23 11H31" />
+            <path stroke="#ee903a" d="M4 27C20 27 19 18 26 18H31" /></svg>`;
+  root.innerHTML = `<header><div class="shell bar"><a class="brand" href="/">${mark}ProjectTrail</a><nav class="pt-scope" hidden></nav><div class="pt-links">${home ? '<a class="pt-link" href="/intentions">All intentions</a>' : ''}</div></div></header>
  <div class="shell ${home ? 'projectHome' : 'pt-layout'}"><main><p role="status"></p><div id="pt-content">Loading workspace…</div></main></div><dialog aria-labelledby="pt-editor"></dialog>`;
   const nav = root.querySelector('nav')!,
     content = root.querySelector<HTMLElement>('#pt-content')!,
@@ -260,7 +263,7 @@ export function mountWorkspace(root: HTMLElement, key: string) {
         const { result } = await api('', { revision: s.revision, operation });
         if (disposed) return;
         dialog.close();
-        if (!home && (remove || result !== key)) location.hash = trailLink(remove ? '' : result);
+        if (!home && (remove || result !== key)) navigate(trailLink(remove ? '' : result));
       } catch (e) {
         dialog.querySelector('[role=alert]')!.textContent = (e as Error).message;
       } finally {
@@ -335,9 +338,10 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     key = resolve(key);
     const s = distinguish(data);
     if (discovered(key)) {
+      if (location.pathname !== link(key)) history.replaceState(history.state, '', link(key));
       const p = s.projects.find((p) => p.id === key);
       nav.hidden = false;
-      nav.innerHTML = `<a href="#projects">${icon('back')}Projects</a>`;
+      nav.innerHTML = `<a href="/">${icon('back')}Projects</a>`;
       content.innerHTML = p
         ? `<small>${esc(p.providers!.join(' · '))}</small><div class="pt-top"><h1>${esc(p.name)}</h1><button class="primary" id="pt-add-group">${icon('plus')}Add group</button></div>
       <div class="pt-empty">${icon('path')}<h2>No intentions yet</h2><p>Add this project to a group or run this command in the project folder to start tracking it.</p><code>trail project add .</code></div>`
@@ -446,7 +450,7 @@ export function mountWorkspace(root: HTMLElement, key: string) {
             s.groups.find((g) => g.id === edit),
           );
         const dest = event.target.closest<HTMLElement>('[data-dest]')?.dataset.dest;
-        if (dest) location.hash = dest;
+        if (dest) navigate(dest);
       };
       return;
     }
@@ -460,19 +464,19 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     const menu = (entries: { id: string; name: string }[]) =>
       entries.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
     nav.hidden = false;
-    nav.innerHTML = `<span class="sep">/</span><a class="pt-link" href="#projects">Projects</a><span class="sep">/</span>
+    nav.innerHTML = `<span class="sep">/</span><a class="pt-link" href="/">Projects</a><span class="sep">/</span>
     <span class="repo">${icon(group ? 'folder' : 'layers')}<select aria-label="Project or group"><option value="intentions">All intentions</option>
     <optgroup label="Groups">${menu(s.groups)}</optgroup><optgroup label="Projects">${menu(s.projects)}</optgroup></select></span>
     <button id="pt-add-group" aria-label="Add group" title="Add group">${icon('plus')}</button>`;
     const picker = nav.querySelector('select')!;
     picker.value = scope?.id ?? key;
-    picker.onchange = () => (location.hash = link(picker.value));
+    picker.onchange = () => navigate(link(picker.value));
     button('add-group', () => void editGroup(s));
     if (key && !all && !scope) {
       content.textContent = 'This view is no longer available. Choose another project or group.';
       return;
     }
-    if (key && !item && location.hash !== link(key)) {
+    if (key && location.pathname !== link(key)) {
       history.replaceState(history.state, '', link(key));
     }
     document.title = (item ? titleOf(item) : name) + ' · ProjectTrail';
@@ -524,7 +528,7 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     else if (items.length) renderBoard(browser, items, s.overview, projectName, settings, members);
     else
       browser.innerHTML = `<div class="pt-empty">${icon('path')}<h2>${!s.projects.length ? 'Start with a project' : count ? 'No intentions yet' : 'This group is empty'}</h2>
-   ${!s.projects.length ? '<p>Run this command in the folder you want to track.</p><code>trail project add .</code><a class="pt-link" href="#examples">Browse examples →</a>' : count ? 'Add an intention here or ask Codex to analyze this project.' : 'Edit the group to add projects.'}</div>`;
+   ${!s.projects.length ? '<p>Run this command in the folder you want to track.</p><code>trail project add .</code>' : count ? 'Add an intention here or ask Codex to analyze this project.' : 'Edit the group to add projects.'}</div>`;
     if (focused) content.querySelector<HTMLInputElement>('#pt-search')?.focus();
   }
   async function refresh() {
