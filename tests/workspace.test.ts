@@ -268,3 +268,41 @@ test('browser API requires local requests, checks revisions and never registers 
   assert.equal(await post(payload), 409);
   assert.equal(readState(home).revision, 1);
 });
+
+test('Projects home API sends saved counts without prompts or paths', async (t) => {
+  const dir = temp(t),
+    old = process.env.TRAIL_HOME;
+  process.env.TRAIL_HOME = dir;
+  t.after(() => {
+    if (old === undefined) delete process.env.TRAIL_HOME;
+    else process.env.TRAIL_HOME = old;
+  });
+  const id = update(0, (s) => {
+    const p = register(s, 'Home', '/private/path');
+    p.sources = ['a', 'b', 'a'].map((chat, n) => ({
+      id: String(n),
+      at: null,
+      chat,
+      kind: 'request',
+      text: 'private text',
+    }));
+    return p.id;
+  }).result;
+  const req = {
+    method: 'GET',
+    url: '/api/trail',
+    headers: { host: new URL(origin()).host, 'x-project-trail': '1' },
+  };
+  let response = '';
+  const res = {
+    writeHead(code: number) {
+      assert.equal(code, 200);
+    },
+    end(body: string) {
+      response = body;
+    },
+  };
+  await workspaceApi(req as unknown as IncomingMessage, res as unknown as ServerResponse);
+  assert.deepEqual(JSON.parse(response).projects, [{ id, name: 'Home', messages: 3, chats: 2 }]);
+  assert.ok(!response.includes('private'));
+});

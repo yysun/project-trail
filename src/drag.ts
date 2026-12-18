@@ -1,7 +1,8 @@
-import { art, projects } from './catalog.ts';
+// Share pointer behavior between libraries. The visible card supplies its own drag preview.
 export function enableDragging(
   tiles: HTMLElement,
   dropProject: (key: string, target: HTMLElement) => void,
+  signal?: AbortSignal,
 ) {
   // Mouse drags start anywhere on a tile. A touch grip keeps normal vertical scrolling available.
   type Drag = {
@@ -75,27 +76,34 @@ export function enableDragging(
     };
     node.setPointerCapture(e.pointerId);
   };
-  document.addEventListener('pointermove', (e) => {
-    const d = drag;
-    if (!d || e.pointerId !== d.id) return;
-    d.x = e.clientX;
-    d.y = e.clientY;
-    if (!d.copy) {
-      if (Math.hypot(d.x - d.x0, d.y - d.y0) < 7) return;
-      blockClick = true;
-      d.node.classList.add('ghostSource');
-      document.body.classList.add('moving');
-      d.copy = document.createElement('div');
-      d.copy.className = 'dragCopy';
-      d.copy.setAttribute('aria-hidden', 'true');
-      d.copy.innerHTML = art(d.node.dataset.key!) + projects[d.node.dataset.key!][0];
-      document.body.append(d.copy);
-      scrollDrag();
-    }
-    d.copy.style.left = d.x + 'px';
-    d.copy.style.top = d.y + 'px';
-    pointTarget();
-  });
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      const d = drag;
+      if (!d || e.pointerId !== d.id) return;
+      d.x = e.clientX;
+      d.y = e.clientY;
+      if (!d.copy) {
+        if (Math.hypot(d.x - d.x0, d.y - d.y0) < 7) return;
+        blockClick = true;
+        d.node.classList.add('ghostSource');
+        document.body.classList.add('moving');
+        d.copy = document.createElement('div');
+        d.copy.className = 'dragCopy';
+        d.copy.setAttribute('aria-hidden', 'true');
+        d.copy.append(
+          d.node.querySelector('.tileArt')!.cloneNode(true),
+          d.node.querySelector('strong')!.textContent ?? '',
+        );
+        document.body.append(d.copy);
+        scrollDrag();
+      }
+      d.copy.style.left = d.x + 'px';
+      d.copy.style.top = d.y + 'px';
+      pointTarget();
+    },
+    { signal },
+  );
   function endDrag(e?: PointerEvent, drop = false) {
     if (!drag || (e?.pointerId != null && e.pointerId !== drag.id)) return;
     if (drop && e && drag.copy) {
@@ -114,11 +122,16 @@ export function enableDragging(
     if (drop && d.target && d.copy) dropProject(d.node.dataset.key!, d.target);
     setTimeout(() => (blockClick = false), 0);
   }
-  document.addEventListener('pointerup', (e) => endDrag(e, true));
-  document.addEventListener('pointercancel', (e) => endDrag(e));
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') endDrag();
-  });
-  window.addEventListener('blur', () => endDrag());
+  document.addEventListener('pointerup', (e) => endDrag(e, true), { signal });
+  document.addEventListener('pointercancel', (e) => endDrag(e), { signal });
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') endDrag();
+    },
+    { signal },
+  );
+  window.addEventListener('blur', () => endDrag(), { signal });
+  signal?.addEventListener('abort', () => endDrag(), { once: true });
   return () => blockClick;
 }

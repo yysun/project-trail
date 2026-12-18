@@ -1,0 +1,34 @@
+# Library Projects home
+
+Git base 217e0f849d1f4bd9e4e498285d0bf87e15f31590. Other in-progress benchmark work and the previous correction's uncommitted verification docs are outside this change.
+
+Keep one live workspace mount, revision poll and group editor. Reuse the card styling and pointer behavior. Grouping by drag can preselect the editor for confirmation. Derive per-project message and chat totals without exposing paths or raw messages on the home API. Isolate the sample initializer from the main entry, including browser-only sample storage. Preserve old detail links. #examples replaces the previous sample index. All intentions stays available at a dedicated local route. Static builds cannot use the user API and should offer an explicitly labelled examples route.
+
+No one-way data change or CLI removal. The explicit migration below is the only personal write. Switching #projects to the personal library is the requested route change. Rollback leaves real and example data intact. Main risks are confusing the two stores, stale or unsaved edits on poll, stale event handlers and navigation races. Limit the manual trial to isolated temporary homes and local servers for this story. Use no paid services.
+
+## Phased Tasks
+
+### 1. Separate entry points
+- [x] Route personal Projects and All intentions separately from examples. Keep example deep links and isolate sample code and group preferences. Cover routing boundaries with tests.
+### 2. One live Projects page
+- [x] Render searchable library groups and project cards including counts. Reuse the editor, existing revision updates and drag behavior. Handle empty, missing, stale and failed data without a sample fallback. Test API counts and privacy.
+- [x] Update README and skills/project-trail/SKILL.md with current routes and source-of-truth behavior.
+### 3. Preserve existing analysis
+
+The user requested migration after the first review. Inventory found eight matching sibling checkouts, 62 curated tracks (21 span projects), 375 prompts and a separate draft of 66 proposals. Example-only UI work can resume after revised AR. Original and alternate analyses share prompts but use different grouping. Browser example layout preferences and benchmark reports stay separate.
+- [ ] Use an explicit CLI-only atomic import into an empty library. Require all input and reject conflicts, including any existing library contents. Retry must not duplicate or overwrite. Bind checkouts to real paths, keep original inputs unchanged and avoid any model or history calls.
+- [ ] Keep workspace v1 readable by old clients. Use existing local proposals and citations for the decision project. Preserve curated facts and other project references as optional historical data. Keep user decisions untouched. Resolve complete histories for shared scopes and CLI/web details. Distinguish draft, curated and manual work. Add regression tests.
+- [ ] Rehearse against a disposable library before applying to the user library. Verify the original CLI can still read it. Verify the actual migrated inventory and view. Keep originals for recovery, never auto-clear a user library.
+### 4. Verify the user journey
+- [ ] TT run npm run check.
+- [ ] ET run .docs/tests/test-library-projects-home.md against isolated data in the in-app browser and record results.
+
+AR risk: non-low — changes the default Studio route and exposes live library grouping on the home screen.
+AR review round: 1; reviewer: new
+AR passed: no blocking architecture flaws
+
+The explicit migration request supersedes the original no-personal-write constraint and invalidates the first AR. Example separation work started before the request. No user data has been written.
+
+AR risk: non-low — persistent migration into the user library and cross-project ownership.
+AR review round: 2; reviewer: reused
+AR passed: no blocking architecture flaws

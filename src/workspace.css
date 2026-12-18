@@ -280,3 +280,33 @@
     font-size: 13px;
   }
 }
+
+.pt-links {
+  display: flex;
+  gap: clamp(12px, 3vw, 32px);
+}
+#localWorkspace .tileArt,
+.dragCopy .tileArt {
+  font-weight: 680;
+  letter-spacing: -0.04em;
+}
+#localWorkspace .mosaic .tileArt {
+  font-size: 11px;
+}
+#localWorkspace .projectHome [role='status']:not(:empty) {
+  margin-bottom: 16px;
+}
+#localWorkspace .projectHome .pt-empty {
+  padding-block: clamp(52px, 12vh, 124px);
+}
+@media (max-width: 460px) {
+  #localWorkspace .pt-links svg {
+    display: none;
+  }
+  #localWorkspace .bar {
+    flex-wrap: wrap;
+    min-height: 58px;
+    height: auto;
+    padding-block: 10px;
+  }
+}

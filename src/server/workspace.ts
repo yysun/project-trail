@@ -40,7 +40,12 @@ export async function workspaceApi(
         : [];
       return send(200, {
         revision: s.revision,
-        projects: s.projects.map(({ id, name }) => ({ id, name })),
+        projects: s.projects.map(({ id, name, sources }) => ({
+          id,
+          name,
+          messages: sources.length,
+          chats: new Set(sources.map((m) => m.chat)).size,
+        })),
         groups: s.groups,
         intentions: s.intentions,
         sources,

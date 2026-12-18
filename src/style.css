@@ -1945,7 +1945,7 @@ summary:hover {
   }
 }
 /* Project library and group editor */
-#home {
+.projectHome {
   max-width: 1100px;
   padding: 42px 0 18px;
 }
@@ -1954,7 +1954,7 @@ summary:hover {
 .homeLine,
 .editorActions,
 #projectsLink,
-#dragHelp,
+.dragHelp,
 .folderMain,
 .repoCard,
 .member,
@@ -1968,11 +1968,11 @@ summary:hover {
   gap: 18px;
   flex-wrap: wrap;
 }
-#home h1 {
+.projectHome h1 {
   font-size: 37px;
 }
-#homeMeta,
-#dragHelp,
+.homeMeta,
+.dragHelp,
 #editHint {
   font-size: 14px;
   color: var(--soft);
@@ -2009,26 +2009,26 @@ summary:hover {
   gap: 10px;
   margin: 31px 0 14px;
 }
-#home h2 {
+.projectHome h2 {
   font-size: 20px;
 }
-#folders,
-#tiles {
+.projectFolders,
+.projectTiles {
   display: grid;
   gap: 14px;
 }
-#folders {
+.projectFolders {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-#tiles {
+.projectTiles {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-#dragHelp {
+.dragHelp {
   margin: -4px 0 16px;
   gap: 6px;
   font-size: 13.5px;
 }
-#dragHelp svg {
+.dragHelp svg {
   width: 16px;
   color: var(--dim);
 }
@@ -2198,7 +2198,7 @@ summary:hover {
   margin-top: -9px;
   font-size: 12.5px;
 }
-#home footer {
+.projectHome footer {
   margin: 28px 0 0;
 }
 #projectsLink {
@@ -2224,16 +2224,16 @@ summary:hover {
 [hidden] + .sep {
   display: none;
 }
-#home .ghostSource {
+.projectHome .ghostSource {
   opacity: 0.42;
 }
-#home .dropTarget {
+.projectHome .dropTarget {
   transform: scale(1.025);
   border-color: #8061d2;
   box-shadow: 0 0 0 3px #8766d937;
   background: color-mix(in srgb, #8963dc 9%, var(--paper));
 }
-#home .dropTarget:after {
+.projectHome .dropTarget:after {
   content: attr(data-drop-label);
   position: absolute;
   bottom: -10px;
@@ -2384,11 +2384,11 @@ body.moving * {
   color: var(--soft);
   font-size: 14px;
 }
-#home .homeLine .units {
+.projectHome .homeLine .units {
   background: var(--wash);
 }
 @media (max-width: 1040px) {
-  #tiles {
+  .projectTiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .folderMain {
@@ -2413,13 +2413,13 @@ body.moving * {
   }
 }
 @media (max-width: 820px) {
-  #home {
+  .projectHome {
     padding-top: 25px;
   }
-  #tiles {
+  .projectTiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  #folders {
+  .projectFolders {
     grid-template-columns: 1fr;
   }
   .folderMain {
@@ -2428,7 +2428,7 @@ body.moving * {
   .homeLine {
     margin-top: 23px;
   }
-  #home h1 {
+  .projectHome h1 {
     font-size: 31px;
   }
   #projectsLink + .sep,
@@ -2443,7 +2443,7 @@ body.moving * {
   }
 }
 @media (max-width: 590px) {
-  #home .homeTitle {
+  .projectHome .homeTitle {
     gap: 14px;
   }
   .homeTools {
@@ -2458,8 +2458,8 @@ body.moving * {
     font-size: 13px;
     padding: 8px 10px;
   }
-  #tiles,
-  #folders {
+  .projectTiles,
+  .projectFolders {
     gap: 10px;
   }
   .repoCard {
@@ -2497,7 +2497,7 @@ body.moving * {
   .mosaic.pair {
     padding: 8px;
   }
-  #dragHelp {
+  .dragHelp {
     align-items: flex-start;
   }
   #editor form {
@@ -2510,21 +2510,21 @@ body.moving * {
     display: none;
   }
 }
-#home .folderStat {
+.projectHome .folderStat {
   font-variant-numeric: tabular-nums;
 }
-#home .repoData {
+.projectHome .repoData {
   display: flex;
   gap: 4px;
   flex-wrap: wrap;
 }
-#home .repoCard:focus-visible {
+.projectHome .repoCard:focus-visible {
   outline-offset: 2px;
 }
-#home .repoCard .tileArt {
+.projectHome .repoCard .tileArt {
   touch-action: none;
 }
-#home .mosaic .tileArt {
+.projectHome .mosaic .tileArt {
   min-width: 0;
 }
 #notice {
@@ -2537,10 +2537,10 @@ body.moving * {
   .brand:has(#projectsLink:not([hidden])) #routeLabel {
     min-width: 0;
   }
-  #home .repoCard {
+  .projectHome .repoCard {
     padding-inline: 11px;
   }
-  #home .repoCard .repoData {
+  .projectHome .repoCard .repoData {
     font-size: 11px;
     gap: 3px;
   }

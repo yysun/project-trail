@@ -9,7 +9,7 @@
   <body>
     <!-- Local development workspace. Keep the sample routes independent. -->
     <div id="localWorkspace" hidden></div>
-    <header>
+    <header hidden>
       <div class="shell bar">
         <div class="brand">
           <svg class="mark" viewBox="0 0 36 36" aria-hidden="true" stroke-width="4.8">
@@ -17,7 +17,7 @@
             <path stroke="#16a589" d="M4 19C17 19 16 11 23 11H31" />
             <path stroke="#ee903a" d="M4 27C20 27 19 18 26 18H31" /></svg
           ><span class="brandTitle">ProjectTrail</span> <span class="sep" id="brandSep">/</span
-          ><button id="projectsLink" hidden><span data-icon="back"></span>Projects</button>
+          ><button id="projectsLink" hidden><span data-icon="back"></span>Examples</button>
           <span id="routeLabel" hidden
             ><span class="sep">/</span
             ><span class="repo"
@@ -44,14 +44,14 @@
         </div>
       </div>
     </header>
-    <main class="shell" id="home" hidden>
+    <main class="shell projectHome" id="home" hidden>
       <div class="homeTitle">
         <div>
-          <h1>Projects</h1>
-          <p id="homeMeta"></p>
+          <h1>Example projects</h1>
+          <p id="homeMeta" class="homeMeta"></p>
         </div>
         <div class="homeTools">
-          <a id="localLink" hidden href="#trail">Local workspace</a>
+          <a id="localLink" hidden href="#projects">My projects</a>
           <label class="search"
             ><span data-icon="search"></span
             ><input
@@ -68,18 +68,18 @@
           <h2 id="foldersHeading">Groups</h2>
           <span class="units" id="folderCount"></span>
         </div>
-        <div id="folders"></div>
+        <div id="folders" class="projectFolders"></div>
       </section>
       <section aria-labelledby="projectsHeading">
         <div class="homeLine">
           <h2 id="projectsHeading">All projects</h2>
           <span class="units" id="projectCount"></span>
         </div>
-        <p id="dragHelp">
+        <p id="dragHelp" class="dragHelp">
           <span data-icon="grip"></span>Drag a project onto another to create a group, or drop it
           into an existing group.
         </p>
-        <div id="tiles"></div>
+        <div id="tiles" class="projectTiles"></div>
       </section>
       <footer><span data-icon="info"></span><span id="localNote"></span></footer>
     </main>

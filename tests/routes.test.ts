@@ -1,14 +1,15 @@
+// Personal and example project links must remain distinct across name and ID bookmarks.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { canonicalRoute, projectRoute, projects } from '../src/catalog.ts';
-import { namedRoutes, workspaceRoutes } from '../src/core/routes.ts';
+import { namedRoutes, workspaceRoutes, workspaceKey } from '../src/core/routes.ts';
 
 test('example project names are unique, URL-safe and distinct from other routes', () => {
   const routes = Object.keys(projects).map(projectRoute);
   assert.equal(new Set(routes).size, routes.length);
   for (const route of routes) {
     assert.match(route, /^[a-z0-9-]+$/);
-    assert.doesNotMatch(route, /^(projects$|trail$|g-)/);
+    assert.doesNotMatch(route, /^(examples$|projects$|trail$|g-)/);
     assert.equal(canonicalRoute(route), route);
   }
 });
@@ -73,5 +74,15 @@ test('old project bookmarks resolve to names without rewriting other views', () 
   for (const [route, name] of Object.entries(bookmarks)) assert.equal(canonicalRoute(route), name);
   for (const route of ['', 'projects', 'g-aw', 'trail', 'trail/p-3', 'p-99']) {
     assert.equal(canonicalRoute(route), route);
+  }
+});
+
+test('home aliases always resolve to the user library and examples have separate links', () => {
+  for (const path of ['', 'projects', 'trail', 'trail/']) assert.equal(workspaceKey(path), '');
+  for (const path of ['examples', 'group/peekpal', 'g-aw', 'peeky-pal', 'p-0']) {
+    assert.equal(workspaceKey(path), null);
+  }
+  for (const key of ['intentions', 'i-3', 'group/peekpal', 'project/peeky-pal']) {
+    assert.equal(workspaceKey('trail/' + key), key);
   }
 });

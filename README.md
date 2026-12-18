@@ -19,9 +19,11 @@ trail open
 
 Start a new Codex session in any repository and try “Use $project-trail to group these two folders under PeekPal and open it.” The checkout also provides the skill under `.agents/skills` and supports `npm run trail -- help` without installation. To uninstall, check the links with `ls -ld` and use `unlink` on just those two links. This preserves the library.
 
-Open the [local workspace](http://127.0.0.1:43173/#trail) or [example projects](http://127.0.0.1:43173/#projects). In [Agent World](http://127.0.0.1:43173/#group/agent-world), select **Superseded** and follow the YAML requirement to `world.json`. In [PeekPal](http://127.0.0.1:43173/#group/peekpal), choose **Trace handoff** to check what reached the server and what remains unverified on the display.
+Open [Projects](http://127.0.0.1:43173/#projects) to see the same user library as `trail project list`. Studio opens there at `/`, `#trail` and with `trail open`. Use search to find projects or groups. Drag a card onto another project or group and confirm membership in the editor. [All intentions](http://127.0.0.1:43173/#trail/intentions) spans your registered projects. An empty library shows the registration command.
 
-**Keep the app and its build local.** Both contain real prompts from the eight sample projects. The app reads no live chats and makes no model calls. In the examples, only group names, IDs and membership are saved in the browser. Groups saved under the standalone prototype or port 43172 stay separate from the app on port 43173.
+[Examples](http://127.0.0.1:43173/#examples) loads the separate snapshot. Opening it never adds projects to your library. In [Agent World](http://127.0.0.1:43173/#group/agent-world), select **Superseded** and follow the YAML requirement to `world.json`. In [PeekPal](http://127.0.0.1:43173/#group/peekpal), choose **Trace handoff** to check what reached the server and what remains unverified on the display.
+
+**Keep the app and its build local.** Both contain real prompts from the eight sample projects. Browsing never imports chats or makes model calls. In the examples, only group names, IDs and membership are saved in the browser. Groups saved under the standalone prototype or port 43172 stay separate from the app on port 43173.
 
 Project and group links use lowercase names with spaces replaced by hyphens. For example, `#agent-world` opens the example project and `#group/agent-world` opens the group. Local links use `#trail/project/mac` and `#trail/group/peekpal`. If two names produce the same link within a category, the app adds the ID to distinguish them. Old ID links still work. After renaming a group, copy its new link to update name-based bookmarks.
 
@@ -40,7 +42,7 @@ trail intention list PeekPal
 trail open PeekPal
 ```
 
-`trail open` prints a scoped browser link. It checks the recorded server first, even if you changed directories or set a different port. If no matching server answers, it checks TRAIL_PORT (default 43173) and starts Studio there when free. If another service or library owns that port, choose a free one with `TRAIL_PORT=43200 trail open`. Later opens reuse the live server without the override. For foreground operation use `npm run dev` in this checkout and stop with Ctrl+C. The static build and preview show the examples only.
+`trail open` prints a scoped browser link. It checks the recorded server first, even if you changed directories or set a different port. If no matching server answers, it checks TRAIL_PORT (default 43173) and starts Studio there when free. If another service or library owns that port, choose a free one with `TRAIL_PORT=43200 trail open`. Later opens reuse the live server without the override. For foreground operation use `npm run dev` in this checkout and stop with Ctrl+C. The static build and preview offer an explicit Examples link and have no library access.
 
 - Use `trail help` for all commands. Group membership never owns evidence. A merge retains the first decision and links the original intentions. A split copies selected references to a new goal.
 - For an existing local draft, `trail project import-peekpal` copies the validated PeekPal Mac snapshot and proposals once as a separate project. It leaves the file untouched. No provider is called.
@@ -72,7 +74,7 @@ Writes check the revision while holding an exclusive lock and atomically rename 
 
 ## Development
 
-The app uses strict TypeScript, browser DOM APIs and Vite. Edit the interface in [index.html](index.html), [src/main.ts](src/main.ts) and [src/style.css](src/style.css). [src/history.ts](src/history.ts) connects intentions to evidence and keeps shared histories intact across project filters.
+The app uses strict TypeScript, browser DOM APIs and Vite. Edit the interface in [index.html](index.html), [src/main.ts](src/main.ts) [src/workspace.ts](src/workspace.ts), [src/examples.ts](src/examples.ts) and [src/style.css](src/style.css). [src/history.ts](src/history.ts) connects intentions to evidence and keeps shared histories intact across project filters.
 
 [scripts/snapshot.ts](scripts/snapshot.ts) reads the two embedded JSON objects in the standalone prototype for Vite and the tests. If their declarations change, update the reader and rerun the checks. The standalone HTML still opens directly without npm.
 

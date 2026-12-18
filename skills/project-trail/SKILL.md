@@ -16,7 +16,7 @@ The default library and server record live under `~/.project-trail`. Keep any ex
 - “Where did we leave off?” means `intention list SCOPE`, then `intention show ID` for relevant goals. Report the current decision, what changed and the evidence or gap. A proposal is a suggestion. Only a user's explicit decision authorizes accept, pause, abandon or reopen.
 - For manual goals use `intention create PROJECT TITLE [SOURCE...]`. For a correction submit JSON on stdin to `intention edit ID`, e.g. `{"revision":7,"action":"pause","note":"Wait for hardware"}`. Include title only when changing it. Use the revision just read. On conflict re-read and reconcile before retrying.
 - Merge preserves the first ID and its decision. Split creates a related goal citing selected messages and keeps original citations intact. Recheck the result by ID.
-- When asked to open a view, run `trail open [ID]`. It discovers the running server or starts one if needed. Open the returned loopback URL in the host's in-app browser when available and share the link. No process is needed for CLI-only tasks.
+- When asked to open a view, run `trail open [ID]`. It discovers the running server or starts one if needed. The Projects home uses the personal library. Examples at `#examples` have separate browser-only grouping. Open the returned loopback URL in the host's in-app browser when available and share the link. No process is needed for CLI-only tasks.
 
 ## Analyze only when requested
 

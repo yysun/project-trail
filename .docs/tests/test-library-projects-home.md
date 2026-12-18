@@ -1,0 +1,8 @@
+# Library Projects home acceptance
+
+1. Start Studio with a fresh temporary TRAIL_HOME on a separate port. Open the root and #projects. Expect an empty Projects screen with CLI guidance, no bundled cards. Unscoped trail open leads to the same home.
+2. Register two temporary folders from the CLI, including a name shared by an example. Confirm the open home refreshes, counts match and search filters cards. Create a group from the home, check CLI membership and follow project, group and All intentions links. Edit or remove the group and check that the projects survive.
+3. Open Examples. Check the eight sample projects, a legacy detail link and a return to the user library. Confirm that navigating between views leaves both data sets separate. Check a stale group edit against a CLI change and confirm the draft survives.
+4. Check an unavailable library produces a visible failure and no sample cards. Check the static build for clear example labelling without private workspace access. Stop the trial servers and remove the temporary data.
+
+5. With the real local analysis files and eight checkouts, run the explicit migration on an empty disposable library. Compare every source, track, proposal, citation and owner with the originals, inspect a shared history through both interfaces, and verify the previous library reader can still open it. Retry after an edit and confirm no saved changes. Test failure without a complete input. Only after successful rehearsal import into the empty user library and verify the installed CLI, Studio home, example isolation and migrated totals. Do not edit user decisions to test the real import.

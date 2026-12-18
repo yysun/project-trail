@@ -30,3 +30,9 @@ export function workspaceRoutes(data: { projects: Named[]; groups: Named[] }) {
 }
 
 export const trailLink = (path: string) => '#trail' + (path ? '/' + path : '');
+
+// Empty keys are the personal Projects home. Only non-workspace hashes reach the example viewer.
+export function workspaceKey(route: string) {
+  if (!route || route === 'projects' || route === 'trail') return '';
+  return route.startsWith('trail/') ? route.slice(6) : null;
+}
