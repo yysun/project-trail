@@ -12,6 +12,8 @@ Base dc4135a7563a5f76d42aadc9c1c8a8dda70ac985, clean. No .docs index. Reuse the 
 - [x] Test parity and isolation on synthetic inputs, including rejected auth, tool use, malformed and incomplete replies. Update README.md. No new dependencies or public contracts.
 
 ### 3. Compare observed performance
-- [ ] Run npm run check and the matching E2E scenarios. Record the measured comparison and decision in .docs/reports/2026/12/18. Keep source IDs and reviewed aggregates only. Evaluate the same release gates without claiming semantic accuracy.
+- [x] Run npm run check and the matching E2E scenarios. Record the measured comparison and decision in .docs/reports/2026/12/18. Keep source IDs and reviewed aggregates only. Evaluate the same release gates without claiming semantic accuracy.
 
 Feasibility: CLI 0.178.0 authenticated with ChatGPT. The first sandbox launch could not initialize. Two synthetic checks outside the sandbox returned the expected typed answer, the second identifying a pre-turn warning that Code Mode is disabled. Allow only this known warning before a turn. The requested model is gpt-6.3-astra with low reasoning effort. Pin the ordered message digest before any remote call (same sample as the prior runs) and test a one-character mutation.
+
+Milestone ca6fb59. Strict type checking and 12 focused benchmark tests passed, including bidirectional task parity on synthetic data, authentication, event handling and digest mutation.
