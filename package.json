@@ -20,7 +20,8 @@
     "analyze:peekpal": "node scripts/analyze-peekpal.ts",
     "benchmark": "node scripts/benchmark.ts",
     "benchmark:codex": "node scripts/benchmark-codex.ts",
-    "benchmark:project": "node scripts/benchmark-project.ts"
+    "benchmark:project": "node scripts/benchmark-project.ts",
+    "trail": "node bin/trail.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
@@ -31,5 +32,8 @@
   "prettier": {
     "printWidth": 100,
     "singleQuote": true
+  },
+  "bin": {
+    "trail": "bin/trail.mjs"
   }
 }

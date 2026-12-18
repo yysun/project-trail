@@ -1,0 +1,202 @@
+// The CLI selects scope. Only explicit history reads start the read-only Codex adapter.
+import { basename } from 'node:path';
+import { realpathSync, statSync } from 'node:fs';
+import {
+  byId,
+  change,
+  decisionOf,
+  propose,
+  record,
+  register,
+  requireThat,
+  scoped,
+  select,
+  titleOf,
+  TrailError,
+  type Intention,
+} from '../core/trail.ts';
+import { readState, update } from '../core/store.ts';
+import { importSample, ingest } from '../core/evidence.ts';
+import { readProject } from '../../scripts/codex.ts';
+import { openStudio } from './open.ts';
+
+const help = `ProjectTrail • local workspace
+trail project add PATH [NAME] | project list | project import-peekpal
+trail group list | group create NAME [PROJECT...] | group rename GROUP NAME
+trail group add GROUP PROJECT... | group remove GROUP PROJECT... | group ungroup GROUP
+trail history read PROJECT | history list PROJECT
+trail intention list [PROJECT|GROUP] | intention show ID
+trail intention create PROJECT TITLE [SOURCE...] | intention edit ID < edit.json
+trail intention rename ID TITLE | intention accept|pause|abandon|reopen ID [NOTE]
+trail intention merge KEEP OTHER | intention split ID TITLE SOURCE...
+trail intention apply PROJECT < proposals.json
+trail open [PROJECT|GROUP|INTENTION]
+Use exact project/group names or IDs. JSON writes require revision. See skills/project-trail/SKILL.md.`;
+
+async function input() {
+  let data = '';
+  process.stdin.setEncoding('utf8');
+  for await (const part of process.stdin) {
+    data += part;
+    requireThat(data.length <= 2_000_000, 'Input too large');
+  }
+  try {
+    return record(JSON.parse(data));
+  } catch {
+    throw new TrailError('Expected one JSON object on stdin');
+  }
+}
+function folder(dir: string) {
+  const path = realpathSync(dir);
+  requireThat(statSync(path).isDirectory(), 'Select a project directory');
+  return path;
+}
+function brief(i: Intention) {
+  return {
+    id: i.id,
+    project: i.project,
+    title: titleOf(i),
+    action: decisionOf(i) ?? null,
+    sources: i.ids.length,
+  };
+}
+export async function run(args: string[]) {
+  const [noun, verb, ...parts] = args;
+  if (!noun || ['help', '-h', '--help'].includes(noun)) return help;
+  const s = readState(),
+    revision = s.revision;
+  const project = (key: string) => select(s.projects, key);
+  const group = (key: string) => select(s.groups, key);
+  const scope = (key: string) => select([...s.projects, ...s.groups], key).id;
+  const [first, second, ...rest] = parts;
+  const count = (min: number, max = min) =>
+    requireThat(parts.length >= min && parts.length <= max, 'Invalid arguments. See trail help.');
+  const edit = (op: object) => update(revision, (state) => change(state, op));
+  if (noun === 'open') {
+    count(0);
+    return openStudio(!verb ? '' : s.intentions.some((i) => i.id === verb) ? verb : scope(verb));
+  }
+  switch (noun + ' ' + verb) {
+    case 'project list':
+      count(0);
+      return {
+        revision,
+        projects: s.projects.map(({ sources, ...p }) => ({ ...p, messages: sources.length })),
+      };
+    case 'project add': {
+      count(1, 2);
+      const path = folder(first);
+      return update(revision, (state) => register(state, second ?? basename(path), path).id);
+    }
+    case 'project import-peekpal':
+      count(0);
+      return update(revision, importSample);
+    case 'group list':
+      count(0);
+      return { revision, groups: s.groups };
+    case 'group create':
+      count(1, Infinity);
+      return edit({
+        type: 'group',
+        name: first,
+        members: parts.slice(1).map((k) => project(k).id),
+      });
+    case 'group rename':
+      count(2);
+      return edit({ ...group(first), type: 'group', name: second });
+    case 'group ungroup':
+      count(1);
+      return edit({ type: 'ungroup', id: group(first).id });
+    case 'group add':
+    case 'group remove': {
+      count(2, Infinity);
+      const g = group(first);
+      const members = new Set(g.members);
+      for (const k of parts.slice(1)) {
+        const id = project(k).id;
+        if (verb === 'add') members.add(id);
+        else requireThat(members.delete(id), 'Project is not in group');
+      }
+      return edit({ ...g, type: 'group', members: [...members] });
+    }
+    case 'history read':
+    case 'history list': {
+      count(1);
+      const p = project(first);
+      if (verb === 'list') return { revision, project: p.id, sources: p.sources };
+      requireThat(p.path && folder(p.path) === p.path, 'Select a registered Git checkout');
+      const result = await readProject(p.path);
+      requireThat(result.messages.length <= 20000, 'History exceeds the local import limit');
+      const saved = update(revision, (state) =>
+        ingest(byId(state.projects, p.id), result.messages),
+      );
+      const current = readState();
+      return {
+        revision: current.revision,
+        project: p.id,
+        added: saved.result,
+        gaps: result.gaps,
+        skipped: result.skipped,
+        sources: byId(current.projects, p.id).sources,
+      };
+    }
+    case 'intention list':
+      count(0, 1);
+      return {
+        revision,
+        intentions: scoped(s, first === undefined ? undefined : scope(first)).map(brief),
+      };
+    case 'intention show': {
+      count(1);
+      const i = byId(s.intentions, first);
+      return {
+        revision,
+        intention: i,
+        current: brief(i),
+        merged: s.intentions.filter((child) => child.mergedInto === i.id).map(brief),
+        sources: byId(s.projects, i.project).sources.filter((src) => i.ids.includes(src.id)),
+      };
+    }
+    case 'intention apply': {
+      count(1);
+      const p = project(first),
+        data = await input();
+      requireThat(data.revision === revision, 'Workspace changed. Refresh and retry.');
+      return update(revision, (state) =>
+        propose(state, byId(state.projects, p.id), data.intentions),
+      );
+    }
+    case 'intention create':
+      count(2, Infinity);
+      return edit({ type: 'create', project: project(first).id, title: second, ids: rest });
+    case 'intention edit': {
+      count(1);
+      const data = await input();
+      requireThat(data.revision === revision, 'Workspace changed. Refresh and retry.');
+      return edit({
+        type: 'edit',
+        id: first,
+        title: data.title,
+        action: data.action,
+        note: data.note,
+      });
+    }
+    case 'intention rename':
+      count(2);
+      return edit({ type: 'edit', id: first, title: second });
+    case 'intention accept':
+    case 'intention pause':
+    case 'intention abandon':
+    case 'intention reopen':
+      count(1, 2);
+      return edit({ type: 'edit', id: first, action: verb, note: second });
+    case 'intention merge':
+      count(2);
+      return edit({ type: 'merge', id: first, other: second });
+    case 'intention split':
+      count(3, Infinity);
+      return edit({ type: 'split', id: first, title: second, ids: rest });
+    default:
+      throw new TrailError('Unknown command. See trail help.');
+  }
+}

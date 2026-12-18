@@ -1,0 +1,63 @@
+// Import only explicit user evidence. Immutable keys prevent a refresh from changing old citations.
+import { createHash } from 'node:crypto';
+import { propose, register, requireThat, type Project, type Workspace } from './trail.ts';
+import { readDraft } from '../../scripts/local-draft.ts';
+import { macMessages } from '../../scripts/sample.ts';
+import { readSnapshot } from '../../scripts/snapshot.ts';
+import type { Evidence } from '../../scripts/codex.ts';
+
+export function ingest(p: Project, messages: Evidence[]) {
+  const known = new Map(p.sources.map((x) => [x.id, x]));
+  let added = 0;
+  for (const m of messages) {
+    if (m.kind === 'report') continue;
+    const id =
+      's-' +
+      createHash('sha256')
+        .update(JSON.stringify([m.thread, m.turn, m.item]))
+        .digest('hex')
+        .slice(0, 24);
+    const entry = { id, chat: m.thread, kind: m.kind, text: m.text, at: m.at };
+    const old = known.get(id);
+    if (old) {
+      requireThat(
+        old.text === m.text && old.kind === m.kind,
+        'Previously recorded evidence changed',
+      );
+    } else {
+      p.sources.push(entry);
+      known.set(id, entry);
+      added++;
+    }
+  }
+  return added;
+}
+
+export function importSample(s: Workspace) {
+  const draft = readDraft();
+  requireThat(draft, 'No saved PeekPal draft. See README.');
+  const p = register(s, draft.project, null);
+  const { peekpal } = readSnapshot();
+  p.sources = macMessages(peekpal.prompts).map((m) => ({
+    id: String(m.id),
+    chat: peekpal.sessions[m.session],
+    at: m.at,
+    text: m.text,
+    kind: m.reply ? 'reply' : 'request',
+  }));
+  const items = propose(
+    s,
+    p,
+    draft.intentions.map((i) => ({
+      title: i.title,
+      summary: i.summary,
+      area: i.area,
+      category: i.category,
+      ids: i.ids.map(String),
+      decision: i.decision.text,
+      source: String(i.decision.source),
+      accepted: i.decision.accepted === null ? null : String(i.decision.accepted),
+    })),
+  );
+  return { id: p.id, count: items.length };
+}
