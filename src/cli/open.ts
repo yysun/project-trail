@@ -5,8 +5,8 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { discover } from '../server/runtime.ts';
 import { TrailError } from '../core/trail.ts';
 
-export async function openStudio(id: string) {
-  const path = '/#trail' + (id ? '/' + id : '');
+export async function openStudio(hash: string) {
+  const path = '/' + hash;
   const running = await discover();
   if (running) return running.url + path;
   const cwd = fileURLToPath(new URL('../../', import.meta.url));

@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { discover, origin, serverInfo } from '../src/server/runtime.ts';
 import { home } from '../src/core/store.ts';
+import { run } from '../src/cli/main.ts';
 
 function setup(t: TestContext) {
   const before = { ...process.env };
@@ -49,6 +50,25 @@ function setup(t: TestContext) {
   };
 }
 
+test('trail open prints named links for project and group selections and keeps intention IDs', async (t) => {
+  const { dir, endpoint, running } = setup(t);
+  const server = serverInfo(43173);
+  running.set(endpoint(server.port), server);
+  const project = await run(['project', 'add', dir, 'My App']);
+  const group = await run(['group', 'create', 'My Group', 'My App']);
+  const item = await run(['intention', 'create', 'My App', 'Example']);
+  const base = server.url + '/#trail';
+  assert.equal(await run(['open']), base);
+  for (const [record, name, path] of [
+    [project, 'My App', '/project/my-app'],
+    [group, 'My Group', '/group/my-group'],
+  ] as const) {
+    assert.equal(await run(['open', name]), base + path);
+    assert.equal(await run(['open', (record as { result: string }).result]), base + path);
+  }
+  const id = (item as { result: string }).result;
+  assert.equal(await run(['open', id]), base + '/' + id);
+});
 test('a live custom server wins over the caller port and keeps the same private record', async (t) => {
   const { file, requests, endpoint, running, read } = setup(t);
   const server = serverInfo(43301);

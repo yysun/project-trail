@@ -19,9 +19,11 @@ trail open
 
 Start a new Codex session in any repository and try “Use $project-trail to group these two folders under PeekPal and open it.” The checkout also provides the skill under `.agents/skills` and supports `npm run trail -- help` without installation. To uninstall, check the links with `ls -ld` and use `unlink` on just those two links. This preserves the library.
 
-Open the [local workspace](http://127.0.0.1:43173/#trail) or [example projects](http://127.0.0.1:43173/#projects). In [Agent World](http://127.0.0.1:43173/#g-aw), select **Superseded** and follow the YAML requirement to `world.json`. In [PeekPal](http://127.0.0.1:43173/#g-pp), choose **Trace handoff** to check what reached the server and what remains unverified on the display.
+Open the [local workspace](http://127.0.0.1:43173/#trail) or [example projects](http://127.0.0.1:43173/#projects). In [Agent World](http://127.0.0.1:43173/#group/agent-world), select **Superseded** and follow the YAML requirement to `world.json`. In [PeekPal](http://127.0.0.1:43173/#group/peekpal), choose **Trace handoff** to check what reached the server and what remains unverified on the display.
 
 **Keep the app and its build local.** Both contain real prompts from the eight sample projects. The app reads no live chats and makes no model calls. In the examples, only group names, IDs and membership are saved in the browser. Groups saved under the standalone prototype or port 43172 stay separate from the app on port 43173.
+
+Project and group links use lowercase names with spaces replaced by hyphens. For example, `#agent-world` opens the example project and `#group/agent-world` opens the group. Local links use `#trail/project/mac` and `#trail/group/peekpal`. If two names produce the same link within a category, the app adds the ID to distinguish them. Old ID links still work. After renaming a group, copy its new link to update name-based bookmarks.
 
 ## Manage your workspace
 

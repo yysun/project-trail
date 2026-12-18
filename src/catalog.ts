@@ -65,6 +65,24 @@ export const projects: Record<string, [string, string, string]> = {
     '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.1M7 17.5h.1M12 6h5m-5 11h5"/>',
   ],
 };
+
+// Keep old bookmarks tied to the original projects even if the catalog is reordered.
+const legacyProjects = new Map([
+  ['p-0', 'Original'],
+  ['p-1', 'Skill'],
+  ['p-2', 'Runner'],
+  ['p-3', 'Runtime'],
+  ['p-4', 'Agent CLI'],
+  ['p-5', 'Catalog'],
+  ['0', 'Mac'],
+  ['1', 'Server'],
+]);
+export const projectRoute = (key: string) => projects[key][0];
+export function canonicalRoute(route: string) {
+  const key = legacyProjects.get(route);
+  return key ? projectRoute(key) : route;
+}
+
 // One topic per intention. The quotes below are prompt IDs in aspect order.
 // Each workspace uses its own evidence and independently scoped comparisons.
 export const comparisons: Record<string, Comparison>[] = [

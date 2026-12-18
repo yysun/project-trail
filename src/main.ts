@@ -1,9 +1,18 @@
 // Route private development views separately from the standalone sample library.
 import { mountWorkspace } from './workspace.ts';
+import { namedRoutes } from './core/routes.ts';
 import { enableDragging } from './drag.ts';
 import snapshot from 'virtual:project-trail-snapshot';
 import { createHistory, decisionLabel, type Track, type Group } from './history.ts';
-import { icon, art, projects, comparisons, combinedTopics } from './catalog.ts';
+import {
+  icon,
+  art,
+  projects,
+  comparisons,
+  combinedTopics,
+  projectRoute,
+  canonicalRoute,
+} from './catalog.ts';
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
   if (!el) throw new Error('Missing element #' + id);
@@ -240,7 +249,7 @@ function activity(t: Track) {
   );
 }
 function periods() {
-  return workspaceControl.value === '0'
+  return workspace().members[0] === 'Mac'
     ? ['Dec 15', 'Dec 16', 'Dec 17']
     : ['15–17h', '17–20h', '20–22h'];
 }
@@ -254,7 +263,7 @@ function changeScope() {
   filterControl.options[filterControl.options.length - 1].hidden = worldView();
   if (aw) loadCombined();
   else {
-    const other = workspaceControl.value === '1';
+    const other = workspace().members[0] === 'Server';
     ids = allIds.filter((id) => !prompts[id][4] && server(id) === other);
     goals = tracks
       .filter((t) => !t.projects && server(t.ids[0]) === other)
@@ -349,7 +358,7 @@ function renderRows() {
       .join('') + '<button id="foldAll"></button>';
   $('columns').innerHTML = combined()
     ? '<span>Intention</span><span>Projects involved</span><span>Outcome &amp; delivery</span><span>Your decision &amp; remaining gaps</span>'
-    : `<span>Intention <small>· Prompts by ${workspaceControl.value === '0' ? 'day' : 'time'}</small></span><span class="dates">${periods()
+    : `<span>Intention <small>· Prompts by ${workspace().members[0] === 'Mac' ? 'day' : 'time'}</small></span><span class="dates">${periods()
         .map((p) => '<span>' + p + '</span>')
         .join(
           '',
@@ -717,7 +726,7 @@ const isExact = (list: string[], target: string[]) =>
   list.length === target.length && target.every((k) => list.includes(k));
 
 const groupById = (id: string | null) => folders.find((g) => g.id === id);
-const linkFor = (k: string) => (k === 'Mac' ? '0' : k === 'Server' ? '1' : 'p-' + keys.indexOf(k));
+let groupRoutes = namedRoutes('group', folders);
 function loadOptions() {
   const menu = workspaceControl;
   menu.replaceChildren();
@@ -729,14 +738,14 @@ function loadOptions() {
   };
   if (folders.length) {
     const gs = batch('Groups');
-    folders.forEach((g) => gs.append(new Option(g.name, 'g-' + g.id)));
+    folders.forEach((g) => gs.append(new Option(g.name, groupRoutes.paths.get(g.id))));
   }
   const ps = batch('Projects');
   keys.forEach((k) =>
     ps.append(
       new Option(
         k === 'Mac' ? 'Mac app & design' : k === 'Server' ? 'Story server' : projects[k][0],
-        linkFor(k),
+        projectRoute(k),
       ),
     ),
   );
@@ -759,7 +768,7 @@ function folderCard(g: Group) {
           ['alive', categoryNames(list).length + ' categories'],
         ];
   return `<article data-folder="${g.id}" class="folder" data-drop-label="Add to group">
-    <button class="folderMain" data-dest="g-${g.id}">
+    <button class="folderMain" data-dest="${groupRoutes.paths.get(g.id)}">
       <span class="mosaic ${g.members.length === 2 ? 'pair' : ''}" style="--tile:${projects[g.members[0]][1]}">${g.members.map(art).join('')}</span>
       <span class="folderInfo"><strong>${escapeText(g.name)} ${icon('chev')}</strong>
       <span>${amount(g.members.length, 'project')} · ${amount(n, 'intention')}</span>
@@ -791,7 +800,7 @@ function drawHome() {
     visible
       .map((k) => {
         const own = allIds.filter((id) => sourceOf(id) === k);
-        return `<button class="repoCard" data-key="${k}" data-dest="${linkFor(k)}" aria-describedby="dragHelp" data-drop-label="Create group">
+        return `<button class="repoCard" data-key="${k}" data-dest="${projectRoute(k)}" aria-describedby="dragHelp" data-drop-label="Create group">
       <span class="repoTitle">${art(k)}<span class="grip" title="Drag to group">${icon('grip')}</span></span>
       <strong>${projects[k][0]}</strong><span class="repoData">${sub(own)}</span></button>`;
       })
@@ -808,6 +817,7 @@ function notify(message: string, undo: Group[] | null = null) {
 function commitGroups(next: Group[], info: string, allowUndo = true) {
   const old = folders;
   folders = next;
+  groupRoutes = namedRoutes('group', folders);
   folded.clear();
   try {
     localStorage.setItem(storageKey, JSON.stringify(folders));
@@ -922,10 +932,11 @@ $('home').addEventListener('click', (e) => {
   if (button?.dataset.edit) editGroup(button.dataset.edit);
   if (button?.dataset.dest) navigate(button.dataset.dest);
 });
-const combined = () => !!active && active.id !== '0' && active.id !== '1';
+const combined = () =>
+  !!active && (active.members.length > 1 || !ppKeys.includes(active.members[0]));
 const routeScope = (id: string) => {
-  if (id.startsWith('g-')) return groupById(id.slice(2));
-  const p = keys.find((k) => linkFor(k) === id);
+  if (id.startsWith('group/')) return groupById(groupRoutes.ids.get(id) ?? null);
+  const p = keys.find((k) => projectRoute(k) === id);
   return p ? { id, name: projects[p][0], members: [p] } : null;
 };
 function navigate(id: string) {
@@ -940,7 +951,10 @@ function renderRoute() {
   if (panel.open) panel.close();
   if (editorControl.open) editorControl.close();
   $('notice').hidden = true;
-  const id = location.hash.slice(1);
+  const route = location.hash.slice(1);
+  const groupId = route.startsWith('g-') ? route.slice(2) : groupRoutes.ids.get(route);
+  const id = groupId ? (groupRoutes.paths.get(groupId) ?? route) : canonicalRoute(route);
+  if (id !== route) history.replaceState(history.state, '', '#' + id);
   const local = import.meta.env.DEV && (!id || id === 'trail' || id.startsWith('trail/'));
   $('localLink').hidden = !import.meta.env.DEV;
   $('localWorkspace').hidden = !local;
@@ -1027,7 +1041,7 @@ function handoff(t: Track) {
     <p>You moved the second-monitor design into a new repository. The server now delivers stories. Connecting the display to its live feed remains open.</p></section>`;
 }
 function comparisonInfo(list: Track[], topic: string) {
-  if (!combined()) return comparisons[Number(workspaceControl.value)][topic];
+  if (!combined()) return comparisons[workspace().members[0] === 'Mac' ? 0 : 1][topic];
   const family = list[0].projects;
   const hasBoth = ppKeys.every((k) => workspace().members.includes(k));
   const info = family

@@ -1,5 +1,6 @@
 // The local view owns no durable state. Pin edits to the revision the user actually saw.
 import { icon } from './catalog.ts';
+import { trailLink, workspaceRoutes } from './core/routes.ts';
 import {
   actions,
   decisionOf,
@@ -24,7 +25,6 @@ const esc = (s: string) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-const link = (id: string) => '#trail' + (id ? '/' + id : '');
 const decisions = { accept: 'Accepted', pause: 'Paused', abandon: 'Abandoned', reopen: 'Reopened' };
 const status = (i: Intention) => {
   const a = decisionOf(i);
@@ -68,7 +68,7 @@ function detail(i: Intention, s: View) {
       other.splitFrom === i.id,
   );
   return `<div class="pt-detail">
- ${relations.map((other) => `<a href="${link(other.id)}">${i.mergedInto === other.id ? 'Merged into' : other.mergedInto === i.id ? 'Merged from' : i.splitFrom === other.id ? 'Split from' : 'Split out'} · ${esc(titleOf(other))}</a>`).join('')}
+ ${relations.map((other) => `<a href="${trailLink(other.id)}">${i.mergedInto === other.id ? 'Merged into' : other.mergedInto === i.id ? 'Merged from' : i.splitFrom === other.id ? 'Split from' : 'Split out'} · ${esc(titleOf(other))}</a>`).join('')}
  <div class="pt-columns">
  <div>${
    v
@@ -132,7 +132,7 @@ export function mountWorkspace(root: HTMLElement, key: string) {
         const { result } = await api('', { revision: s.revision, operation });
         if (disposed) return;
         dialog.close();
-        location.hash = link(remove ? '' : result);
+        if (remove || result !== key) location.hash = trailLink(remove ? '' : result);
       } catch (e) {
         dialog.querySelector('[role=alert]')!.textContent = (e as Error).message;
       } finally {
@@ -160,6 +160,8 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     form.querySelector<HTMLInputElement>('input[name=title]')!.focus();
   }
   function render(data: View) {
+    const { resolve, link } = workspaceRoutes(data);
+    key = resolve(key);
     const counts = new Map<string, number>();
     for (const { name } of data.projects) {
       const k = name.toLowerCase();
@@ -186,6 +188,9 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     if (key && !scope) {
       content.textContent = 'This view is no longer available. Choose another project or group.';
       return;
+    }
+    if (key && !item && location.hash !== link(key)) {
+      history.replaceState(history.state, '', link(key));
     }
     document.title = (item ? titleOf(item) : name) + ' · ProjectTrail';
     if (item) {

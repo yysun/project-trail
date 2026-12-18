@@ -17,6 +17,7 @@ import {
   type Source,
 } from '../core/trail.ts';
 import { readState, update } from '../core/store.ts';
+import { workspaceRoutes } from '../core/routes.ts';
 import { importSample, ingest } from '../core/evidence.ts';
 import { readProject } from '../../scripts/history.ts';
 import { openStudio } from './open.ts';
@@ -81,7 +82,8 @@ export async function run(args: string[]) {
   const edit = (op: object) => update(revision, (state) => change(state, op));
   if (noun === 'open') {
     count(0);
-    return openStudio(!verb ? '' : s.intentions.some((i) => i.id === verb) ? verb : scope(verb));
+    const id = !verb ? '' : s.intentions.some((i) => i.id === verb) ? verb : scope(verb);
+    return openStudio(workspaceRoutes(s).link(id));
   }
   switch (noun + ' ' + verb) {
     case 'project list':
