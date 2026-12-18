@@ -13,16 +13,16 @@ import {
   type Project,
   type Source,
 } from './core/trail.ts';
+import type { Activity } from './server/activity.ts';
 import './workspace.css';
 
 type View = {
   revision: number;
   projects: (Pick<Project, 'id' | 'name'> & {
-    messages: number;
-    chats: number;
-    providers?: string[];
+    providers?: (keyof Activity)[];
+    activity?: Activity;
   })[];
-  discovery?: { token: string; missing: number; partial: string[] };
+  discovery?: { workspace: string; token: string; missing: number; partial: string[] };
   groups: Group[];
   intentions: Intention[];
   sources: Source[];
@@ -220,10 +220,7 @@ export function mountWorkspace(root: HTMLElement, key: string) {
         const { result } = await api('', { revision: s.revision, operation });
         if (disposed) return;
         dialog.close();
-        if (home) {
-          query = '';
-          void refresh();
-        } else if (remove || result !== key) location.hash = trailLink(remove ? '' : result);
+        if (!home && (remove || result !== key)) location.hash = trailLink(remove ? '' : result);
       } catch (e) {
         dialog.querySelector('[role=alert]')!.textContent = (e as Error).message;
       } finally {
@@ -276,8 +273,19 @@ export function mountWorkspace(root: HTMLElement, key: string) {
       button('add-group', () => editor(s, 'group'));
       const input = content.querySelector<HTMLInputElement>('#pt-find');
       if (!input) return;
+      const searchKey = 'project-trail.projects.search.' + s.discovery!.workspace;
+      if (!search) {
+        try {
+          query = localStorage.getItem(searchKey) ?? '';
+        } catch {
+          /* Browser storage disabled. */
+        }
+      }
       input.value = query;
-      if (focused) input.focus();
+      if (focused) {
+        input.focus();
+        input.setSelectionRange(search.selectionStart, search.selectionEnd);
+      }
       const tiles = content.querySelector<HTMLElement>('.projectTiles')!;
       const folders = content.querySelector<HTMLElement>('.projectFolders')!;
       const filter = () => {
@@ -299,7 +307,15 @@ export function mountWorkspace(root: HTMLElement, key: string) {
         content.querySelector('#pt-folders')!.textContent = String(groups.length);
         content.querySelector('#pt-tiles')!.textContent = String(ids.size);
       };
-      input.oninput = filter;
+      input.oninput = () => {
+        filter();
+        try {
+          if (query) localStorage.setItem(searchKey, query);
+          else localStorage.removeItem(searchKey);
+        } catch {
+          /* Filtering still works without browser storage. */
+        }
+      };
       filter();
       const dragging = enableDragging(
         tiles,
@@ -434,6 +450,20 @@ export function mountWorkspace(root: HTMLElement, key: string) {
   };
 }
 const amount = (n: number, label: string) => n + ' ' + label + (n === 1 ? '' : 's');
+function activityRows(p: View['projects'][number]) {
+  if (!p.providers?.length) return '<span class="pt-activity">No local history found</span>';
+  const rows = p.providers.map((name) => {
+    const counts = p.activity?.[name];
+    const total =
+      counts === undefined
+        ? 'Counting…'
+        : counts === null
+          ? 'Unavailable'
+          : amount(counts.messages, 'message') + ' · ' + amount(counts.chats, 'chat');
+    return `<span class="pt-source"><span>${esc(name)}</span><span>${total}</span></span>`;
+  });
+  return `<span class="pt-activity">${rows.join('')}</span>`;
+}
 function projectsHome(s: View, link: (id: string) => string) {
   const projects = new Map(s.projects.map((p) => [p.id, p]));
   const colors = ['#7653c6', '#3768cb', '#148967', '#b86a1c', '#b55172'];
@@ -474,14 +504,14 @@ function projectsHome(s: View, link: (id: string) => string) {
       )}<p class="emptyHome">${s.groups.length ? 'No matching groups.' : 'Create a group to follow related projects together.'}</p></div></section>
     <section><div class="homeLine"><h2>All projects</h2><span class="units" id="pt-tiles"></span></div>
     ${s.projects.length > 1 ? `<p class="dragHelp">${icon('grip')}Drag a project onto another project or group to edit membership.</p>` : ''}
+    <p class="pt-count-note">Counts include only human messages and the chats that contain them.</p>
     <div class="projectTiles">${s.projects
       .map((p) => {
         const items = s.intentions.filter((i) => !i.mergedInto && ownersOf(i).includes(p.id));
-        const sources = p.providers?.join(' · ') ?? 'Library';
-        return `<button class="repoCard" data-key="${p.id}" data-dest="${link(p.id)}" data-drop-label="Create group">
+
+        return `<button class="repoCard${items.length ? ' has-intentions' : ''}" data-key="${p.id}" data-dest="${link(p.id)}" data-drop-label="Create group">
       <span class="repoTitle">${art(p.id)}<span class="grip">${icon('grip')}</span></span>
-      <strong>${esc(p.name)}</strong><span class="repoData">${esc(sources)}</span>
-      ${discovered(p.id) ? '' : `<span class="repoData">${amount(p.messages, 'message')} · ${amount(p.chats, 'chat')}</span>`}
+      <strong>${esc(p.name)}</strong>${activityRows(p)}
       <span class="pt-badge${items.length ? ' detected' : ''}">${items.length ? totals(items) : 'No intentions'}</span></button>`;
       })
       .join('')}

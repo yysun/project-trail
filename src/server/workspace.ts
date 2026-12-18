@@ -1,6 +1,6 @@
 // Studio never accepts arbitrary paths, chat reads or analysis. Only explicit group saves
 // can register a project from a fresh discovery result.
-import { discoverProjects, projectCards, selectedMembers } from './discovery.ts';
+import { discoverProjects, projectCards, selectedMembers, withActivity } from './discovery.ts';
 import { origin, port, serverInfo } from './runtime.ts';
 export { origin } from './runtime.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -12,8 +12,16 @@ let scan: ReturnType<typeof discoverProjects> | undefined;
 let until = 0;
 function inventory(force = false) {
   if (force || !scan || Date.now() >= until) {
-    scan = discoverProjects();
+    const first = !scan;
+    const folders = discoverProjects();
+    scan = folders.then((data) => withActivity(data));
+    // The initial request may finish before the background scan.
+    void scan.catch(() => {
+      until = 0;
+    });
     until = Date.now() + 30000;
+    // Paint the first inventory immediately. The next poll picks up the completed counts.
+    if (first || force) return folders;
   }
   return scan;
 }
@@ -43,8 +51,8 @@ export async function workspaceApi(
     const url = new URL(req.url!, expected);
     if (req.method === 'GET') {
       if (url.searchParams.has('ping')) return send(200, serverInfo(listenerPort));
-      const s = readState();
       const discovery = url.searchParams.has('discover') ? await inventory() : undefined;
+      const s = readState();
       if (
         url.searchParams.get('revision') === String(s.revision) &&
         (!discovery || discovery.token === url.searchParams.get('discover'))
@@ -56,7 +64,15 @@ export async function workspaceApi(
       return send(200, {
         revision: s.revision,
         projects: projectCards(s, discovery),
-        ...(discovery ? { discovery: { token: discovery.token, ...discovery.coverage } } : {}),
+        ...(discovery
+          ? {
+              discovery: {
+                workspace: serverInfo(listenerPort).workspace,
+                token: discovery.token,
+                ...discovery.coverage,
+              },
+            }
+          : {}),
         groups: s.groups,
         intentions: s.intentions,
         sources,

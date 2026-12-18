@@ -1,6 +1,13 @@
 // Import only explicit user evidence. Immutable keys prevent a refresh from changing old citations.
 import { createHash } from 'node:crypto';
-import { propose, register, requireThat, type Project, type Workspace } from './trail.ts';
+import {
+  isHumanKind,
+  propose,
+  register,
+  requireThat,
+  type Project,
+  type Workspace,
+} from './trail.ts';
 import type { MacDraft } from '../analysis.ts';
 import { readDraft } from '../../scripts/local-draft.ts';
 import { macMessages } from '../../scripts/sample.ts';
@@ -12,7 +19,7 @@ export function ingest(p: Project, messages: Evidence[]) {
   let added = 0,
     backfilled = 0;
   for (const m of messages) {
-    if (m.kind === 'report') continue;
+    if (!isHumanKind(m.kind)) continue;
     const id =
       's-' +
       createHash('sha256')

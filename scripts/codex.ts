@@ -135,6 +135,14 @@ export function extractCodexItem(item: RecordValue): Pick<Evidence, 'kind' | 'te
     .join('\n')
     .trim();
   if (!text) throw Error('Non-text message');
+  // Ambient UI snapshots can arrive alone or before a real request in the same item.
+  // Keep the original item text for citation matching when a request is present.
+  if (text.startsWith('<realtime_delegation>')) return null;
+  if (
+    text.startsWith('<in-app-browser-context') &&
+    !/<\/in-app-browser-context>\s*## My request(?: for Codex)?:\s*\S/.test(text)
+  )
+    return null;
   if (
     /^<(?:environment_context|turn_aborted|permissions instructions|subagent_notification|skill)>|^# AGENTS\.md instructions/.test(
       text,

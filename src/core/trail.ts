@@ -11,6 +11,10 @@ export type Source = {
   text: string;
   kind: 'request' | 'reply';
 };
+// Use the same allowlist for imported evidence, workspace validation and project cards.
+export function isHumanKind(kind: unknown): kind is Source['kind'] {
+  return kind === 'request' || kind === 'reply';
+}
 export type Project = { id: string; name: string; path: string | null; sources: Source[] };
 export type Group = { id: string; name: string; members: string[] };
 export type Proposal = {
@@ -336,8 +340,7 @@ export function validate(s: Workspace) {
       if (src.context !== undefined) text(src.context, 1000000);
       text(src.text, 1000000);
       requireThat(
-        (src.kind === 'request' || src.kind === 'reply') &&
-          (src.at === null || Number.isFinite(src.at)),
+        isHumanKind(src.kind) && (src.at === null || Number.isFinite(src.at)),
         'Invalid source',
       );
     }

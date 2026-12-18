@@ -1,7 +1,7 @@
 // Synthetic transcripts exercise the protocol without access to a Codex installation.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inventory, rootsFor } from '../scripts/codex.ts';
+import { extractCodexItem, inventory, rootsFor } from '../scripts/codex.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, realpathSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -179,4 +179,12 @@ test('minute ties, changed wording and reports cannot inflate snapshot coverage'
     [counts.requests, counts.replies, counts.ambiguous, counts.missing],
     [0, 1, 1, 1],
   );
+});
+
+test('ambient browser snapshots alone are excluded while the human request keeps its citation text', () => {
+  const context = '<in-app-browser-context source="ambient-ui-state">tab</in-app-browser-context>';
+  assert.equal(extractCodexItem(user('1', context)), null);
+  assert.equal(extractCodexItem(user('2', context + '\n## My request:  ')), null);
+  const text = context + '\n## My request:\nRemember the search';
+  assert.deepEqual(extractCodexItem(user('3', text)), { kind: 'request', text });
 });
