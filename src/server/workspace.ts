@@ -1,18 +1,15 @@
 // Bind Studio to a single workspace. Never expose registration, history reads or analysis over HTTP.
-import { createHash } from 'node:crypto';
+import { origin, port, serverInfo } from './runtime.ts';
+export { origin } from './runtime.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { home, readState, update } from '../core/store.ts';
+import { readState, update } from '../core/store.ts';
 import { byId, change, record, TrailError } from '../core/trail.ts';
 
-export function port() {
-  const value = Number(process.env.TRAIL_PORT ?? 43173);
-  if (!Number.isInteger(value) || value < 1024 || value > 65535)
-    throw new TrailError('Invalid TRAIL_PORT');
-  return value;
-}
-export const origin = () => 'http://127.0.0.1:' + port();
-export const workspaceKey = () => createHash('sha256').update(home()).digest('hex');
-export async function workspaceApi(req: IncomingMessage, res: ServerResponse) {
+export async function workspaceApi(
+  req: IncomingMessage,
+  res: ServerResponse,
+  listenerPort = port(),
+) {
   const send = (status: number, body: unknown) => {
     res.writeHead(status, {
       'Content-Type': 'application/json',
@@ -21,9 +18,9 @@ export async function workspaceApi(req: IncomingMessage, res: ServerResponse) {
     });
     res.end(JSON.stringify(body));
   };
-  const expected = origin();
+  const expected = origin(listenerPort);
   if (
-    req.headers.host !== '127.0.0.1:' + port() ||
+    req.headers.host !== '127.0.0.1:' + listenerPort ||
     req.headers['x-project-trail'] !== '1' ||
     (req.headers.origin !== undefined && req.headers.origin !== expected) ||
     (req.method === 'POST' && req.headers.origin !== expected)
@@ -32,7 +29,7 @@ export async function workspaceApi(req: IncomingMessage, res: ServerResponse) {
   try {
     const url = new URL(req.url!, expected);
     if (req.method === 'GET') {
-      if (url.searchParams.has('ping')) return send(200, { workspace: workspaceKey() });
+      if (url.searchParams.has('ping')) return send(200, serverInfo(listenerPort));
       const s = readState();
       if (url.searchParams.get('revision') === String(s.revision))
         return send(200, { revision: s.revision });
