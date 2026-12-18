@@ -13,7 +13,14 @@ Keep orchestration in the skill, with prompts in one reference. The first review
 
 ### 2. Verify that review preserves the original meaning
 
-- [ ] Validate skill discovery and relative links from the installed path and staged checkout. Run the repository test suite against synthetic inputs.
-- [ ] Exercise the [isolated scenarios](../../../../tests/test-intention-correction-loop.md). Record the review result, the repair of a deliberately lossy edit and the limits of verification.
+- [x] Validate skill discovery and relative links from the installed path and staged checkout. Run the repository test suite against synthetic inputs.
+- [x] Exercise the [isolated scenarios](../../../../tests/test-intention-correction-loop.md). Record the review result, the repair of a deliberately lossy edit and the limits of verification.
 
 No additional service is needed. Existing ChatGPT-authorized fresh contexts can exercise the prompts on fictional inputs. Risk comes from sending private text beyond the allowed scope, copying a reviewer's error into storage, or spending repeated turns on an evidence gap.
+
+## Implementation record
+
+- `c45abe7` added the three-pass draft, correction loop, reference and isolated scenarios. Skill validation and link checks passed for both installed paths and the staged snapshot. Full tests and scenario results follow separately.
+
+- TT passed in the committed snapshot (65 tests) and working checkout (66 tests). The latter includes an additional pending test unrelated to the loop.
+- ET used the installed prompts in tool-free ChatGPT-authorized contexts. The first reviewer caught both overclaims. The recheck flagged the lost pause, dropped cost reasons and foreign local citation. The author restored all three and kept the IDs. Final review found no remaining material issue. The preview with independent review unavailable disclosed self-review and made no writes. Routing inspection kept lookup, manual edit and Memory-only outside the loop.

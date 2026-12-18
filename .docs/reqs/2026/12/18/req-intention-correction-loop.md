@@ -8,11 +8,11 @@ The normal ProjectTrail analysis of a project or group produces a corrected draf
 
 ## Acceptance
 
-- [ ] Discover, Consolidate and Challenge produce the draft. A separate read-only review, author correction and regression recheck follow before submission. Ordinary reads, manual edits and Memory-only work stay separate.
-- [ ] The installed skill links to reusable reviewer, author and recheck prompts. The reviewer compares the draft with the same evidence in both directions and justifies new rows by independent decisions or checks. No size threshold applies.
-- [ ] Corrections retain valid prior meaning, IDs, project ownership, evidence, pauses and acceptance scope. A replacement that drops a supported detail or inflates a request into delivery is caught even when it fixes another error.
-- [ ] The loop stops on a clean result, stalled progress, exhausted evidence or an applicable limit. The user can tell what was independently checked and what remains uncertain. Unavailable independent review never masquerades as a pass.
-- [ ] Only the reconciled proposals reach the existing save and readback flow when authorized. Evidence stays within the authorized host. The trial uses isolated examples and leaves the live library untouched.
+- [x] Discover, Consolidate and Challenge produce the draft. A separate read-only review, author correction and regression recheck follow before submission. Ordinary reads, manual edits and Memory-only work stay separate.
+- [x] The installed skill links to reusable reviewer, author and recheck prompts. The reviewer compares the draft with the same evidence in both directions and justifies new rows by independent decisions or checks. No size threshold applies.
+- [x] Corrections retain valid prior meaning, IDs, project ownership, evidence, pauses and acceptance scope. A replacement that drops a supported detail or inflates a request into delivery is caught even when it fixes another error.
+- [x] The loop stops on a clean result, stalled progress, exhausted evidence or an applicable limit. The user can tell what was independently checked and what remains uncertain. Unavailable independent review never masquerades as a pass.
+- [x] Only the reconciled proposals reach the existing save and readback flow when authorized. Evidence stays within the authorized host. The trial uses isolated examples and leaves the live library untouched.
 
 ## Boundaries
 
