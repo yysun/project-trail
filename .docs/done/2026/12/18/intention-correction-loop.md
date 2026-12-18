@@ -36,3 +36,21 @@ VR passed: all acceptance criteria complete
 ## Notes
 
 Implementation commit `c45abe7`. Only the author submits the final authorized draft. The review produces no persisted state. Independent review can add model turns. No migration or installation step is required for a linked checkout.
+
+### Follow-up trials
+
+**Keep the current correction loop (A) as the default.** B asked whether someone could follow an intention exactly and still violate an explicit requirement. C added evidence verification to A during review, correction and recheck. It asked which facts were requested, observed or independently verified, what remained unknown and exactly which properties a comparison established.
+
+On Shiqu, A and B recovered the same 24 decisions and 45 of 48 details. B recovered two additional details on eight further scenarios, including an instruction to hold a push. One gain depended on how explicitly the draft named the scope. Both drafts described a requested removal as completed.
+
+On AI Usage Monitor, three runs per method used the same 19-row draft, 106 human records and 14 repository excerpts. All nine passed the ten interpretation checks. The table shows individual depth scores and passes across four additional checks repeated three times.
+
+| Method | Details preserved per run, out of 38 | Extra checks, out of 12 | Mean seconds to scored draft |
+| --- | --- | --- | --- |
+| A · Current loop | 38, 37, 37 | 6 | 120.5 |
+| B · Requirement question | 38, 37, 38 | 9 | 110.2 |
+| C · Evidence verification | 37, 38, 37 | 12 | 135.5 |
+
+C consistently distinguished a matching reset timestamp from an unverified percentage. It also lost a bounded refresh guarantee in one run and left credential handling implicit in another. A later recheck caught both omissions. Scores use the same checkpoint after two author corrections, before applying further findings. All three methods had the same depth standard deviation of 0.58 points.
+
+These trials tested the review loop from fixed drafts. The additional checks target known failures. C still needs testing on a second project before changing the default. The detailed reports and drafts remain local under `.docs/reports/2026/12/18/`.
