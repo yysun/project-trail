@@ -1,5 +1,7 @@
 # Named project and group URLs
 
+Example navigation and fragment URLs superseded by [Studio-only URLs](studio-only-routes.md).
+
 ## Summary
 
 ProjectTrail and `trail open` now use readable names for projects and groups. The example project `#agent-world` and group `#group/agent-world` have distinct addresses. Local links use `#trail/project/…` and `#trail/group/…`. Opening an old ID bookmark replaces its URL in place.

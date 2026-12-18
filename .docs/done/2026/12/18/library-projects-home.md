@@ -1,5 +1,7 @@
 # Library Projects home
 
+Example navigation and fragment URLs superseded by [Studio-only URLs](studio-only-routes.md).
+
 ## Summary
 
 Projects combines the user library with local Codex and Claude Code discovery. Cards show human activity and saved intentions. Search persists. Examples stay separate.

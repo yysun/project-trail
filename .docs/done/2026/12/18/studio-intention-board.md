@@ -1,5 +1,7 @@
 # Studio intention board
 
+Example navigation and fragment URLs superseded by [Studio-only URLs](studio-only-routes.md).
+
 ## Summary
 
 Studio's flat list hid prompt dates and made it difficult to follow decisions across repositories. Saved groups and projects now use the same aspect filters, category headers, status markers and row components as the design examples. The overview derives its timeline from saved citations. Source prompts, alternate drafts and editing remain available.
