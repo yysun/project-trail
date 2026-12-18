@@ -266,10 +266,17 @@
 #localWorkspace fieldset label {
   display: flex;
   align-items: center;
+  gap: 10px;
   font-weight: 400;
-  margin-top: 12px;
+  padding: 6px;
+  cursor: pointer;
 }
 #localWorkspace fieldset input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: inherit;
   accent-color: #7541c6;
 }
 #localWorkspace [role='alert'],
@@ -385,6 +392,7 @@
   overflow: auto;
 }
 #localWorkspace fieldset small {
+  flex: none;
   margin-left: auto;
   color: var(--soft);
 }

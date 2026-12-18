@@ -246,7 +246,7 @@ select {
   flex: 1;
   min-width: 0;
 }
-input {
+input:not([type='checkbox']) {
   background: none;
   border: none;
   width: 100%;
