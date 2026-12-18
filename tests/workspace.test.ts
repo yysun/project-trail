@@ -143,8 +143,18 @@ test('CLI reads only scoped Codex evidence, preserves human edits on refresh, me
   assert.equal(readState(home).intentions.length, 0);
   const id = run(apply, { revision, intentions: [proposal] }).result[0];
   run(apply, { revision, intentions: [proposal] }, /changed/);
+  const accepted = run(['intention', 'accept', id]);
+  const revised = run(apply, {
+    revision: accepted.revision,
+    intentions: [{ ...proposal, id, title: 'Different title', decision: 'Different decision' }],
+  });
+  const after = run(['intention', 'show', id]);
+  assert.equal(after.current.title, 'Host');
+  assert.equal(after.current.action, 'accept');
+  assert.equal(after.intention.edits[0].reviewed.decision, 'Requested');
+  assert.equal(after.intention.proposal.decision, 'Different decision');
   const edit = run(['intention', 'edit', id], {
-    revision: revision + 1,
+    revision: revised.revision,
     action: 'pause',
     note: 'Hold',
     title: 'Mine',

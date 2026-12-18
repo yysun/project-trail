@@ -56,7 +56,8 @@ function detail(i: Intention, s: View) {
     .reverse()
     .map(
       (e) => `<article><small>${new Date(e.at).toLocaleString()}</small>
- ${e.action ? '<strong>' + decisions[e.action] + '</strong>' : ''}${e.title ? '<p>' + esc(e.title) + '</p>' : ''}${e.note ? '<p>' + esc(e.note) + '</p>' : ''}</article>`,
+ ${e.action ? '<strong>' + decisions[e.action] + '</strong>' : ''}${e.title ? '<p>' + esc(e.title) + '</p>' : ''}${e.note ? '<p>' + esc(e.note) + '</p>' : ''}
+ ${e.reviewed ? `<details><summary>Proposal at the time</summary><strong>${esc(e.reviewed.title)}</strong><p>${esc(e.reviewed.summary)}</p><p>${esc(e.reviewed.decision)}</p><small>Source · ${esc(e.reviewed.source)}</small></details>` : ''}</article>`,
     )
     .join('');
   const relations = s.intentions.filter(
@@ -158,7 +159,18 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     dialog.showModal();
     form.querySelector<HTMLInputElement>('input[name=title]')!.focus();
   }
-  function render(s: View) {
+  function render(data: View) {
+    const counts = new Map<string, number>();
+    for (const { name } of data.projects) {
+      const k = name.toLowerCase();
+      counts.set(k, (counts.get(k) ?? 0) + 1);
+    }
+    const s = {
+      ...data,
+      projects: data.projects.map((p) =>
+        counts.get(p.name.toLowerCase()) === 1 ? p : { ...p, name: p.name + ' · ' + p.id },
+      ),
+    };
     const item = s.intentions.find((i) => i.id === key);
     const project = s.projects.find((p) => p.id === (item?.project ?? key));
     const group = s.groups.find((g) => g.id === key);
@@ -216,7 +228,7 @@ export function mountWorkspace(root: HTMLElement, key: string) {
           .map(
             (i) =>
               `<a class="pt-row" href="${link(i.id)}"><div><small>${esc(projectName(i.project))}${i.proposal ? ' · ' + esc(i.proposal.category) : ''}</small>
-     <strong>${esc(titleOf(i))}</strong>${i.proposal ? '<p>' + esc(i.proposal.summary) + '</p>' : ''}</div>${status(i)}${icon('chev')}</a>`,
+     <strong>${esc(titleOf(i))}</strong>${i.proposal ? '<p>Proposal · ' + esc(i.proposal.summary) + '</p>' : ''}</div>${status(i)}${icon('chev')}</a>`,
           )
           .join('') || '<p>No matching intentions.</p>';
     };

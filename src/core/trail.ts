@@ -20,7 +20,13 @@ export type Proposal = {
   area: string;
   category: string;
 };
-export type Edit = { at: string; title?: string; action?: Action; note?: string };
+export type Edit = {
+  at: string;
+  title?: string;
+  action?: Action;
+  note?: string;
+  reviewed?: Proposal;
+};
 export type Intention = {
   id: string;
   project: string;
@@ -235,9 +241,15 @@ export function change(s: Workspace, value: unknown): string {
   const target = byId(s.intentions, op.id);
   requireThat(!target.mergedInto, 'Use the surviving intention');
   switch (op.type) {
-    case 'edit':
-      target.edits.push(editFields(op));
+    case 'edit': {
+      const edit = editFields(op);
+      if (edit.action) {
+        edit.title ??= titleOf(target);
+        if (target.proposal) edit.reviewed = target.proposal;
+      }
+      target.edits.push(edit);
       break;
+    }
     case 'merge': {
       const other = byId(s.intentions, op.other);
       requireThat(
@@ -312,17 +324,19 @@ export function validate(s: Workspace) {
     const p = byId(s.projects, item.project);
     text(item.title);
     evidence(p, item.ids, sourceIds.get(p.id));
-    if (item.proposal) {
-      const v = proposal(p, item.proposal, sourceIds.get(p.id));
+    const checkProposal = (value: Proposal) => {
+      const v = proposal(p, value, sourceIds.get(p.id));
       requireThat(
         v.ids.every((id) => item.ids.includes(id)),
         'Missing proposal evidence',
       );
-    }
+    };
+    if (item.proposal) checkProposal(item.proposal);
     requireThat(Array.isArray(item.edits), 'Invalid edits');
     for (const e of item.edits) {
       text(e.at);
       editFields(e);
+      if (e.reviewed) checkProposal(e.reviewed);
     }
     if (item.splitFrom)
       requireThat(byId(s.intentions, item.splitFrom).project === p.id, 'Invalid split');
