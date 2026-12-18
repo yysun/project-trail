@@ -17,6 +17,8 @@ export async function openStudio(hash: string) {
     env: {
       PATH: process.env.PATH,
       HOME: process.env.HOME,
+      CODEX_HOME: process.env.CODEX_HOME,
+      CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
       TRAIL_HOME: process.env.TRAIL_HOME,
       TRAIL_PORT: process.env.TRAIL_PORT,
     },

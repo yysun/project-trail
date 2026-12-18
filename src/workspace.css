@@ -310,3 +310,29 @@
     padding-block: 10px;
   }
 }
+
+#localWorkspace fieldset {
+  max-height: min(40vh, 370px);
+  overflow: auto;
+}
+#localWorkspace fieldset small {
+  margin-left: auto;
+  color: var(--soft);
+}
+#localWorkspace form [role='alert']:empty {
+  display: none;
+}
+.pt-badge {
+  margin-top: auto;
+  border-radius: 20px;
+  padding: 4px 10px;
+  background: var(--shade);
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 550;
+}
+.pt-badge.detected {
+  background: light-dark(#e1f6ec, #153d32);
+  color: light-dark(#106648, #8de2be);
+}

@@ -18,8 +18,13 @@ No one-way data change or CLI removal. The explicit migration below is the only 
 The user requested migration after the first review. Inventory found eight matching sibling checkouts, 62 curated tracks (21 span projects), 375 prompts and a separate draft of 66 proposals. Example-only UI work can resume after revised AR. Original and alternate analyses share prompts but use different grouping. Browser example layout preferences and benchmark reports stay separate.
 - [x] Use an explicit CLI-only atomic import into an empty library. Require all input and reject conflicts, including any existing library contents. Retry must not duplicate or overwrite. Bind checkouts to real paths, keep original inputs unchanged and avoid any model or history calls.
 - [x] Keep workspace v1 readable by old clients. Use existing local proposals and citations for the decision project. Preserve curated facts and other project references as optional historical data. Keep user decisions untouched. Resolve complete histories for shared scopes and CLI/web details. Distinguish draft, curated and manual work. Add regression tests.
-- [ ] Rehearse against a disposable library before applying to the user library. Verify the original CLI can still read it. Verify the actual migrated inventory and view. Keep originals for recovery, never auto-clear a user library.
-### 4. Verify the user journey
+- [x] Rehearse against a disposable library before applying to the user library. Verify the original CLI can still read it. Verify the actual migrated inventory and view. Keep originals for recovery, never auto-clear a user library.
+### 4. Discover local projects before analysis
+
+The user's !! correction changes the empty-state scenario. The actual migration succeeded before this request. Never rerun it. Retain its verification and use isolated fixtures for the new discovery cases. Live inventory showed 61 distinct Codex roots plus session-only folders, and Claude folders in config, prompt history and transcripts.
+- [x] Read local Codex project roots and interactive thread directories plus Claude project keys, history project fields and first transcript cwd. List existing directories by canonical path, including non-Git folders. Skip missing or unsafe inputs and signal partial coverage. Do not execute a provider, write on discovery or send absolute paths, message contents or settings to the browser. Keep discovery separate from static examples. Refresh the inventory without scanning histories on every workspace poll.
+- [x] Keep named links and library IDs intact. Return opaque identities for discovered folders. Show provider labels, derived active intention badges including shared scopes, and Add group even when empty. Search and open discovered cards. Saving a group with selected discovered members can register only those members, after validation by the server against current discovery. Retain rejection of arbitrary path registration and stale writes. Cover changes in tests and docs.
+### 5. Verify the user journey
 - [ ] TT run npm run check.
 - [ ] ET run .docs/tests/test-library-projects-home.md against isolated data in the in-app browser and record results.
 
@@ -33,3 +38,11 @@ AR risk: non-low — persistent migration into the user library and cross-projec
 AR review round: 2; reviewer: reused
 AR passed: no blocking architecture flaws
 SS 84b5542 — type checking and 11 route and workspace tests passed.
+
+SS 9e0981a — migration tests passed, including an incomplete checkout and repeated import after editing. During ET the three Agent World cards showed identical AW labels. Use the first and last name components so the group mosaic distinguishes them.
+
+SS 9e0981a rehearsal and real import completed before the correction. Older reader opened both, 375 sources, 62 histories, 21 shared, 66 draft proposals, zero manual edits. No repeat migration. Earlier AR/CR and TT require reassessment after this correction.
+
+AR risk: non-low — automatic discovery reads local provider metadata and explicit group saves can register new folders.
+AR review round: 3; reviewer: reused
+AR passed: no blocking architecture flaws

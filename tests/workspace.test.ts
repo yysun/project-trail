@@ -221,7 +221,7 @@ test('CLI combines scoped Codex and Claude evidence, preserves human edits on re
   writeFileSync(file, '');
   assert.deepEqual(run(['history', 'read', project]).sources, both.sources);
 });
-test('browser API requires local requests, checks revisions and never registers projects', async (t) => {
+test('browser API requires local requests, checks revisions and rejects arbitrary project registration', async (t) => {
   const home = temp(t),
     old = process.env.TRAIL_HOME;
   process.env.TRAIL_HOME = home;

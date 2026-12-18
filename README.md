@@ -19,7 +19,11 @@ trail open
 
 Start a new Codex session in any repository and try “Use $project-trail to group these two folders under PeekPal and open it.” The checkout also provides the skill under `.agents/skills` and supports `npm run trail -- help` without installation. To uninstall, check the links with `ls -ld` and use `unlink` on just those two links. This preserves the library.
 
-Open [Projects](http://127.0.0.1:43173/#projects) to see the same user library as `trail project list`. Studio opens there at `/`, `#trail` and with `trail open`. Use search to find projects or groups. Drag a card onto another project or group and confirm membership in the editor. [All intentions](http://127.0.0.1:43173/#trail/intentions) spans your registered projects. An empty library shows the registration command.
+Open [Projects](http://127.0.0.1:43173/#projects) at `/`, `#trail` or with `trail open`. The home page shows registered projects first, then other local folders found in Codex and Claude Code. Each card shows the providers and saved intention count, including shared histories. Draft counts appear separately. **No intentions** means there is no saved analysis or manual intention for that folder. Browsing never starts analysis.
+
+Use **Add group** or drag a card onto another project or group. Saving registers only the new folders you selected. Search by name or provider. `trail project list` lists registered projects only. [All intentions](http://127.0.0.1:43173/#trail/intentions) spans those projects. When no local folders are available, run `trail project add .` in the project directory.
+
+Studio checks the local Codex index (`state_5.sqlite` project roots and interactive thread folders), Claude Code project keys, history paths and the first working directory in each top-level transcript. It combines folders by real path, skips unavailable folders and caches discovery for 30 seconds. A missing or incompatible index, a moved checkout or unreadable metadata can leave gaps. Discovery uses the Studio process’s local provider directories, even with a separate TRAIL_HOME. Folder names and provider labels are visible locally. The browser gets no provider settings or absolute discovery paths.
 
 [Examples](http://127.0.0.1:43173/#examples) loads the separate snapshot. Opening it never adds projects to your library. In [Agent World](http://127.0.0.1:43173/#group/agent-world), select **Superseded** and follow the YAML requirement to `world.json`. In [PeekPal](http://127.0.0.1:43173/#group/peekpal), choose **Trace handoff** to check what reached the server and what remains unverified on the display.
 
@@ -48,7 +52,7 @@ trail open PeekPal
 - For an existing local draft, `trail project import-peekpal` copies the validated PeekPal Mac snapshot and proposals once as a separate project. It leaves the file untouched. No provider is called.
 - Only `trail history read PROJECT` imports user messages from **both local Codex and Claude Code histories** into this library. It needs a registered Git checkout and the signed-in Codex App Server. Claude Code need not be installed. The Codex process has a two-minute limit. Imports over 20,000 collected messages (including Codex reports counted before filtering) are rejected. Earlier evidence remains even if a thread disappears. The read, `history list` and `intention show` print private text. Keep outputs local.
 - Ask the host to analyze a selected project when you want suggestions. The [skill](skills/project-trail/SKILL.md) explains cited JSON submission and revision checks. The selected host sees that evidence. The CLI never launches inference. An explicit decision and any corrected title survive subsequent proposals. User messages cannot verify delivery.
-- The browser polls every two seconds. If another edit wins, copy unsaved changes before cancelling the form and reviewing the latest version. CLI registration, ingestion and submitted proposals stay outside the browser API.
+- The browser polls every two seconds. If another edit wins, copy unsaved changes before cancelling the form and reviewing the latest version. Arbitrary path registration, chat imports and proposal submission stay outside the browser API.
 
 ### Preserve the existing analysis
 

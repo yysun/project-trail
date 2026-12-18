@@ -17,7 +17,12 @@ import './workspace.css';
 
 type View = {
   revision: number;
-  projects: (Pick<Project, 'id' | 'name'> & { messages: number; chats: number })[];
+  projects: (Pick<Project, 'id' | 'name'> & {
+    messages: number;
+    chats: number;
+    providers?: string[];
+  })[];
+  discovery?: { token: string; missing: number; partial: string[] };
   groups: Group[];
   intentions: Intention[];
   sources: Source[];
@@ -112,10 +117,26 @@ function detail(i: Intention, s: View) {
  </div></div>`;
 }
 
+const discovered = (id: string) => id.startsWith('found-');
+function distinguish(data: View) {
+  const counts = new Map<string, number>();
+  for (const { name } of data.projects) {
+    const k = name.toLowerCase();
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  return {
+    ...data,
+    projects: data.projects.map((p) =>
+      counts.get(p.name.toLowerCase()) === 1 ? p : { ...p, name: p.name + ' · ' + p.id.slice(-6) },
+    ),
+  };
+}
+
 export function mountWorkspace(root: HTMLElement, key: string) {
   let disposed = false,
     loading = false,
     revision = -1,
+    discoveryToken = '',
     query = '';
   const home = !key;
   let drag: AbortController | undefined;
@@ -131,6 +152,17 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     const b = root.querySelector<HTMLButtonElement>('#pt-' + name);
     if (b) b.onclick = fn;
   };
+  async function editGroup(s: View, group?: Group) {
+    try {
+      const data: View = await api('?discover');
+      if (disposed || dialog.open) return;
+      if (data.revision !== s.revision)
+        throw Error('Workspace changed. Retry with the latest version.');
+      editor(distinguish(data), 'group', group);
+    } catch (e) {
+      notice.textContent = (e as Error).message;
+    }
+  }
   function editor(
     s: View,
     mode: 'group' | 'create' | 'edit',
@@ -143,7 +175,7 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     const heading = isGroup
       ? group
         ? 'Edit group'
-        : 'New group'
+        : 'Add group'
       : item
         ? 'Edit intention'
         : 'New intention';
@@ -154,7 +186,18 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     <label>${isGroup ? 'Group name' : 'Title'}<input required name="title" maxlength="${isGroup ? 80 : 200}" value="${esc(title)}"></label>
     ${
       isGroup
-        ? `<fieldset><legend>Projects</legend>${s.projects.map((p) => `<label><input type="checkbox" name="member" value="${p.id}" ${selected.includes(p.id) ? 'checked' : ''}>${esc(p.name)}</label>`).join('')}</fieldset>`
+        ? `${s.projects.length > 10 ? '<input type="search" id="pt-members" placeholder="Find projects" aria-label="Find projects">' : ''}
+        <fieldset><legend>Projects</legend>${
+          s.projects
+            .slice()
+            .sort((a, b) => Number(selected.includes(b.id)) - Number(selected.includes(a.id)))
+            .map(
+              (p) =>
+                `<label><input type="checkbox" name="member" value="${p.id}" ${selected.includes(p.id) ? 'checked' : ''}>${esc(p.name)}${discovered(p.id) ? ` <small>${esc(p.providers!.join(' · '))}</small>` : ''}</label>`,
+            )
+            .join('') || '<p>No projects available yet.</p>'
+        }</fieldset>
+        ${s.projects.some((p) => discovered(p.id)) ? '<small>Saving adds selected new projects to your library. No chats are imported.</small>' : ''}`
         : `${item ? `<label>Decision<select name="decision"><option value="">Keep current decision</option>${actions.map((a) => `<option value="${a}">${a[0].toUpperCase() + a.slice(1)}</option>`).join('')}</select></label>` : ''}
     <label>Note<textarea name="note" rows="4" maxlength="2000"></textarea></label>`
     }
@@ -163,6 +206,12 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     button('close', () => dialog.close());
     button('cancel', () => dialog.close());
     const form = dialog.querySelector('form')!;
+    const find = form.querySelector<HTMLInputElement>('#pt-members');
+    if (find)
+      find.oninput = () => {
+        for (const label of form.querySelectorAll<HTMLLabelElement>('fieldset label'))
+          label.hidden = !label.textContent.toLowerCase().includes(find.value.trim().toLowerCase());
+      };
     let pending = false;
     async function save(operation: object, remove = false) {
       if (pending) return;
@@ -202,19 +251,22 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     form.querySelector<HTMLInputElement>('input[name=title]')!.focus();
   }
   function render(data: View) {
-    const { resolve, link } = workspaceRoutes(data);
+    const { resolve, link } = workspaceRoutes({
+      groups: data.groups,
+      projects: data.projects.filter((p) => !discovered(p.id)),
+    });
     key = resolve(key);
-    const counts = new Map<string, number>();
-    for (const { name } of data.projects) {
-      const k = name.toLowerCase();
-      counts.set(k, (counts.get(k) ?? 0) + 1);
+    const s = distinguish(data);
+    if (discovered(key)) {
+      const p = s.projects.find((p) => p.id === key);
+      nav.innerHTML = `<a href="#projects">${icon('back')}Projects</a>`;
+      content.innerHTML = p
+        ? `<small>${esc(p.providers!.join(' · '))}</small><div class="pt-top"><h1>${esc(p.name)}</h1><button class="primary" id="pt-add-group">${icon('plus')}Add group</button></div>
+      <div class="pt-empty">${icon('path')}<h2>No intentions yet</h2><p>Add this project to a group or run this command in the project folder to start tracking it.</p><code>trail project add .</code></div>`
+        : '<p>This folder has moved or joined the library. Return to Projects.</p>';
+      button('add-group', () => editor(s, 'group', undefined, undefined, [key]));
+      return;
     }
-    const s = {
-      ...data,
-      projects: data.projects.map((p) =>
-        counts.get(p.name.toLowerCase()) === 1 ? p : { ...p, name: p.name + ' · ' + p.id },
-      ),
-    };
     if (home) {
       drag?.abort();
       drag = new AbortController();
@@ -231,7 +283,11 @@ export function mountWorkspace(root: HTMLElement, key: string) {
       const filter = () => {
         query = input.value;
         const match = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase());
-        const ids = new Set(s.projects.filter((p) => match(p.name)).map((p) => p.id));
+        const ids = new Set(
+          s.projects
+            .filter((p) => match([p.name, ...(p.providers ?? [])].join(' ')))
+            .map((p) => p.id),
+        );
         const groups = s.groups.filter((g) => match(g.name) || g.members.some((id) => ids.has(id)));
         for (const g of groups) if (match(g.name)) for (const id of g.members) ids.add(id);
         for (const card of tiles.querySelectorAll<HTMLElement>('[data-key]'))
@@ -276,10 +332,10 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     const projectName = (id: string) => s.projects.find((p) => p.id === id)!.name;
     const navLink = (id: string, label: string, symbol: string) =>
       `<a href="${link(id)}" ${id === (scope?.id ?? key) ? 'aria-current="page"' : ''}>${icon(symbol)}${esc(label)}</a>`;
-    nav.innerHTML = `${navLink('', 'Projects', 'layers')}${navLink('intentions', 'All intentions', 'path')}<div class="between">Groups<button id="pt-add-group" aria-label="New group">${icon('plus')}</button></div>
+    nav.innerHTML = `${navLink('', 'Projects', 'layers')}${navLink('intentions', 'All intentions', 'path')}<div class="between">Groups<button id="pt-add-group" aria-label="Add group">${icon('plus')}</button></div>
    ${s.groups.map((g) => navLink(g.id, g.name, 'folder')).join('') || '<small>No groups yet</small>'}
    <div class="between">Projects</div>${s.projects.map((p) => navLink(p.id, p.name, 'code')).join('') || '<small>No projects yet</small>'}`;
-    button('add-group', () => editor(s, 'group'));
+    button('add-group', () => void editGroup(s));
     if (key && !all && !scope) {
       content.textContent = 'This view is no longer available. Choose another project or group.';
       return;
@@ -311,7 +367,7 @@ export function mountWorkspace(root: HTMLElement, key: string) {
        : `<div class="pt-empty">${icon('path')}<h2>${!s.projects.length ? 'Start with a project' : count ? 'No intentions yet' : 'This group is empty'}</h2>
    ${!s.projects.length ? '<p>Run this command in the folder you want to track.</p><code>trail project add .</code><a class="pt-link" href="#examples">Browse examples →</a>' : count ? 'Add an intention here or ask Codex to analyze this project.' : 'Edit the group to add projects.'}</div>`
    }`;
-    button('edit-group', () => editor(s, 'group', group));
+    button('edit-group', () => void editGroup(s, group));
     button('add', () => editor(s, 'create', group));
     const input = content.querySelector<HTMLInputElement>('#pt-search');
     if (!input) return;
@@ -342,18 +398,21 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     loading = true;
     try {
       const params = new URLSearchParams({ revision: String(revision) });
+      if (home || discovered(key)) params.set('discover', discoveryToken);
       if (key.startsWith('i-')) params.set('intention', key);
       const data = await api('?' + params);
       if (disposed) return;
       notice.textContent = '';
-      if (data.revision === revision) return;
+      if (data.revision === revision && !data.discovery) return;
       if (dialog.open) {
+        if (data.revision === revision) return;
         dialog.querySelector('[role=alert]')!.textContent =
           'Workspace changed. Copy your edits, then cancel to review the latest version.';
         return;
       }
       render(data);
       revision = data.revision;
+      discoveryToken = data.discovery?.token ?? '';
     } catch (e) {
       if (!disposed) {
         if (revision < 0) content.textContent = '';
@@ -383,19 +442,22 @@ function projectsHome(s: View, link: (id: string) => string) {
     const initials = name
       .split(/[\s._-]+/)
       .filter(Boolean)
-      .slice(0, 2)
+      .filter((_, index, parts) => index === 0 || index === parts.length - 1)
       .map((part) => Array.from(part)[0])
       .join('')
       .toUpperCase();
-    const color = colors[id.charCodeAt(2) % colors.length];
+    const color = colors[id.charCodeAt(id.length - 1) % colors.length];
     return `<span class="tileArt" style="--tile:${color}" aria-hidden="true">${esc(initials || '·')}</span>`;
   };
-  const header = `<div><h1>Projects</h1><p class="homeMeta">${amount(s.projects.length, 'project')} · ${amount(s.groups.length, 'group')}</p></div>`;
-  if (!s.projects.length && !s.groups.length)
-    return `${header}<div class="pt-empty">${icon('folder')}<h2>Add your first project</h2><p>Run this command in the folder you want to track.</p><code>trail project add .</code></div>`;
-  return `<div class="homeTitle">${header}
-    <div class="homeTools"><label class="search">${icon('search')}<input id="pt-find" type="search" aria-label="Search projects and groups" placeholder="Search projects"></label>
-    <button class="primary" id="pt-add-group">${icon('plus')}New group</button></div></div>
+  const empty = !s.projects.length && !s.groups.length;
+  const coverage = s.discovery;
+  const header = `<div class="homeTitle"><div><h1>Projects</h1><p class="homeMeta">${amount(s.projects.length, 'project')} · ${amount(s.groups.length, 'group')}</p></div>
+    <div class="homeTools">${empty ? '' : `<label class="search">${icon('search')}<input id="pt-find" type="search" aria-label="Search projects and groups" placeholder="Search projects"></label>`}
+    <button class="primary" id="pt-add-group">${icon('plus')}Add group</button></div></div>
+    ${coverage?.partial.length ? `<p class="homeMeta">Some ${esc(coverage.partial.join(' and '))} data could not be read.</p>` : ''}`;
+  if (empty)
+    return `${header}<div class="pt-empty">${icon('folder')}<h2>No local projects found</h2><p>Run this command in the folder you want to track.</p><code>trail project add .</code></div>`;
+  return `${header}
     <section><div class="homeLine"><h2>Groups</h2><span class="units" id="pt-folders"></span></div>
     <div class="projectFolders">${s.groups
       .map((g) => {
@@ -413,13 +475,16 @@ function projectsHome(s: View, link: (id: string) => string) {
     <section><div class="homeLine"><h2>All projects</h2><span class="units" id="pt-tiles"></span></div>
     ${s.projects.length > 1 ? `<p class="dragHelp">${icon('grip')}Drag a project onto another project or group to edit membership.</p>` : ''}
     <div class="projectTiles">${s.projects
-      .map(
-        (
-          p,
-        ) => `<button class="repoCard" data-key="${p.id}" data-dest="${link(p.id)}" data-drop-label="Create group">
+      .map((p) => {
+        const items = s.intentions.filter((i) => !i.mergedInto && ownersOf(i).includes(p.id));
+        const sources = p.providers?.join(' · ') ?? 'Library';
+        return `<button class="repoCard" data-key="${p.id}" data-dest="${link(p.id)}" data-drop-label="Create group">
       <span class="repoTitle">${art(p.id)}<span class="grip">${icon('grip')}</span></span>
-      <strong>${esc(p.name)}</strong><span class="repoData">${amount(p.messages, 'message')} · ${amount(p.chats, 'chat')}</span></button>`,
-      )
+      <strong>${esc(p.name)}</strong><span class="repoData">${esc(sources)}</span>
+      ${discovered(p.id) ? '' : `<span class="repoData">${amount(p.messages, 'message')} · ${amount(p.chats, 'chat')}</span>`}
+      <span class="pt-badge${items.length ? ' detected' : ''}">${items.length ? totals(items) : 'No intentions'}</span></button>`;
+      })
       .join('')}
-      <p class="emptyHome">No matching projects.</p></div></section>`;
+      <p class="emptyHome">No matching projects.</p></div></section>
+      ${coverage?.missing ? `<p class="homeMeta">${amount(coverage.missing, 'unavailable folder')} skipped.</p>` : ''}`;
 }

@@ -1,9 +1,22 @@
-// Bind Studio to a single workspace. Never expose registration, history reads or analysis over HTTP.
+// Studio never accepts arbitrary paths, chat reads or analysis. Only explicit group saves
+// can register a project from a fresh discovery result.
+import { discoverProjects, projectCards, selectedMembers } from './discovery.ts';
 import { origin, port, serverInfo } from './runtime.ts';
 export { origin } from './runtime.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { readState, update } from '../core/store.ts';
 import { byId, change, record, sourcesFor, TrailError } from '../core/trail.ts';
+
+// Cache the local metadata scan across the two-second workspace polls.
+let scan: ReturnType<typeof discoverProjects> | undefined;
+let until = 0;
+function inventory(force = false) {
+  if (force || !scan || Date.now() >= until) {
+    scan = discoverProjects();
+    until = Date.now() + 30000;
+  }
+  return scan;
+}
 
 export async function workspaceApi(
   req: IncomingMessage,
@@ -31,19 +44,19 @@ export async function workspaceApi(
     if (req.method === 'GET') {
       if (url.searchParams.has('ping')) return send(200, serverInfo(listenerPort));
       const s = readState();
-      if (url.searchParams.get('revision') === String(s.revision))
+      const discovery = url.searchParams.has('discover') ? await inventory() : undefined;
+      if (
+        url.searchParams.get('revision') === String(s.revision) &&
+        (!discovery || discovery.token === url.searchParams.get('discover'))
+      )
         return send(200, { revision: s.revision });
       const target = url.searchParams.get('intention');
       const item = target ? byId(s.intentions, target) : null;
       const sources = item ? sourcesFor(s, item) : [];
       return send(200, {
         revision: s.revision,
-        projects: s.projects.map(({ id, name, sources }) => ({
-          id,
-          name,
-          messages: sources.length,
-          chats: new Set(sources.map((m) => m.chat)).size,
-        })),
+        projects: projectCards(s, discovery),
+        ...(discovery ? { discovery: { token: discovery.token, ...discovery.coverage } } : {}),
         groups: s.groups,
         intentions: s.intentions,
         sources,
@@ -60,9 +73,15 @@ export async function workspaceApi(
     }
     const data = record(JSON.parse(body));
     if (!Number.isSafeInteger(data.revision)) return send(400, { error: 'Revision required' });
+    const op = record(data.operation);
+    const members = op.type === 'group' && Array.isArray(op.members) ? op.members : [];
+    const selected = members.some((id) => typeof id === 'string' && id.startsWith('found-'));
+    const fresh = selected ? await inventory(true) : undefined;
     return send(
       200,
-      update(Number(data.revision), (s) => change(s, data.operation)),
+      update(Number(data.revision), (s) =>
+        change(s, fresh ? { ...op, members: selectedMembers(s, members, fresh) } : op),
+      ),
     );
   } catch (err) {
     const reason =
