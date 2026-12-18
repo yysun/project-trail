@@ -60,7 +60,11 @@ For a preview or read-only request, return the reconciled proposals and stop. Fo
 Submit one JSON object per owning project to `intention apply PROJECT` through stdin. Use the analyzed revision, then the revision returned by each write. Reconcile unrelated changes before retrying a conflict. Omit the intention ID only for a new goal. The CLI accepts only that project's source IDs in `ids`. Choose `source` for the decision or open question and include it and any `accepted` citation in `ids`. Preserve shared history. Reference pivotal evidence from other members by project and message ID in the decision text and verify it in its own project. Example shape:
 
 ```json
-{"revision":7,"intentions":[{"id":"i-existing","title":"Resume playback","summary":"Continue from the last position.","ids":["s-request"],"decision":"Resume on launch was requested.","source":"s-request","accepted":null,"area":"Features","category":"Playback"}]}
+{"revision":7,"intentions":[{"id":"i-existing","title":"Resume playback","summary":"Continue from the last position.","ids":["s-request"],"decision":"Resume on launch was requested. No result was reported.","source":"s-request","accepted":null,"area":"Features","category":"Playback","outcome":"Unresolved"}]}
 ```
 
-Verify the returned IDs with `intention show`. Summarize changes and uncertainty without reproducing private chat logs. Never turn inferred acceptance into a manual edit.
+Keep Studio's exact `area` values in every language. Use `Features` for user capabilities, `Engineering` for implementation, reliability and release work, and `Exploration` for experiments and product choices. Put the topic in `category`. Localize titles, summaries and decisions.
+
+Classify the suggested `outcome` separately from acceptance and delivery. Use `Survived` for a capability shown to continue, `Changed direction` for a different approach to the same goal, `Superseded` for a requirement replaced by another, `Abandoned` for an explicit stop without a successor, and `Unresolved` when the answer is missing. Preserve an explicit pause in the decision text. A pause alone cannot establish abandonment. Explain the evidence or gap in `decision`. Never force variety. Reassess on refresh, since omission clears the suggestion.
+
+Verify returned IDs with `intention show`, including `intention.proposal.area`, `intention.suggestedOutcome` and citations. Recheck the scoped list for lost goals, duplicates and visible product direction. Report changes and uncertainty without reproducing private chat logs. Never turn inferred acceptance into a manual edit.

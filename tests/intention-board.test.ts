@@ -8,9 +8,33 @@ import {
   timeline,
   topicBlock,
 } from '../src/intention-board.ts';
-import { coverage } from '../src/library-board.ts';
+import { coverage, statusLabel } from '../src/library-board.ts';
 import { change, emptyWorkspace, register } from '../src/core/trail.ts';
 import { overview } from '../src/server/overview.ts';
+
+test('outcome filters respect manual choices and never infer acceptance from a proposal', () => {
+  const item = {
+    id: 'i-1',
+    project: 'p-1',
+    title: '目标',
+    ids: ['s'],
+    edits: [],
+    proposal: {
+      area: 'Features',
+      category: '作者',
+      title: '目标',
+      ids: ['s'],
+      source: 's',
+      accepted: 's',
+      summary: '描述',
+      decision: '待确认',
+    },
+  };
+  assert.equal(statusLabel(item), 'Proposed');
+  const classified = { ...item, suggestedOutcome: 'Changed direction' as const };
+  assert.equal(statusLabel(classified), 'Changed direction');
+  assert.equal(statusLabel({ ...classified, edits: [{ at: 'today', action: 'pause' }] }), 'Paused');
+});
 
 test('calendar columns count local days, not UTC midnights, and keep the latest dated prompt filled', () => {
   const start = new Date(2026, 11, 15, 23, 59).getTime();

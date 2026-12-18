@@ -3,6 +3,20 @@ import type { Track } from '../history.ts';
 import type { DraftIntention } from '../analysis.ts';
 export const actions = ['accept', 'pause', 'abandon', 'reopen'] as const;
 export type Action = (typeof actions)[number];
+export const outcomes = [
+  'Survived',
+  'Changed direction',
+  'Superseded',
+  'Abandoned',
+  'Unresolved',
+] as const;
+type Outcome = (typeof outcomes)[number];
+function readOutcome(value: unknown): Outcome | undefined {
+  if (value === undefined) return;
+  const outcome = outcomes.find((name) => name === value);
+  requireThat(outcome, 'Unknown suggested outcome');
+  return outcome;
+}
 export type Source = {
   id: string;
   chat: string;
@@ -33,6 +47,7 @@ export type Edit = {
   action?: Action;
   note?: string;
   reviewed?: Proposal;
+  reviewedOutcome?: Outcome;
 };
 export type Intention = {
   id: string;
@@ -41,6 +56,8 @@ export type Intention = {
   ids: string[];
   edits: Edit[];
   proposal?: Proposal;
+  // Older v1 readers strictly validate the keys inside proposal and reviewed.
+  suggestedOutcome?: Outcome;
   history?: { owners: string[]; track: Track };
   draft?: { model: string; generatedAt: string; sampleSha256: string; original: DraftIntention };
   mergedInto?: string;
@@ -202,8 +219,10 @@ export function propose(s: Workspace, p: Project, rows: unknown) {
   const seen = new Set<string>();
   const allowed = new Set(p.sources.map((s) => s.id));
   return rows.map((input) => {
-    const v = proposal(p, input, allowed);
-    const id = record(input).id;
+    const { outcome, ...fields } = record(input);
+    const v = proposal(p, fields, allowed);
+    const suggestedOutcome = readOutcome(outcome);
+    const id = fields.id;
     let item: Intention;
     if (id === undefined) {
       requireThat(
@@ -224,6 +243,8 @@ export function propose(s: Workspace, p: Project, rows: unknown) {
     requireThat(!seen.has(item.id), 'Repeated intention');
     seen.add(item.id);
     item.proposal = v;
+    if (suggestedOutcome) item.suggestedOutcome = suggestedOutcome;
+    else delete item.suggestedOutcome;
     item.ids = [...new Set([...item.ids, ...v.ids])];
     return item.id;
   });
@@ -276,6 +297,7 @@ export function change(s: Workspace, value: unknown): string {
       if (edit.action) {
         edit.title ??= titleOf(target);
         if (target.proposal) edit.reviewed = target.proposal;
+        if (target.suggestedOutcome) edit.reviewedOutcome = target.suggestedOutcome;
       }
       target.edits.push(edit);
       break;
@@ -372,6 +394,7 @@ export function validate(s: Workspace) {
       );
     };
     if (item.proposal) checkProposal(item.proposal);
+    if (readOutcome(item.suggestedOutcome)) requireThat(item.proposal, 'Missing outcome proposal');
     if (item.history) {
       const { track, owners } = item.history;
       requireThat(
@@ -432,6 +455,7 @@ export function validate(s: Workspace) {
       text(e.at);
       editFields(e);
       if (e.reviewed) checkProposal(e.reviewed);
+      if (readOutcome(e.reviewedOutcome)) requireThat(e.reviewed, 'Missing reviewed proposal');
     }
     if (item.splitFrom)
       requireThat(byId(s.intentions, item.splitFrom).project === p.id, 'Invalid split');

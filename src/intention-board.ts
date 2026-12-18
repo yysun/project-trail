@@ -1,5 +1,6 @@
 // Presentation and calendar periods for saved intentions.
 import { areas } from './analysis.ts';
+import { outcomes } from './core/trail.ts';
 import { icon } from './icons.ts';
 
 export const symbols = ['compass', 'layers', 'code'];
@@ -10,9 +11,9 @@ export const esc = (s: string) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-export const outcomes = ['Survived', 'Changed direction', 'Superseded', 'Abandoned', 'Unresolved'];
+export { outcomes };
 export const toneFor = (status: string) =>
-  ['alive', 'moved', 'replaced', 'ended', 'pending'][outcomes.indexOf(status)] ?? '';
+  ['alive', 'moved', 'replaced', 'ended', 'pending'][outcomes.findIndex((v) => v === status)] ?? '';
 
 export function badge(status: string) {
   const tone =

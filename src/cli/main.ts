@@ -74,6 +74,7 @@ function brief(i: Intention) {
     project: i.project,
     title: titleOf(i),
     action: decisionOf(i) ?? null,
+    ...(i.suggestedOutcome ? { suggestedOutcome: i.suggestedOutcome } : {}),
     sources: citationIds(i).size,
     ...(i.history
       ? { curatedStatus: i.history.track.status, owners: i.history.owners }

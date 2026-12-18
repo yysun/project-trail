@@ -121,7 +121,7 @@ function detail(i: Intention, s: View) {
     .map(
       (e) => `<article><small>${new Date(e.at).toLocaleString()}</small>
  ${e.action ? '<strong>' + decisions[e.action] + '</strong>' : ''}${e.title ? '<p>' + esc(e.title) + '</p>' : ''}${e.note ? '<p>' + esc(e.note) + '</p>' : ''}
- ${e.reviewed ? `<details><summary>Proposal at the time</summary><strong>${esc(e.reviewed.title)}</strong><p>${esc(e.reviewed.summary)}</p><p>${esc(e.reviewed.decision)}</p><small>Source · ${esc(e.reviewed.source)}</small></details>` : ''}</article>`,
+ ${e.reviewed ? `<details><summary>Proposal at the time</summary><strong>${esc(e.reviewed.title)}</strong><p>${esc(e.reviewed.summary)}</p>${e.reviewedOutcome ? '<strong>Suggested outcome · ' + esc(e.reviewedOutcome) + '</strong>' : ''}<p>${esc(e.reviewed.decision)}</p><small>Source · ${esc(e.reviewed.source)}</small></details>` : ''}</article>`,
     )
     .join('');
   const relations = s.intentions.filter(
@@ -141,7 +141,7 @@ function detail(i: Intention, s: View) {
      v.title !== i.history.track.title ||
      v.summary !== i.history.track.summary)
      ? `<h2>${i.draft ? 'Saved analysis draft' : 'Analysis proposal'}</h2><article><small>${esc(v.area)} · ${esc(v.category)}</small>
- ${titleOf(i) !== v.title ? '<strong>' + esc(v.title) + '</strong>' : ''}<p>${esc(v.summary)}</p><strong>Suggested decision</strong><p>${esc(v.decision)}</p>
+ ${titleOf(i) !== v.title ? '<strong>' + esc(v.title) + '</strong>' : ''}<p>${esc(v.summary)}</p><strong>${i.suggestedOutcome ? 'Suggested outcome · ' + esc(i.suggestedOutcome) : 'Suggested decision'}</strong><p>${esc(v.decision)}</p>
  <small>Source · ${esc(v.source)}${v.accepted ? ' · Possible acceptance in ' + esc(v.accepted) : ' · No acceptance cited'}</small></article>`
      : ''
  }

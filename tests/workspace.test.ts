@@ -141,8 +141,23 @@ test('CLI combines scoped Codex and Claude evidence, preserves human edits on re
   const revision = run(['history', 'list', project]).revision;
   run(apply, { revision, intentions: [proposal, { ...proposal, accepted: b }] }, /cite/);
   run(apply, { revision, intentions: [{ ...proposal, verified: true }] }, /Unsupported/);
+  run(
+    apply,
+    { revision, intentions: [{ ...proposal, outcome: 'Accepted' }] },
+    /Unknown suggested outcome/,
+  );
   assert.equal(readState(home).intentions.length, 0);
-  const id = run(apply, { revision, intentions: [proposal] }).result[0];
+  const id = run(apply, {
+    revision,
+    intentions: [
+      { ...proposal, area: 'Exploration', category: '试验', outcome: 'Changed direction' },
+    ],
+  }).result[0];
+  const first = run(['intention', 'show', id]);
+  assert.equal(first.current.suggestedOutcome, 'Changed direction');
+  assert.equal(first.current.action, null);
+  assert.equal(first.intention.proposal.category, '试验');
+  assert.equal(first.intention.proposal.area, 'Exploration');
   run(apply, { revision, intentions: [proposal] }, /changed/);
   const accepted = run(['intention', 'accept', id]);
   const revised = run(apply, {
@@ -153,6 +168,8 @@ test('CLI combines scoped Codex and Claude evidence, preserves human edits on re
   assert.equal(after.current.title, 'Host');
   assert.equal(after.current.action, 'accept');
   assert.equal(after.intention.edits[0].reviewed.decision, 'Requested');
+  assert.equal(after.intention.edits[0].reviewedOutcome, 'Changed direction');
+  assert.equal(after.intention.suggestedOutcome, undefined);
   assert.equal(after.intention.proposal.decision, 'Different decision');
   const edit = run(['intention', 'edit', id], {
     revision: revised.revision,

@@ -28,7 +28,8 @@ export function statusLabel(i: Intention) {
   const action = decisionOf(i);
   return action
     ? decisions[action]
-    : (i.history?.track.status ?? (i.draft ? 'Draft' : i.proposal ? 'Proposed' : 'Open'));
+    : (i.history?.track.status ??
+        (i.draft ? 'Draft' : (i.suggestedOutcome ?? (i.proposal ? 'Proposed' : 'Open'))));
 }
 const area = (i: Intention) => i.proposal?.area ?? i.history?.track.area ?? '';
 const category = (i: Intention) =>
@@ -68,7 +69,10 @@ export function viewSettings() {
 function ending(i: Intention) {
   const track = i.history?.track;
   const action = decisionOf(i);
-  if (!track && !action) return '';
+  if (!track && !action) {
+    if (i.draft || !i.suggestedOutcome || !i.proposal) return '';
+    return `<span class="ending"><span class="decision">Suggested outcome</span><span>${esc(i.proposal.decision)}</span></span>`;
+  }
   const label = action ? decisions[action] + ' by you' : decisionLabel(track!);
   const successors = track?.successors?.map((s) => s.title).join(' · ');
   const gap = successors ? 'Superseded by ' + successors : track?.outcome.open;
@@ -106,7 +110,7 @@ export function renderBoard(
     <label class="search">${icon('search')}<input type="search" id="pt-search" aria-label="Search intentions" placeholder="Search intentions"></label>
     ${separate ? `<select aria-label="Analysis" id="pt-analysis"><option value="">Intentions (${items.length - drafts.length})</option><option value="drafts">Drafts (${drafts.length})</option></select>` : ''}
     ${projects.length ? `<select aria-label="Filter by project" id="pt-project"><option value="">All projects</option>${options(projects, projectName)}</select>` : ''}
-    ${outcomes.length > 1 ? `<select aria-label="Filter by outcome" id="pt-outcome"><option value="">All outcomes (${projectItems.length})</option>${options(outcomes, (v) => v + ' (' + projectItems.filter((i) => statusLabel(i) === v).length + ')')}</select>` : ''}
+    <select aria-label="Filter by outcome" id="pt-outcome"><option value="">All outcomes (${projectItems.length})</option>${options(outcomes, (v) => v + ' (' + projectItems.filter((i) => statusLabel(i) === v).length + ')')}</select>
     </div><div id="pt-rows"></div>`;
   const input = root.querySelector<HTMLInputElement>('#pt-search')!;
   const rows = root.querySelector<HTMLElement>('#pt-rows')!;
