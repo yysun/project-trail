@@ -1,9 +1,12 @@
 // Local facts shared by the CLI and browser. Human decisions never come from the analyzer.
+import type { Track } from '../history.ts';
+import type { DraftIntention } from '../analysis.ts';
 export const actions = ['accept', 'pause', 'abandon', 'reopen'] as const;
 export type Action = (typeof actions)[number];
 export type Source = {
   id: string;
   chat: string;
+  context?: string;
   at: number | null;
   text: string;
   kind: 'request' | 'reply';
@@ -34,6 +37,8 @@ export type Intention = {
   ids: string[];
   edits: Edit[];
   proposal?: Proposal;
+  history?: { owners: string[]; track: Track };
+  draft?: { model: string; generatedAt: string; sampleSha256: string; original: DraftIntention };
   mergedInto?: string;
   splitFrom?: string;
 };
@@ -94,12 +99,32 @@ export function select<T extends { id: string; name: string }>(items: T[], query
   requireThat(candidates.length === 1, 'Missing or ambiguous selection. Use an exact ID.');
   return candidates[0];
 }
+export function ownersOf(i: Intention) {
+  return i.history?.owners ?? [i.project];
+}
+export function citationIds(i: Intention) {
+  return new Set([...i.ids, ...(i.history?.track.ids.map(String) ?? [])]);
+}
+export function sourcesFor(s: Workspace, i: Intention) {
+  const ids = citationIds(i);
+  return s.projects
+    .filter((p) => ownersOf(i).includes(p.id))
+    .flatMap((p) =>
+      p.sources.filter(
+        (src) =>
+          ids.has(src.id) && (p.id === i.project || i.history?.track.ids.includes(Number(src.id))),
+      ),
+    )
+    .sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
+}
 export function scoped(state: Workspace, scope?: string) {
   if (!scope) return state.intentions.filter((i) => !i.mergedInto);
   const members = state.groups.find((g) => g.id === scope)?.members ?? [
     byId(state.projects, scope).id,
   ];
-  return state.intentions.filter((i) => !i.mergedInto && members.includes(i.project));
+  return state.intentions.filter(
+    (i) => !i.mergedInto && ownersOf(i).some((id) => members.includes(id)),
+  );
 }
 function uid(type: string) {
   return type + '-' + crypto.randomUUID().slice(0, 12);
@@ -308,6 +333,7 @@ export function validate(s: Workspace) {
     for (const src of p.sources) {
       text(src.id);
       text(src.chat, 1000);
+      if (src.context !== undefined) text(src.context, 1000000);
       text(src.text, 1000000);
       requireThat(
         (src.kind === 'request' || src.kind === 'reply') &&
@@ -332,6 +358,61 @@ export function validate(s: Workspace) {
       );
     };
     if (item.proposal) checkProposal(item.proposal);
+    if (item.history) {
+      const { track, owners } = item.history;
+      requireThat(
+        strings(owners).includes(item.project) &&
+          owners.every((id) => sourceIds.has(id)) &&
+          !item.draft,
+        'Invalid history owners',
+      );
+      const refs = track.steps.flatMap((step) => {
+        text(step.text, 1000000);
+        return step.ids;
+      });
+      requireThat(
+        refs.includes(track.outcome.prompt) &&
+          refs.length === track.ids.length &&
+          refs.every(
+            (id, n) =>
+              Number.isSafeInteger(id) &&
+              id === track.ids[n] &&
+              owners.filter((k) => sourceIds.get(k)!.has(String(id))).length === 1,
+          ) &&
+          item.ids.includes(String(track.outcome.prompt)),
+        'Invalid history references',
+      );
+      for (const value of [
+        track.title,
+        track.summary,
+        track.source,
+        track.evidence,
+        track.status,
+        track.outcome.response,
+        track.outcome.conclusion,
+      ])
+        text(value, 1000000);
+      if (track.outcome.open) text(track.outcome.open, 1000000);
+      for (const next of track.successors ?? []) {
+        text(next.reason, 1000000);
+        requireThat(
+          refs.includes(next.prompt) &&
+            s.intentions.some((i) => i.history?.track.title === next.title),
+          'Invalid successor',
+        );
+      }
+    }
+    if (item.draft) {
+      const { original } = item.draft;
+      text(item.draft.model);
+      requireThat(
+        original.ids.every((id) => item.ids.includes(String(id))) &&
+          original.ids.includes(original.decision.source) &&
+          (original.decision.accepted === null ||
+            original.ids.includes(original.decision.accepted)),
+        'Invalid draft references',
+      );
+    }
     requireThat(Array.isArray(item.edits), 'Invalid edits');
     for (const e of item.edits) {
       text(e.at);

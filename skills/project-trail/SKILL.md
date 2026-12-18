@@ -11,7 +11,7 @@ The default library and server record live under `~/.project-trail`. Keep any ex
 
 ## Choose scope and act
 
-- Resolve `project list` and `group list` against the user's selection. Use IDs for writes. Ask if the target is ambiguous. Register only a selected folder with `project add PATH [NAME]`. Import the existing Mac sample only on request with `project import-peekpal`.
+- Resolve `project list` and `group list` against the user's selection. Use IDs for writes. Ask if the target is ambiguous. Register only a selected folder with `project add PATH [NAME]`. Import the existing Mac sample only on request with `project import-peekpal`. The one-time `project import-analysis CHECKOUT_PARENT` is only for explicit migration of the original eight repositories into an empty library. Never reset a library or rerun this on startup. Keep imported curated histories, alternate drafts and manual decisions distinct. Read `intention show ID` for shared project citations.
 - “Put Mac and Server under PeekPal” means create the group with both IDs or add missing members to the existing group. Removing a project from a group or ungrouping keeps its evidence.
 - “Where did we leave off?” means `intention list SCOPE`, then `intention show ID` for relevant goals. Report the current decision, what changed and the evidence or gap. A proposal is a suggestion. Only a user's explicit decision authorizes accept, pause, abandon or reopen.
 - For manual goals use `intention create PROJECT TITLE [SOURCE...]`. For a correction submit JSON on stdin to `intention edit ID`, e.g. `{"revision":7,"action":"pause","note":"Wait for hardware"}`. Include title only when changing it. Use the revision just read. On conflict re-read and reconcile before retrying.

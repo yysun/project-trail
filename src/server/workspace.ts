@@ -3,7 +3,7 @@ import { origin, port, serverInfo } from './runtime.ts';
 export { origin } from './runtime.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { readState, update } from '../core/store.ts';
-import { byId, change, record, TrailError } from '../core/trail.ts';
+import { byId, change, record, sourcesFor, TrailError } from '../core/trail.ts';
 
 export async function workspaceApi(
   req: IncomingMessage,
@@ -35,9 +35,7 @@ export async function workspaceApi(
         return send(200, { revision: s.revision });
       const target = url.searchParams.get('intention');
       const item = target ? byId(s.intentions, target) : null;
-      const sources = item
-        ? byId(s.projects, item.project).sources.filter((src) => item.ids.includes(src.id))
-        : [];
+      const sources = item ? sourcesFor(s, item) : [];
       return send(200, {
         revision: s.revision,
         projects: s.projects.map(({ id, name, sources }) => ({

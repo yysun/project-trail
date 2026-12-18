@@ -50,6 +50,14 @@ trail open PeekPal
 - Ask the host to analyze a selected project when you want suggestions. The [skill](skills/project-trail/SKILL.md) explains cited JSON submission and revision checks. The selected host sees that evidence. The CLI never launches inference. An explicit decision and any corrected title survive subsequent proposals. User messages cannot verify delivery.
 - The browser polls every two seconds. If another edit wins, copy unsaved changes before cancelling the form and reviewing the latest version. CLI registration, ingestion and submitted proposals stay outside the browser API.
 
+### Preserve the existing analysis
+
+This checkout includes a one-time CLI migration for the original eight sibling repositories. From the ProjectTrail checkout, `trail project import-analysis ..` requires an empty library, those eight Git checkout roots, the original snapshot and the saved 66-proposal Mac draft. It validates and publishes one private workspace. A missing input or nonempty library stops the operation. Do not clear a library to rerun it.
+
+The migration keeps 375 historical messages in their original projects. Each of the 62 curated histories appears once across its participating projects. The outcome project owns its editable proposal. Historical steps and shared references stay attached to the record. The 66 Mac drafts use the same evidence and are labelled separately. Historical outcomes and model proposals never create personal edits. Later library changes leave the examples and input files alone. A fresh installation never imports them automatically.
+
+The snapshot uses numeric citations and Toronto minute precision. Later live imports use original chat IDs and can include the same prompts with different formatting. Keep both references when comparing the two sources. Use `trail intention show ID` for a shared history's complete evidence.
+
 ### Reading combined history
 
 Check the `providers` counts for each read. Counts cover the current scan, while `sources` includes previously saved evidence. Codex chat IDs stay unchanged. Claude chats use `claude:<session-id>`. You can cite either or both in one intention. History read and list return dated messages first, then undated messages in stored order. An unknown time cannot establish which decision came last. Codex gaps can also include missing timestamps on agent reports.

@@ -1,6 +1,7 @@
 // Import only explicit user evidence. Immutable keys prevent a refresh from changing old citations.
 import { createHash } from 'node:crypto';
 import { propose, register, requireThat, type Project, type Workspace } from './trail.ts';
+import type { MacDraft } from '../analysis.ts';
 import { readDraft } from '../../scripts/local-draft.ts';
 import { macMessages } from '../../scripts/sample.ts';
 import { readSnapshot } from '../../scripts/snapshot.ts';
@@ -39,6 +40,10 @@ export function ingest(p: Project, messages: Evidence[]) {
 }
 
 export function importSample(s: Workspace) {
+  requireThat(
+    !s.intentions.some((i) => i.draft),
+    'PeekPal draft already imported with the analysis',
+  );
   const draft = readDraft();
   requireThat(draft, 'No saved PeekPal draft. See README.');
   const p = register(s, draft.project, null);
@@ -50,19 +55,19 @@ export function importSample(s: Workspace) {
     text: m.text,
     kind: m.reply ? 'reply' : 'request',
   }));
-  const items = propose(
-    s,
-    p,
-    draft.intentions.map((i) => ({
-      title: i.title,
-      summary: i.summary,
-      area: i.area,
-      category: i.category,
-      ids: i.ids.map(String),
-      decision: i.decision.text,
-      source: String(i.decision.source),
-      accepted: i.decision.accepted === null ? null : String(i.decision.accepted),
-    })),
-  );
+  const items = propose(s, p, draftProposals(draft));
   return { id: p.id, count: items.length };
+}
+
+export function draftProposals(draft: MacDraft) {
+  return draft.intentions.map((i) => ({
+    title: i.title,
+    summary: i.summary,
+    area: i.area,
+    category: i.category,
+    ids: i.ids.map(String),
+    decision: i.decision.text,
+    source: String(i.decision.source),
+    accepted: i.decision.accepted === null ? null : String(i.decision.accepted),
+  }));
 }

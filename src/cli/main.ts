@@ -3,6 +3,8 @@ import { basename } from 'node:path';
 import { realpathSync, statSync } from 'node:fs';
 import {
   byId,
+  citationIds,
+  sourcesFor,
   change,
   decisionOf,
   propose,
@@ -18,12 +20,14 @@ import {
 } from '../core/trail.ts';
 import { readState, update } from '../core/store.ts';
 import { workspaceRoutes } from '../core/routes.ts';
+import { importAnalysis } from '../core/import-analysis.ts';
 import { importSample, ingest } from '../core/evidence.ts';
 import { readProject } from '../../scripts/history.ts';
 import { openStudio } from './open.ts';
 
 const help = `ProjectTrail • personal library in ~/.project-trail (or TRAIL_HOME)
 trail project add PATH [NAME] | project list | project import-peekpal
+trail project import-analysis CHECKOUT_PARENT (empty library only)
 trail group list | group create NAME [PROJECT...] | group rename GROUP NAME
 trail group add GROUP PROJECT... | group remove GROUP PROJECT... | group ungroup GROUP
 trail history read PROJECT | history list PROJECT
@@ -65,7 +69,12 @@ function brief(i: Intention) {
     project: i.project,
     title: titleOf(i),
     action: decisionOf(i) ?? null,
-    sources: i.ids.length,
+    sources: citationIds(i).size,
+    ...(i.history
+      ? { curatedStatus: i.history.track.status, owners: i.history.owners }
+      : i.draft
+        ? { draft: true }
+        : {}),
   };
 }
 export async function run(args: string[]) {
@@ -97,6 +106,9 @@ export async function run(args: string[]) {
       const path = folder(first);
       return update(revision, (state) => register(state, second ?? basename(path), path).id);
     }
+    case 'project import-analysis':
+      count(1);
+      return update(revision, (state) => importAnalysis(state, folder(first)));
     case 'project import-peekpal':
       count(0);
       return update(revision, importSample);
@@ -164,7 +176,7 @@ export async function run(args: string[]) {
         intention: i,
         current: brief(i),
         merged: s.intentions.filter((child) => child.mergedInto === i.id).map(brief),
-        sources: byId(s.projects, i.project).sources.filter((src) => i.ids.includes(src.id)),
+        sources: sourcesFor(s, i),
       };
     }
     case 'intention apply': {

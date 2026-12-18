@@ -1,10 +1,12 @@
 // The local view owns no durable state. Pin edits to the revision the user actually saw.
+import { decisionLabel } from './history.ts';
 import { enableDragging } from './drag.ts';
 import { icon } from './icons.ts';
 import { trailLink, workspaceRoutes } from './core/routes.ts';
 import {
   actions,
   decisionOf,
+  ownersOf,
   titleOf,
   type Group,
   type Intention,
@@ -29,7 +31,7 @@ const esc = (s: string) =>
 const decisions = { accept: 'Accepted', pause: 'Paused', abandon: 'Abandoned', reopen: 'Reopened' };
 const status = (i: Intention) => {
   const a = decisionOf(i);
-  return `<span class="pt-status" data-action="${a ?? ''}">${a ? decisions[a] : i.proposal ? 'Proposed' : 'Open'}</span>`;
+  return `<span class="pt-status" data-action="${a ?? ''}">${a ? decisions[a] : i.history ? esc(i.history.track.status) : i.draft ? 'Draft' : i.proposal ? 'Proposed' : 'Open'}</span>`;
 };
 async function api(query: string, body?: object) {
   const response = await fetch('/api/trail' + query, {
@@ -42,6 +44,29 @@ async function api(query: string, body?: object) {
   if (!response.ok) throw Error(data.error);
   return data;
 }
+function historyDetail(i: Intention, s: View) {
+  if (!i.history) return '';
+  const { track: t, owners } = i.history;
+  const successors = (t.successors ?? []).map((next) => {
+    const target = s.intentions.find((other) => other.history?.track.title === next.title);
+    return target
+      ? `<a href="${trailLink(target.id)}">Replaced by ${esc(titleOf(target))}</a><p>${esc(next.reason)}</p>`
+      : '';
+  });
+  return `<h2>Curated history</h2><article><small>${esc(owners.map((id) => s.projects.find((p) => p.id === id)!.name).join(' · '))}</small>
+    <p>${esc(t.summary)}</p><strong>${esc(decisionLabel(t))} · ${esc(t.status)}</strong>
+    <p>${esc(t.outcome.conclusion)}</p><p>${esc(t.outcome.response)}</p>
+    ${t.outcome.open ? `<strong>Still open</strong><p>${esc(t.outcome.open)}</p>` : ''}
+    <small>Decision source · ${t.outcome.prompt}</small>${successors.join('')}</article>
+    <h2>How it changed</h2>${t.steps.map((step) => `<article><p>${esc(step.text)}</p><small>Sources · ${esc(step.ids.join(', '))}</small></article>`).join('')}
+    <h2>Evidence</h2><article><p>${esc(t.evidence)}</p><small>${esc(t.source)}</small></article>`;
+}
+function totals(items: Intention[]) {
+  const drafts = items.filter((i) => i.draft).length;
+  return (
+    amount(items.length - drafts, 'intention') + (drafts ? ' · ' + amount(drafts, 'draft') : '')
+  );
+}
 function detail(i: Intention, s: View) {
   const v = i.proposal;
   const sources = s.sources
@@ -49,7 +74,7 @@ function detail(i: Intention, s: View) {
       (src) => `<article>
  <small>${src.kind === 'reply' ? 'Reply' : 'Request'} · ${esc(src.id)}${src.at === null ? '' : ' · ' + new Date(src.at).toLocaleString()}
  ${src.id === v?.source ? ' · Decision source' : ''}${src.id === v?.accepted ? ' · Suggested acceptance' : ''}</small>
- <p>${esc(src.text)}</p><small>Chat · ${esc(src.chat)}</small></article>`,
+ <p>${esc(src.text)}</p>${src.context ? '<p>' + esc(src.context) + '</p>' : ''}<small>Chat · ${esc(src.chat)}</small></article>`,
     )
     .join('');
   const edits = i.edits
@@ -71,9 +96,13 @@ function detail(i: Intention, s: View) {
   return `<div class="pt-detail">
  ${relations.map((other) => `<a href="${trailLink(other.id)}">${i.mergedInto === other.id ? 'Merged into' : other.mergedInto === i.id ? 'Merged from' : i.splitFrom === other.id ? 'Split from' : 'Split out'} · ${esc(titleOf(other))}</a>`).join('')}
  <div class="pt-columns">
- <div>${
-   v
-     ? `<h2>Analysis proposal</h2><article><small>${esc(v.area)} · ${esc(v.category)}</small>
+ <div>${historyDetail(i, s)}${
+   v &&
+   (!i.history ||
+     v.decision !== i.history.track.outcome.conclusion ||
+     v.title !== i.history.track.title ||
+     v.summary !== i.history.track.summary)
+     ? `<h2>${i.draft ? 'Saved analysis draft' : 'Analysis proposal'}</h2><article><small>${esc(v.area)} · ${esc(v.category)}</small>
  ${titleOf(i) !== v.title ? '<strong>' + esc(v.title) + '</strong>' : ''}<p>${esc(v.summary)}</p><strong>Suggested decision</strong><p>${esc(v.decision)}</p>
  <small>Source · ${esc(v.source)}${v.accepted ? ' · Possible acceptance in ' + esc(v.accepted) : ' · No acceptance cited'}</small></article>`
      : ''
@@ -267,14 +296,15 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     }
     const items = s.intentions.filter(
       (i) =>
-        !i.mergedInto && (!key || all || i.project === key || group?.members.includes(i.project)),
+        !i.mergedInto &&
+        (all || ownersOf(i).some((id) => id === key || group?.members.includes(id))),
     );
     const count = group?.members.length ?? (project ? 1 : s.projects.length);
     const focused = document.activeElement?.id === 'pt-search';
     content.innerHTML = `<small>Local workspace</small><div class="pt-top"><h1>${esc(name)}</h1>
    ${group ? '<button id="pt-edit-group">Edit group</button>' : ''}
    ${count ? `<button class="primary" id="pt-add">${icon('plus')}New intention</button>` : ''}</div>
-   <p>${count} project${count === 1 ? '' : 's'} · ${items.length} intention${items.length === 1 ? '' : 's'}</p>
+   <p>${count} project${count === 1 ? '' : 's'} · ${totals(items)}</p>
    ${
      items.length
        ? `<label class="search">${icon('search')}<input id="pt-search" type="search" aria-label="Search intentions" placeholder="Search intentions"></label><div id="pt-rows"></div>`
@@ -292,15 +322,15 @@ export function mountWorkspace(root: HTMLElement, key: string) {
       content.querySelector('#pt-rows')!.innerHTML =
         items
           .filter((i) =>
-            [titleOf(i), i.proposal?.summary, projectName(i.project), i.proposal?.category]
+            [titleOf(i), i.proposal?.summary, ...ownersOf(i).map(projectName), i.proposal?.category]
               .join(' ')
               .toLowerCase()
               .includes(query.toLowerCase().trim()),
           )
           .map(
             (i) =>
-              `<a class="pt-row" href="${link(i.id)}"><div><small>${esc(projectName(i.project))}${i.proposal ? ' · ' + esc(i.proposal.category) : ''}</small>
-     <strong>${esc(titleOf(i))}</strong>${i.proposal ? '<p>Proposal · ' + esc(i.proposal.summary) + '</p>' : ''}</div>${status(i)}${icon('chev')}</a>`,
+              `<a class="pt-row" href="${link(i.id)}"><div><small>${esc(ownersOf(i).map(projectName).join(' · '))}${i.proposal ? ' · ' + esc(i.proposal.category) : ''}</small>
+     <strong>${esc(titleOf(i))}</strong>${i.proposal ? '<p>' + (i.history ? '' : i.draft ? 'Draft · ' : 'Proposal · ') + esc(i.proposal.summary) + '</p>' : ''}</div>${status(i)}${icon('chev')}</a>`,
           )
           .join('') || '<p>No matching intentions.</p>';
     };
@@ -369,10 +399,12 @@ function projectsHome(s: View, link: (id: string) => string) {
     <section><div class="homeLine"><h2>Groups</h2><span class="units" id="pt-folders"></span></div>
     <div class="projectFolders">${s.groups
       .map((g) => {
-        const n = s.intentions.filter((i) => !i.mergedInto && g.members.includes(i.project)).length;
+        const items = s.intentions.filter(
+          (i) => !i.mergedInto && ownersOf(i).some((id) => g.members.includes(id)),
+        );
         return `<article class="folder" data-folder="${g.id}" data-drop-label="Add to group">
       <button class="folderMain" data-dest="${link(g.id)}"><span class="mosaic ${g.members.length <= 4 ? 'pair' : ''}" style="--tile:#7653c6">${g.members.slice(0, 9).map(art).join('') || icon('folder')}</span>
-      <span class="folderInfo"><strong>${esc(g.name)}${icon('chev')}</strong><span>${amount(g.members.length, 'project')} · ${amount(n, 'intention')}</span></span></button>
+      <span class="folderInfo"><strong>${esc(g.name)}${icon('chev')}</strong><span>${amount(g.members.length, 'project')} · ${totals(items)}</span></span></button>
       <button class="icon folderEdit" data-edit="${g.id}" aria-label="Edit group ${esc(g.name)}">${icon('more')}</button></article>`;
       })
       .join(

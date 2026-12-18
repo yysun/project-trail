@@ -16,8 +16,8 @@ No one-way data change or CLI removal. The explicit migration below is the only 
 ### 3. Preserve existing analysis
 
 The user requested migration after the first review. Inventory found eight matching sibling checkouts, 62 curated tracks (21 span projects), 375 prompts and a separate draft of 66 proposals. Example-only UI work can resume after revised AR. Original and alternate analyses share prompts but use different grouping. Browser example layout preferences and benchmark reports stay separate.
-- [ ] Use an explicit CLI-only atomic import into an empty library. Require all input and reject conflicts, including any existing library contents. Retry must not duplicate or overwrite. Bind checkouts to real paths, keep original inputs unchanged and avoid any model or history calls.
-- [ ] Keep workspace v1 readable by old clients. Use existing local proposals and citations for the decision project. Preserve curated facts and other project references as optional historical data. Keep user decisions untouched. Resolve complete histories for shared scopes and CLI/web details. Distinguish draft, curated and manual work. Add regression tests.
+- [x] Use an explicit CLI-only atomic import into an empty library. Require all input and reject conflicts, including any existing library contents. Retry must not duplicate or overwrite. Bind checkouts to real paths, keep original inputs unchanged and avoid any model or history calls.
+- [x] Keep workspace v1 readable by old clients. Use existing local proposals and citations for the decision project. Preserve curated facts and other project references as optional historical data. Keep user decisions untouched. Resolve complete histories for shared scopes and CLI/web details. Distinguish draft, curated and manual work. Add regression tests.
 - [ ] Rehearse against a disposable library before applying to the user library. Verify the original CLI can still read it. Verify the actual migrated inventory and view. Keep originals for recovery, never auto-clear a user library.
 ### 4. Verify the user journey
 - [ ] TT run npm run check.
@@ -32,3 +32,4 @@ The explicit migration request supersedes the original no-personal-write constra
 AR risk: non-low — persistent migration into the user library and cross-project ownership.
 AR review round: 2; reviewer: reused
 AR passed: no blocking architecture flaws
+SS 84b5542 — type checking and 11 route and workspace tests passed.
