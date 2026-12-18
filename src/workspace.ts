@@ -1,4 +1,14 @@
 // The local view owns no durable state. Pin edits to the revision the user actually saw.
+import { amount, dateRange, esc } from './intention-board.ts';
+import {
+  coverage,
+  decisions,
+  renderBoard,
+  renderPrompts,
+  statusLabel,
+  viewSettings,
+} from './library-board.ts';
+import type { Overview } from './server/overview.ts';
 import { decisionLabel } from './history.ts';
 import { enableDragging } from './drag.ts';
 import { icon } from './icons.ts';
@@ -43,17 +53,11 @@ type View = {
   groups: Group[];
   intentions: Intention[];
   sources: Source[];
+  overview?: Overview;
 };
-const esc = (s: string) =>
-  s
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-const decisions = { accept: 'Accepted', pause: 'Paused', abandon: 'Abandoned', reopen: 'Reopened' };
 const status = (i: Intention) => {
   const a = decisionOf(i);
-  return `<span class="pt-status" data-action="${a ?? ''}">${a ? decisions[a] : i.history ? esc(i.history.track.status) : i.draft ? 'Draft' : i.proposal ? 'Proposed' : 'Open'}</span>`;
+  return `<span class="pt-status" data-action="${a ?? ''}">${esc(statusLabel(i))}</span>`;
 };
 async function api(query: string, body?: object) {
   const response = await fetch('/api/trail' + query, {
@@ -75,12 +79,24 @@ function historyDetail(i: Intention, s: View) {
       ? `<a href="${trailLink(target.id)}">Replaced by ${esc(titleOf(target))}</a><p>${esc(next.reason)}</p>`
       : '';
   });
+  const previous = s.intentions.flatMap((other) =>
+    (other.history?.track.successors ?? [])
+      .filter((next) => next.title === t.title)
+      .map(
+        (next) =>
+          `<a href="${trailLink(other.id)}">Replaces ${esc(titleOf(other))}</a><p>${esc(next.reason)}</p>`,
+      ),
+  );
+  const stepDates = (ids: number[]) =>
+    dateRange(
+      s.sources.flatMap((src) => (src.at !== null && ids.includes(Number(src.id)) ? [src.at] : [])),
+    );
   return `<h2>Curated history</h2><article><small>${esc(owners.map((id) => s.projects.find((p) => p.id === id)!.name).join(' · '))}</small>
     <p>${esc(t.summary)}</p><strong>${esc(decisionLabel(t))} · ${esc(t.status)}</strong>
     <p>${esc(t.outcome.conclusion)}</p><p>${esc(t.outcome.response)}</p>
     ${t.outcome.open ? `<strong>Still open</strong><p>${esc(t.outcome.open)}</p>` : ''}
-    <small>Decision source · ${t.outcome.prompt}</small>${successors.join('')}</article>
-    <h2>How it changed</h2>${t.steps.map((step) => `<article><p>${esc(step.text)}</p><small>Sources · ${esc(step.ids.join(', '))}</small></article>`).join('')}
+    <small>Decision source · ${t.outcome.prompt}</small>${successors.join('')}${previous.join('')}</article>
+    <h2>How it changed</h2>${t.steps.map((step) => `<article><small>${stepDates(step.ids)}</small><p>${esc(step.text)}</p><small>Sources · ${esc(step.ids.join(', '))}</small></article>`).join('')}
     <h2>Evidence</h2><article><p>${esc(t.evidence)}</p><small>${esc(t.source)}</small></article>`;
 }
 function totals(items: Intention[]) {
@@ -94,7 +110,7 @@ function detail(i: Intention, s: View) {
   const sources = s.sources
     .map(
       (src) => `<article>
- <small>${src.kind === 'reply' ? 'Reply' : 'Request'} · ${esc(src.id)}${src.at === null ? '' : ' · ' + new Date(src.at).toLocaleString()}
+ <small>${src.kind === 'reply' ? 'Reply' : 'Request'} · ${esc(src.id)}${src.at === null ? ' · Undated' : ' · ' + new Date(src.at).toLocaleString()}
  ${src.id === v?.source ? ' · Decision source' : ''}${src.id === v?.accepted ? ' · Suggested acceptance' : ''}</small>
  <p>${esc(src.text)}</p>${src.context ? '<p>' + esc(src.context) + '</p>' : ''}<small>Chat · ${esc(src.chat)}</small></article>`,
     )
@@ -151,6 +167,8 @@ function distinguish(data: View) {
   };
 }
 
+// Returning from an intention restores the originating group and its filters.
+let lastBoard: { key: string; name: string; settings: ReturnType<typeof viewSettings> } | undefined;
 export function mountWorkspace(root: HTMLElement, key: string) {
   let disposed = false,
     loading = false,
@@ -158,11 +176,14 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     discoveryToken = '',
     query = '';
   const home = !key;
+  if (home) lastBoard = undefined;
+  let settings = viewSettings();
+  let promptsLoaded = false;
   let drag: AbortController | undefined;
   document.title = (home ? 'Projects' : 'Library') + ' · ProjectTrail';
   const mark = document.querySelector('body > header .mark')!.outerHTML;
-  root.innerHTML = `<header><div class="shell bar"><a class="brand" href="#trail">${mark}ProjectTrail</a><div class="pt-links">${home ? '<a class="pt-link" href="#trail/intentions">All intentions</a>' : ''}<a class="pt-link" href="#examples">Examples ${icon('arrow')}</a></div></div></header>
- <div class="shell ${home ? 'projectHome' : 'pt-layout'}"><nav ${home ? 'hidden' : ''} aria-label="Local workspace"></nav><main><p role="status"></p><div id="pt-content">Loading workspace…</div></main></div><dialog aria-labelledby="pt-editor"></dialog>`;
+  root.innerHTML = `<header><div class="shell bar"><a class="brand" href="#trail">${mark}ProjectTrail</a><nav class="pt-scope" hidden></nav><div class="pt-links">${home ? '<a class="pt-link" href="#trail/intentions">All intentions</a>' : ''}<a class="pt-link" href="#examples">Examples ${icon('arrow')}</a></div></div></header>
+ <div class="shell ${home ? 'projectHome' : 'pt-layout'}"><main><p role="status"></p><div id="pt-content">Loading workspace…</div></main></div><dialog aria-labelledby="pt-editor"></dialog>`;
   const nav = root.querySelector('nav')!,
     content = root.querySelector<HTMLElement>('#pt-content')!,
     dialog = root.querySelector('dialog')!,
@@ -315,6 +336,7 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     const s = distinguish(data);
     if (discovered(key)) {
       const p = s.projects.find((p) => p.id === key);
+      nav.hidden = false;
       nav.innerHTML = `<a href="#projects">${icon('back')}Projects</a>`;
       content.innerHTML = p
         ? `<small>${esc(p.providers!.join(' · '))}</small><div class="pt-top"><h1>${esc(p.name)}</h1><button class="primary" id="pt-add-group">${icon('plus')}Add group</button></div>
@@ -435,11 +457,16 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     const scope = group ?? project;
     const name = scope?.name ?? 'All intentions';
     const projectName = (id: string) => s.projects.find((p) => p.id === id)!.name;
-    const navLink = (id: string, label: string, symbol: string) =>
-      `<a href="${link(id)}" ${id === (scope?.id ?? key) ? 'aria-current="page"' : ''}>${icon(symbol)}${esc(label)}</a>`;
-    nav.innerHTML = `${navLink('', 'Projects', 'layers')}${navLink('intentions', 'All intentions', 'path')}<div class="between">Groups<button id="pt-add-group" aria-label="Add group">${icon('plus')}</button></div>
-   ${s.groups.map((g) => navLink(g.id, g.name, 'folder')).join('') || '<small>No groups yet</small>'}
-   <div class="between">Projects</div>${s.projects.map((p) => navLink(p.id, p.name, 'code')).join('') || '<small>No projects yet</small>'}`;
+    const menu = (entries: { id: string; name: string }[]) =>
+      entries.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    nav.hidden = false;
+    nav.innerHTML = `<span class="sep">/</span><a class="pt-link" href="#projects">Projects</a><span class="sep">/</span>
+    <span class="repo">${icon(group ? 'folder' : 'layers')}<select aria-label="Project or group"><option value="intentions">All intentions</option>
+    <optgroup label="Groups">${menu(s.groups)}</optgroup><optgroup label="Projects">${menu(s.projects)}</optgroup></select></span>
+    <button id="pt-add-group" aria-label="Add group" title="Add group">${icon('plus')}</button>`;
+    const picker = nav.querySelector('select')!;
+    picker.value = scope?.id ?? key;
+    picker.onchange = () => (location.hash = link(picker.value));
     button('add-group', () => void editGroup(s));
     if (key && !all && !scope) {
       content.textContent = 'This view is no longer available. Choose another project or group.';
@@ -450,7 +477,13 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     }
     document.title = (item ? titleOf(item) : name) + ' · ProjectTrail';
     if (item) {
-      content.innerHTML = `<a class="pt-link" href="${link(item.project)}">${icon('back')}${esc(name)}</a>
+      const back =
+        lastBoard &&
+        (lastBoard.key === 'intentions' ||
+          [...s.groups, ...s.projects].some((p) => p.id === lastBoard!.key))
+          ? lastBoard
+          : { key: item.project, name };
+      content.innerHTML = `<a class="pt-link" href="${link(back.key)}">${icon('back')}${esc(back.name)}</a>
        <div class="pt-top"><h1>${esc(titleOf(item))}</h1>${item.mergedInto ? '' : '<button class="primary" id="pt-edit">Edit intention</button>'}</div>${status(item)}${detail(item, s)}`;
       button('edit', () => editor(s, 'edit', undefined, item));
       return;
@@ -460,63 +493,68 @@ export function mountWorkspace(root: HTMLElement, key: string) {
         !i.mergedInto &&
         (all || ownersOf(i).some((id) => id === key || group?.members.includes(id))),
     );
-    const count = group?.members.length ?? (project ? 1 : s.projects.length);
+    const members = group?.members ?? (project ? [project.id] : s.projects.map((p) => p.id));
+    const count = members.length;
+    if (lastBoard?.key === key) settings = lastBoard.settings;
+    lastBoard = { key, name, settings };
     const focused = document.activeElement?.id === 'pt-search';
-    content.innerHTML = `<small>Local workspace</small><div class="pt-top"><h1>${esc(name)}</h1>
-   ${group ? '<button id="pt-edit-group">Edit group</button>' : ''}
-   ${count ? `<button class="primary" id="pt-add">${icon('plus')}New intention</button>` : ''}</div>
-   <p>${count} project${count === 1 ? '' : 's'} · ${totals(items)}</p>
-   ${
-     items.length
-       ? `<label class="search">${icon('search')}<input id="pt-search" type="search" aria-label="Search intentions" placeholder="Search intentions"></label><div id="pt-rows"></div>`
-       : `<div class="pt-empty">${icon('path')}<h2>${!s.projects.length ? 'Start with a project' : count ? 'No intentions yet' : 'This group is empty'}</h2>
-   ${!s.projects.length ? '<p>Run this command in the folder you want to track.</p><code>trail project add .</code><a class="pt-link" href="#examples">Browse examples →</a>' : count ? 'Add an intention here or ask Codex to analyze this project.' : 'Edit the group to add projects.'}</div>`
-   }`;
+    if (!s.overview)
+      throw Error('This server does not provide the intention overview. Restart Studio.');
+    const summary = coverage(s.overview.messages);
+    const prompts = promptsLoaded && settings.prompts && !!s.overview.messages.length;
+    content.innerHTML = `<div class="pt-top"><h1>${esc(name)}</h1>
+      ${summary ? `<div class="switch"><button id="pt-goals" aria-pressed="${!prompts}">${icon('path')}Intentions</button><button id="pt-prompts" aria-pressed="${prompts}">${icon('message')}Source prompts</button></div>` : ''}
+      ${group ? '<button id="pt-edit-group">Edit group</button>' : ''}
+      ${count ? `<button class="primary" id="pt-add">${icon('plus')}New intention</button>` : ''}</div>
+      <p class="pt-meta">${[amount(count, 'project'), totals(items), summary].filter(Boolean).join(' · ')}</p>
+      <div id="pt-browser"></div>`;
     button('edit-group', () => void editGroup(s, group));
     button('add', () => editor(s, 'create', group));
-    const input = content.querySelector<HTMLInputElement>('#pt-search');
-    if (!input) return;
-    input.value = query;
-    if (focused) input.focus();
-    const filter = () => {
-      query = input.value;
-      content.querySelector('#pt-rows')!.innerHTML =
-        items
-          .filter((i) =>
-            [titleOf(i), i.proposal?.summary, ...ownersOf(i).map(projectName), i.proposal?.category]
-              .join(' ')
-              .toLowerCase()
-              .includes(query.toLowerCase().trim()),
-          )
-          .map(
-            (i) =>
-              `<a class="pt-row" href="${link(i.id)}"><div><small>${esc(ownersOf(i).map(projectName).join(' · '))}${i.proposal ? ' · ' + esc(i.proposal.category) : ''}</small>
-     <strong>${esc(titleOf(i))}</strong>${i.proposal ? '<p>' + (i.history ? '' : i.draft ? 'Draft · ' : 'Proposal · ') + esc(i.proposal.summary) + '</p>' : ''}</div>${status(i)}${icon('chev')}</a>`,
-          )
-          .join('') || '<p>No matching intentions.</p>';
-    };
-    input.oninput = filter;
-    filter();
+    button('goals', () => {
+      settings.prompts = false;
+      render(data);
+    });
+    button('prompts', () => {
+      settings.prompts = true;
+      if (promptsLoaded) render(data);
+      else void refresh();
+    });
+    const browser = content.querySelector<HTMLElement>('#pt-browser')!;
+    if (prompts) renderPrompts(browser, items, s.overview, projectName, settings);
+    else if (items.length) renderBoard(browser, items, s.overview, projectName, settings, members);
+    else
+      browser.innerHTML = `<div class="pt-empty">${icon('path')}<h2>${!s.projects.length ? 'Start with a project' : count ? 'No intentions yet' : 'This group is empty'}</h2>
+   ${!s.projects.length ? '<p>Run this command in the folder you want to track.</p><code>trail project add .</code><a class="pt-link" href="#examples">Browse examples →</a>' : count ? 'Add an intention here or ask Codex to analyze this project.' : 'Edit the group to add projects.'}</div>`;
+    if (focused) content.querySelector<HTMLInputElement>('#pt-search')?.focus();
   }
   async function refresh() {
     if (loading || disposed) return;
     loading = true;
     try {
-      const params = new URLSearchParams({ revision: String(revision) });
+      const includeText = settings.prompts || promptsLoaded;
+      const params = new URLSearchParams({
+        revision: String(includeText && !promptsLoaded ? -1 : revision),
+      });
       if (home || discovered(key)) params.set('discover', discoveryToken);
-      if (key.startsWith('i-')) params.set('intention', key);
+      else if (key.startsWith('i-')) params.set('intention', key);
+      else {
+        params.set('scope', key);
+        if (includeText) params.set('prompts', '1');
+      }
       const data = await api('?' + params);
       if (disposed) return;
       notice.textContent = '';
-      if (data.revision === revision && !data.discovery) return;
+      if (data.revision === revision && !data.discovery && !data.overview) return;
       if (dialog.open) {
         if (data.revision === revision) return;
         dialog.querySelector('[role=alert]')!.textContent =
           'Workspace changed. Copy your edits, then cancel to review the latest version.';
         return;
       }
+      promptsLoaded = includeText;
       render(data);
       revision = data.revision;
+      if (settings.prompts && !promptsLoaded) queueMicrotask(() => void refresh());
       discoveryToken = data.discovery?.token ?? '';
     } catch (e) {
       if (!disposed) {
@@ -538,7 +576,6 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     root.replaceChildren();
   };
 }
-const amount = (n: number, label: string) => n + ' ' + label + (n === 1 ? '' : 's');
 function activityRows(p: Pick<View['projects'][number], 'providers' | 'activity'>) {
   if (!p.providers?.length) return '<span class="pt-activity">No local history found</span>';
   const rows = p.providers.map((name) => {

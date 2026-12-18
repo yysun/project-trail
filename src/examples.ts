@@ -1,4 +1,17 @@
 // The curated snapshot and its browser-only group settings load only on example routes.
+import {
+  amount,
+  badge,
+  chart,
+  dateRange,
+  filters,
+  outcomes,
+  rowCells,
+  symbols,
+  toneFor,
+  topicBlock,
+} from './intention-board.ts';
+import { areas } from './analysis.ts';
 import { namedRoutes } from './core/routes.ts';
 import { enableDragging } from './drag.ts';
 import snapshot from 'virtual:project-trail-snapshot';
@@ -55,10 +68,7 @@ const category = (t: { icon: string; name: string }) =>
   `<span class="category"><span class="symbol">${icon(t.icon)}</span>${t.name}</span>`;
 const escapeText = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-const areas = ['Exploration', 'Features', 'Engineering'];
-const symbols = ['compass', 'layers', 'code'];
 const areaOf = (t: Track) => areas.indexOf(t.area);
-const amount = (n: number, word: string) => n + ' ' + word + (n === 1 ? '' : 's');
 const sessionCount = (ids: number[]) => new Set(ids.map((id) => prompts[id][0])).size;
 const sub = (ids: number[]) =>
   amount(ids.length, 'prompt') + ' · ' + amount(sessionCount(ids), 'session');
@@ -72,9 +82,6 @@ let group = 'Features',
   promptMode = false;
 // A project filter selects complete histories. Each source retains its actual workspace.
 const worldView = () => workspace().members.every((k) => awKeys.includes(k));
-const outcomes = ['Survived', 'Changed direction', 'Superseded', 'Abandoned', 'Unresolved'];
-const toneFor = (status: string) =>
-  ['alive', 'moved', 'replaced', 'ended', 'pending'][outcomes.indexOf(status)];
 const shortDate = (stamp: string) =>
   new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(
     new Date(stamp.slice(0, 10) + 'T12:00:00'),
@@ -184,17 +191,6 @@ const categoryNames = (list: Track[]) =>
   [...new Set(list.map((t) => t.category))].sort(
     (a, b) => Number(b === 'Storytelling') - Number(a === 'Storytelling'),
   );
-function badge(t: Track) {
-  if (t.projects) return `<span class="status ${toneFor(t.status)}">${t.status}</span>`;
-  const tone = ['In app', 'In server', 'Decided'].includes(t.status)
-    ? 'delivered'
-    : ['Prototype', 'Trial'].includes(t.status)
-      ? 'testing'
-      : ['Partial', 'Open'].includes(t.status)
-        ? 'uncertain'
-        : '';
-  return `<span class="status ${tone}">${t.status}</span>`;
-}
 // Direct user decisions are independent of delivery status.
 function decisionMark(t: Track) {
   const kind = t.outcome.action || 'unknown';
@@ -234,18 +230,7 @@ function outcomeView(t: Track) {
 }
 function activity(t: Track) {
   const counts = columns.map((c) => t.ids.filter((id) => c.includes(id)).length);
-  const first = counts.findIndex(Boolean),
-    last = counts.findLastIndex(Boolean);
-  return (
-    `<span class="chart"><span class="axis" style="left:${((first + 0.5) * 100) / 3}%;right:${((2.5 - last) * 100) / 3}%"></span>` +
-    counts
-      .map(
-        (n, i) =>
-          `<span class="cell"><em class="${!n ? 'empty' : i === last ? 'latest' : ''}" aria-label="${periods()[i]} · ${amount(n, 'prompt')}">${n || ''}</em></span>`,
-      )
-      .join('') +
-    '</span>'
-  );
+  return chart(counts, periods());
 }
 function periods() {
   return workspace().members[0] === 'Mac'
@@ -291,13 +276,26 @@ function changeScope() {
   show(promptMode);
 }
 function intentionRow(t: Track) {
-  const area = areaOf(t);
-  return `<button class="gridrow item" data-track="${area}" data-open="${t.index}" aria-haspopup="dialog">
-    <span><strong class="name">${t.title}</strong><span class="sub">${group === 'All' ? '<span>' + icon(symbols[area]) + t.area + '</span>' : ''}<span>${sub(t.ids)}</span></span></span>
-    ${combined() ? combinedProjectList(t) : activity(t)}
-    <span class="now">${badge(t)}<span>${t.summary}</span></span>
-    ${ending(t)}
-    ${icon('chev').replace('<svg', '<svg class="chev"')}</button>`;
+  const range = combined()
+    ? dateRange(
+        t.ids.map((id) => {
+          const stamp = prompts[id][1];
+          const date = stamp.length === 8 ? '2026-12-' + stamp.slice(0, 2) : stamp.slice(0, 10);
+          return Date.parse(date + 'T12:00:00');
+        }),
+      )
+    : '';
+  const cells = rowCells({
+    title: t.title,
+    aspect: group === 'All' ? t.area : '',
+    counts: sub(t.ids),
+    range,
+    activityHtml: combined() ? combinedProjectList(t) : activity(t),
+    status: t.status,
+    summary: t.summary,
+    endingHtml: ending(t),
+  });
+  return `<button class="gridrow item" data-track="${areaOf(t)}" data-open="${t.index}" aria-haspopup="dialog">${cells}</button>`;
 }
 function categoryBlock(name: string, index: number, names: string[], visible = goals) {
   const all = inCategory(name),
@@ -308,22 +306,7 @@ function categoryBlock(name: string, index: number, names: string[], visible = g
   const key = keyFor(name);
   if (!folded.has(key))
     folded.set(key, index !== 0 && names.length > 2 && (!combined() || (!project && !fate)));
-  const closed = folded.get(key);
-  const icons = aspects
-    .map(
-      (a) =>
-        `<span data-track="${areas.indexOf(a)}" aria-hidden="true">${icon(symbols[areas.indexOf(a)])}</span>`,
-    )
-    .join('');
-  const link =
-    aspects.length > 1
-      ? `<button class="compareLink" data-compare="${name}" aria-label="Compare ${name} across ${aspects.length} aspects" title="${aspects.join(' · ')}">
-    <span class="connected">${icons}</span><span><span class="across">Across </span>${aspects.length} aspects</span>${icon('arrow')}</button>`
-      : '';
-  return `<section class="topic" aria-labelledby="topic-${index}">
-    <div class="topicBar"><h2 id="topic-${index}"><button class="disclose" aria-expanded="${!closed}" aria-controls="list-${index}" data-fold="${name}">
-      ${icon('chev')}<span>${name}</span><span class="units">${members.length}</span></button></h2>${link}</div>
-    <div id="list-${index}" ${closed ? 'hidden' : ''}>${members.map(intentionRow).join('')}</div></section>`;
+  return topicBlock(String(index), name, aspects, members.map(intentionRow), !!folded.get(key));
 }
 function refreshFoldAction() {
   const anyOpen = $('rows').querySelector<HTMLElement>('[aria-expanded=true]');
@@ -348,13 +331,10 @@ function renderRows() {
   const visible = combined() ? worldControls() : goals;
   const shown = visible.filter((t) => group === 'All' || t.area === group);
   $('filters').innerHTML =
-    ['All', 'Features', 'Engineering', 'Exploration']
-      .map((a) => {
-        const n = areas.indexOf(a),
-          count = visible.filter((t) => a === 'All' || t.area === a).length;
-        return `<button ${count ? '' : 'disabled'} data-group="${a}" data-track="${n}" aria-pressed="${a === group}">${n === -1 ? '' : icon(symbols[n])}${a} <span>${count}</span></button>`;
-      })
-      .join('') + '<button id="foldAll"></button>';
+    filters(
+      visible.map((t) => t.area),
+      group,
+    ) + '<button class="foldAll" id="foldAll"></button>';
   $('columns').innerHTML = combined()
     ? '<span>Intention</span><span>Projects involved</span><span>Outcome &amp; delivery</span><span>Your decision &amp; remaining gaps</span>'
     : `<span>Intention <small>· Prompts by ${workspace().members[0] === 'Mac' ? 'day' : 'time'}</small></span><span class="dates">${periods()
@@ -395,7 +375,7 @@ function renderComparison() {
       <div class="branchGoals">${members
         .map(
           (t) => `<button class="goal" data-open="${t.index}" aria-haspopup="dialog">
-        ${badge(t)}<strong>${t.title}${icon('chev')}</strong>${combined() ? combinedProjectList(t) : ''}<span class="resultText">${t.summary}</span>${ending(t)}</button>`,
+        ${badge(t.status)}<strong>${t.title}${icon('chev')}</strong>${combined() ? combinedProjectList(t) : ''}<span class="resultText">${t.summary}</span>${ending(t)}</button>`,
         )
         .join('')}</div>
     </section>`;
@@ -548,7 +528,7 @@ function openGoal(index: number, source: number | null, restore?: Visit) {
     .join('');
   present(
     a,
-    category({ name: t.area, icon: symbols[a] }) + badge(t),
+    category({ name: t.area, icon: symbols[a] }) + badge(t.status),
     `<h2 id="heading" tabindex="-1">${t.title}</h2>${combined() ? combinedProjectList(t) : ''}${successorNote(t)}${handoff(t)}${outcomeView(t)}
     <h3 class="evolution">How it changed</h3><div class="history">${chapters}</div>
     <section class="closeout"><h3>Where it ended</h3><p>${t.outcome.conclusion}</p>

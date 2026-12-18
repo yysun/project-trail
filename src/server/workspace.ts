@@ -1,5 +1,6 @@
 // Studio never accepts arbitrary paths, chat reads or analysis. Only explicit group saves
 // can register a project from a fresh discovery result.
+import { overview } from './overview.ts';
 import { linkHistory, unlinkHistory } from './history-links.ts';
 import {
   discoverProjects,
@@ -65,6 +66,7 @@ export async function workspaceApi(
         (!discovery || discovery.token === url.searchParams.get('discover'))
       )
         return send(200, { revision: s.revision });
+      const scope = url.searchParams.get('scope');
       const target = url.searchParams.get('intention');
       const item = target ? byId(s.intentions, target) : null;
       const sources = item ? sourcesFor(s, item) : [];
@@ -81,6 +83,10 @@ export async function workspaceApi(
               },
             }
           : {}),
+        overview:
+          scope && !discovery && !item
+            ? overview(s, scope, url.searchParams.has('prompts'))
+            : undefined,
         groups: s.groups,
         intentions: s.intentions,
         sources,

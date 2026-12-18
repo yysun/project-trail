@@ -9,6 +9,8 @@ import { projects } from '../src/catalog.ts';
 import { createHistory } from '../src/history.ts';
 import { readSnapshot } from '../scripts/snapshot.ts';
 import { importAnalysis } from '../src/core/import-analysis.ts';
+import { overview } from '../src/server/overview.ts';
+import { timeline } from '../src/intention-board.ts';
 import { emptyWorkspace, validate, scoped, sourcesFor, change } from '../src/core/trail.ts';
 import { update, readState } from '../src/core/store.ts';
 import type { MacDraft } from '../src/analysis.ts';
@@ -59,6 +61,22 @@ test('import is atomic, retains cross-project history and never turns proposals 
     for (const owner of owners) assert.ok(scoped(s, owner).includes(item));
     assert.deepEqual(new Set(sourcesFor(s, item).map((m) => m.id)), new Set(track.ids.map(String)));
   }
+  const world = overview(s, 'group/agent-world', false)!;
+  assert.equal(world.messages.length, 107);
+  assert.equal(new Set(world.messages.map((m) => m.session)).size, 51);
+  assert.equal(Object.keys(world.citations).length, 28);
+  assert.ok(world.messages.every((m) => m.at !== null && !m.source));
+  const axis = timeline(world.messages.map((m) => m.at!));
+  assert.deepEqual(axis.labels, ['Q4 2025', 'Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026']);
+  const shared = scoped(s, s.groups[0].id)[0];
+  assert.equal(shared.history!.owners.length, 3);
+  assert.deepEqual(
+    axis.counts(world.citations[shared.id].map((n) => world.messages[n].at!)),
+    [1, 1, 0, 0, 4],
+  );
+  const single = overview(s, shared.project, false)!;
+  assert.equal(single.citations[shared.id].length, 6);
+  assert.ok(single.citations[shared.id].some((n) => single.messages[n].project !== shared.project));
   const damaged = structuredClone(s);
   damaged.intentions[0].history!.owners = ['p-bad'];
   assert.throws(() => validate(damaged), /owners/);

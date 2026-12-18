@@ -583,13 +583,13 @@ dialog[open] {
 h1 {
   font-size: 34px;
 }
-#filters {
+.aspectFilters {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 16px;
 }
-#filters button {
+.aspectFilters button {
   padding: 8px 13px;
   font-size: 14px;
   font-weight: 550;
@@ -598,26 +598,26 @@ h1 {
   border: 1px solid transparent;
   justify-content: center;
 }
-#filters button[aria-pressed='true'] {
+.aspectFilters button[aria-pressed='true'] {
   background: var(--wash);
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 20%, transparent);
 }
-#filters button:hover {
+.aspectFilters button:hover {
   color: var(--accent);
   background: var(--wash);
 }
-#filters button span {
+.aspectFilters button span {
   font-variant-numeric: tabular-nums;
   font-size: 12px;
   opacity: 0.94;
 }
-#filters svg {
+.aspectFilters svg {
   color: var(--accent);
   width: 17px;
   height: 17px;
 }
-#board {
+.intentionBoard {
   border: 1px solid var(--edge);
   border-radius: 15px;
   background: var(--paper);
@@ -695,7 +695,7 @@ h1 {
 }
 .chart {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--periods, 3), minmax(0, 1fr));
   position: relative;
   align-items: center;
   align-self: stretch;
@@ -968,7 +968,7 @@ summary:hover {
   .item {
     font-size: 13.5px;
   }
-  #filters button {
+  .aspectFilters button {
     padding-inline: 9px;
   }
 }
@@ -984,7 +984,7 @@ summary:hover {
     align-items: flex-start;
     gap: 3px;
   }
-  #filters .help {
+  .aspectFilters .help {
     display: none;
   }
   #columns small {
@@ -1028,13 +1028,13 @@ summary:hover {
     font-size: 12.5px;
     gap: 6px;
   }
-  #filters {
+  .aspectFilters {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 5px;
     margin-bottom: 12px;
   }
-  #filters button {
+  .aspectFilters button {
     padding: 7px 4px;
     font-size: 13px;
     background: var(--paper);
@@ -1154,15 +1154,15 @@ summary:hover {
 }
 
 /* Category disclosure and comparison */
-#filters #foldAll {
+.aspectFilters .foldAll {
   margin-left: auto;
   font-size: 13px;
   padding-inline: 8px;
 }
-#foldAll[data-close='no'] svg {
+.foldAll[data-close='no'] svg {
   transform: rotate(180deg);
 }
-#filters #foldAll:hover {
+.aspectFilters .foldAll:hover {
   background: var(--hover);
 }
 .topicBar {
@@ -1452,15 +1452,15 @@ summary:hover {
   }
 }
 @media (max-width: 720px) {
-  #filters {
+  .aspectFilters {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
   }
-  #filters button {
+  .aspectFilters button {
     flex: 1 1 45%;
   }
-  #filters #foldAll {
+  .aspectFilters .foldAll {
     background: none;
     border: 0;
     flex: none;
@@ -1795,7 +1795,7 @@ summary:hover {
 .pending {
   --tone: #d68a21;
 }
-#filters button:disabled {
+.aspectFilters button:disabled {
   opacity: 0.46;
   cursor: default;
 }
@@ -1804,7 +1804,7 @@ summary:hover {
   color: var(--dim);
   margin-bottom: 13px;
 }
-.world #filters {
+.world .aspectFilters {
   margin-bottom: 8px;
 }
 .world .sub {
@@ -2635,7 +2635,7 @@ body.moving * {
 #analysisPage:has(#overview[hidden], #grouped[hidden]) #pivot {
   display: none;
 }
-#filters button {
+.aspectFilters button {
   padding-block: 5px;
   font-size: 13.5px;
 }
@@ -2788,14 +2788,14 @@ body.moving * {
     flex: 1;
     font-size: 12px;
   }
-  #analysisPage #filters {
+  #analysisPage .aspectFilters {
     display: flex;
     gap: 3px;
     flex-wrap: nowrap;
     justify-content: space-between;
     margin-bottom: 6px;
   }
-  #filters button[data-group] {
+  .aspectFilters button[data-group] {
     flex: 1 0 auto;
     gap: 4px;
     font-size: 12.5px;
@@ -2803,11 +2803,11 @@ body.moving * {
     background: transparent;
     border-color: transparent;
   }
-  #filters button[data-group][aria-pressed='true'] {
+  .aspectFilters button[data-group][aria-pressed='true'] {
     background: var(--wash);
     border-color: var(--edge);
   }
-  #filters #foldAll {
+  .aspectFilters .foldAll {
     font-size: 0;
     gap: 0;
     padding: 7px;
@@ -2815,7 +2815,7 @@ body.moving * {
   }
 }
 @media (max-width: 550px) {
-  #filters [data-group] svg {
+  .aspectFilters [data-group] svg {
     display: none;
   }
   #pivot button {
@@ -2824,19 +2824,19 @@ body.moving * {
   #analysisPage .meta {
     font-size: 11.5px;
   }
-  #filters [data-group] span {
+  .aspectFilters [data-group] span {
     font-size: 11px;
   }
 }
 @media (max-width: 405px) {
-  #filters [data-group] span {
+  .aspectFilters [data-group] span {
     display: none;
   }
-  #filters button[data-group] {
+  .aspectFilters button[data-group] {
     font-size: 12px;
     padding-inline: 2px;
   }
-  #analysisPage #filters {
+  #analysisPage .aspectFilters {
     gap: 1px;
   }
 }
