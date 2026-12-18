@@ -16,7 +16,7 @@ Base e645bd06daf84ff39b2bea4b3dbfc956cbb3e0ba. Clean entry. Local-only, reversib
 - [x] Update README.md and npm scripts. Bound the experiment to this workday, 30 local inference requests and 15 minutes per complete run. No model tuning against labels. Retain the reproducible benchmark as an internal npm entry point with tests and documentation, discard scratch probes.
 
 ### 4. Validate outcomes
-- [ ] Run npm run check and the matching E2E spec. Record measurements, limitations and decision in the story evidence.
+- [x] Run npm run check and the matching E2E spec. Record measurements, limitations and decision in the story evidence.
 
 Probe outcome: Codex 0.178.0 returned 11 active and zero archived indexed threads. The list has null threadSource, so read each thread's metadata for explicit user classification before turns. Check attachedToThreadId using the installed experimental fields. Parse send_user_message_question_reply answers only. Ollama 0.40.21 identified local Gemma 4 and completed a synthetic schema request with thinking disabled. Standard sandbox blocks loopback and server startup, so run live checks with scoped permission.
 
@@ -26,3 +26,5 @@ Milestone 4acb59e. Reader typecheck and three synthetic tests passed. Live read 
 The first live run stopped after one 87-message request with no score. Ollama logged 3,072 decoded tokens (the output ceiling). Keep the same instructions and score. Before retrying, surface safe phase, completion and row counts. On confirmed output truncation only, bisect the affected batch in chronological order and include both batches in the existing reconciliation pass. Use batch numbers so same-chat chunks can be reunited. Never drop a message, count all calls, and fail closed at the budget or if reconciliation truncates. Test this recovery with a synthetic truncation. No score thresholds, samples or safety checks change.
 
 Milestone b0fac12. Eight synthetic and snapshot benchmark checks and typecheck passed. The first complete run rejected all eight merge proposals. Add counts by rejection reason and missed acceptance, then measure the same model, inputs and scoring rules again during E2E. Distinguish the two runs in the evidence.
+
+Milestone 2e23a9b. Confirm worktrees still belong to this Git repository before listing chats, and redact invalid claim IDs. Both isolated regressions passed on independent recheck. The full npm check passed strict TypeScript, all 18 tests and the Vite build.
