@@ -34,7 +34,7 @@ The tests check the evidence available to the reader. The [15-second reader tria
 
 ## Local history experiment
 
-These internal npm commands run independently of the browser. Neither writes a transcript or analysis cache. Keep their output local.
+The local history and Ollama commands run independently of the browser. Neither writes a transcript or analysis cache. Keep their output local.
 
 - `npm run history -- ../peeky-pal` reads a Git checkout through the installed, signed-in Codex App Server. Replace the argument with another checkout root for its inventory. Only the sibling PeekPal Mac checkout gets the snapshot comparison. The command prints counts. [The reader](scripts/codex.ts) returns text and source IDs in memory and never invokes a model.
 - `npm run benchmark` sends **only the frozen Mac sample** to a trusted local Ollama server at `127.0.0.1:11434`. It requires the local `gemma4:e4b` model. It does not install models, start a server, switch providers or read live chats. The first stdout line after the npm banner is the summary. Further lines show candidate numbers, matching reference numbers, limited topic keywords and snapshot prompt IDs. Progress goes to stderr.
@@ -45,3 +45,11 @@ The reader uses current-account indexed history, including archived threads, and
 The benchmark gives Gemma numbered messages from each chat, then asks it to combine matching goals across batches. A truncated extraction is split in half. Every inference request, including a discarded attempt, counts toward 30 calls and a 15-minute run limit. Invalid citations are counted and removed from source sets. Only after inference does [scoring](scripts/score.ts) use curated histories. It greedily pairs the largest source-set F1 scores first (minimum 0.5, one-to-one). IDs in diagnostics use the snapshot numbering. Reference numbers start at one in Mac track order.
 
 A match measures overlap in cited evidence. Read the source before treating it as the same goal. Explicit acceptance requires the matched reference’s acceptance prompt. This user-message-only sample cannot certify implementation, so any positive verification claim is unsupported.
+
+### Compare Codex with local Gemma
+
+`npm run benchmark:codex` is **remote and opt-in**. It sends the frozen 202 Mac messages to OpenAI through the signed-in ChatGPT Codex CLI, then sends the resulting numbered candidate titles for consolidation. It consumes subscription usage. Run it only when authorized to send this private sample. The default `npm run benchmark` remains local.
+
+Use Codex CLI 0.178.0 with ChatGPT sign-in and access to `gpt-6.3-astra`. The command checks the ordered sample digest, excludes API credentials and alternate endpoints from the CLI environment, and runs ephemeral read-only calls in empty temporary directories with only a response schema. An unexpected event, failed call or invalid result stops scoring. No fallback runs.
+
+The prompts, source IDs, response schemas, merge checks and scorer are shared. Codex receives the task and data together on stdin, uses low reasoning effort and includes CLI startup in elapsed time. Ollama receives separate system and user messages and runs with thinking off. Compare the workflows on this sample. These results cannot isolate model quality from runtime differences.

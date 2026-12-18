@@ -1,7 +1,8 @@
 // Model-free contract tests. All prompts and provider responses are synthetic.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { consolidate, extract, model, parseGoals, rowsFrom } from '../scripts/gemma.ts';
+import { consolidate, parseGoals } from '../scripts/extraction.ts';
+import { extract, model, rowsFrom } from '../scripts/gemma.ts';
 import { score } from '../scripts/score.ts';
 import { readSnapshot } from '../scripts/snapshot.ts';
 import { macMessages } from '../scripts/sample.ts';

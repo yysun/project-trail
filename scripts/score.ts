@@ -1,5 +1,5 @@
 // Score only after blind inference. Prompt overlap is a reproducible proxy, not semantic proof.
-import type { Prediction } from './gemma.ts';
+import type { Prediction } from './extraction.ts';
 export type Reference = { title: string; ids: number[]; accepted: number };
 export function score(predictions: Prediction[], references: Reference[]) {
   const ranked = predictions

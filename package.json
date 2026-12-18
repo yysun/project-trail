@@ -17,7 +17,8 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write index.html src scripts tests vite.config.ts tsconfig.json package.json",
     "history": "node scripts/reader.ts",
-    "benchmark": "node scripts/benchmark.ts"
+    "benchmark": "node scripts/benchmark.ts",
+    "benchmark:codex": "node scripts/benchmark-codex.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
