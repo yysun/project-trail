@@ -338,7 +338,8 @@ export function mountWorkspace(root: HTMLElement, key: string, navigate: (path: 
     key = resolve(key);
     const s = distinguish(data);
     if (discovered(key)) {
-      if (location.pathname !== link(key)) history.replaceState(history.state, '', link(key));
+      if (location.hash || location.pathname !== link(key))
+        history.replaceState(history.state, '', link(key));
       const p = s.projects.find((p) => p.id === key);
       nav.hidden = false;
       nav.innerHTML = `<a href="/">${icon('back')}Projects</a>`;
@@ -476,7 +477,7 @@ export function mountWorkspace(root: HTMLElement, key: string, navigate: (path: 
       content.textContent = 'This view is no longer available. Choose another project or group.';
       return;
     }
-    if (key && location.pathname !== link(key)) {
+    if (key && (location.hash || location.pathname !== link(key))) {
       history.replaceState(history.state, '', link(key));
     }
     document.title = (item ? titleOf(item) : name) + ' · ProjectTrail';

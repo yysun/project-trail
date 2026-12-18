@@ -8,15 +8,15 @@ if (import.meta.env.DEV) {
   function route() {
     unmount?.();
     const key = workspaceKey(location);
-    if (location.hash || location.pathname === '/projects') {
-      // Resolve personal hash bookmarks against the library before naming the destination.
+    // Keep personal bookmarks until the library resolves them, even if loading fails.
+    if (!key && (location.hash || location.pathname === '/projects')) {
       history.replaceState(history.state, '', '/');
     }
     window.scrollTo(0, 0);
     unmount = mountWorkspace(root, key, navigate);
   }
   function navigate(path: string) {
-    if (path === location.pathname) return;
+    if (path === location.pathname && !location.hash) return;
     history.pushState(null, '', path);
     route();
   }
