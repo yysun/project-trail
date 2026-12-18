@@ -110,6 +110,11 @@ test('invalid sources count against validity and cannot add overlap', () => {
   assert.equal(result.invalid, 3);
   assert.equal(result.citations, 4);
   assert.deepEqual(result.goals[0].ids, [1]);
+  const report = score([{ parts: result.goals, ids: result.goals[0].ids }], []);
+  assert.equal(report.claimed[0].accepted, 'invalid');
+  assert.equal(report.claimed[0].verified, 'invalid');
+  assert.equal(report.unsupportedVerification, 1);
+  assert.ok(!JSON.stringify(report).includes('99'));
 });
 
 test('invalid merges cannot invent evidence, duplicate predictions or erase a singleton', () => {
@@ -122,7 +127,12 @@ test('invalid merges cannot invent evidence, duplicate predictions or erase a si
       [1, 3],
     ],
   );
-  assert.equal(result.rejectedMerges, 3);
+  assert.deepEqual(result.rejected, {
+    singleton: 0,
+    unknownCandidate: 1,
+    repeatedCandidate: 1,
+    sameBatch: 1,
+  });
   assert.deepEqual(
     result.predictions.map((p) => p.ids),
     [[1, 2, 3], [4]],
@@ -140,6 +150,8 @@ test('greedy source matching is one-to-one with an inclusive .5 cutoff and audit
   const report = score(input, refs);
   assert.deepEqual([report.recovered, report.extra, report.missed], [2, 2, [3]]);
   assert.equal(report.unsupportedAcceptance, 1);
+  assert.equal(report.missedAcceptance, 0);
+  assert.equal(score([], refs).missedAcceptance, 1);
   assert.equal(report.unsupportedVerification, 1);
   assert.equal(report.review[2].f1, 0.5);
   assert.ok(!JSON.stringify(report).includes(a.title));

@@ -21,10 +21,11 @@ export function score(predictions: Prediction[], references: Reference[]) {
         const match = matches.find((m) => m.p === p);
         const supported =
           !!match && g.ids.includes(g.accepted) && references[match.r].accepted === g.accepted;
+        const citation = (n: number) => (n === 0 || g.ids.includes(n) ? n : 'invalid');
         return {
           prediction: p + 1,
-          accepted: g.accepted,
-          verified: g.verified,
+          accepted: citation(g.accepted),
+          verified: citation(g.verified),
           unsupportedAcceptance: g.accepted !== 0 && !supported,
         };
       }),
@@ -48,10 +49,17 @@ export function score(predictions: Prediction[], references: Reference[]) {
   return {
     references: references.length,
     predicted: predictions.length,
+    singleSource: predictions.filter((p) => p.ids.length === 1).length,
+    distinctSources: new Set(predictions.flatMap((p) => p.ids)).size,
     recovered: matches.length,
     extra: predictions.length - matches.length,
     missed: references.flatMap((_, r) => (matches.some((m) => m.r === r) ? [] : [r + 1])),
     unsupportedAcceptance: claimed.filter((c) => c.unsupportedAcceptance).length,
+    missedAcceptance: references.filter(
+      (ref) =>
+        ref.accepted !== 0 &&
+        !claimed.some((c) => !c.unsupportedAcceptance && c.accepted === ref.accepted),
+    ).length,
     unsupportedVerification: claimed.filter((c) => c.verified !== 0).length,
     claimed,
     review,

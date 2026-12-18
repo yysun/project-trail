@@ -97,26 +97,24 @@ export function parseGoals(rows: unknown[], allowed: Set<number>) {
 export function consolidate(candidates: (Goal & { batch: number })[], rows: unknown[]) {
   const used = new Set<number>();
   const predictions: Prediction[] = [];
-  let rejectedMerges = 0;
+  const rejected = { singleton: 0, unknownCandidate: 0, repeatedCandidate: 0, sameBatch: 0 };
   for (const group of rows) {
     if (!numbersOnly(group)) throw Error('Malformed merge');
     const parts = group.map((n) => candidates[n - 1]);
-    if (
-      group.length < 2 ||
-      group.some((n) => used.has(n)) ||
-      parts.some((p) => !p) ||
-      new Set(parts.map((p) => p.batch)).size !== group.length
-    ) {
-      rejectedMerges++;
-      continue;
+    if (group.length < 2) rejected.singleton++;
+    else if (parts.some((p) => !p)) rejected.unknownCandidate++;
+    else if (new Set(group).size !== group.length || group.some((n) => used.has(n)))
+      rejected.repeatedCandidate++;
+    else if (new Set(parts.map((p) => p.batch)).size !== group.length) rejected.sameBatch++;
+    else {
+      group.forEach((n) => used.add(n));
+      predictions.push({ parts, ids: [...new Set(parts.flatMap((p) => p.ids))] });
     }
-    group.forEach((n) => used.add(n));
-    predictions.push({ parts, ids: [...new Set(parts.flatMap((p) => p.ids))] });
   }
   candidates.forEach((p, i) => {
     if (!used.has(i + 1)) predictions.push({ parts: [p], ids: p.ids });
   });
-  return { predictions, rejectedMerges };
+  return { predictions, rejected };
 }
 
 export async function extract(

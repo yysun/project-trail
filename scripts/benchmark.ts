@@ -13,7 +13,7 @@ async function benchmark() {
     messages.filter((m) => m.reply).length !== 14
   )
     throw Error('Unexpected sample');
-  const { predictions, metrics, rejectedMerges } = await extract(messages, fetch, console.error);
+  const { predictions, metrics, rejected } = await extract(messages, fetch, console.error);
   const ids = new Set(messages.map((m) => m.id));
   const references = peekpal.tracks
     .map((t) => ({
@@ -24,7 +24,7 @@ async function benchmark() {
     .filter((r) => r.ids.every((id) => ids.has(id)));
   if (references.length !== 25) throw Error('Unexpected reference');
   const { review, ...summary } = score(predictions, references);
-  console.log(JSON.stringify({ ...metrics, rejectedMerges, ...summary }));
+  console.log(JSON.stringify({ ...metrics, rejected, ...summary }));
   for (const item of review) console.log(JSON.stringify(item));
 }
 benchmark().catch(() => {

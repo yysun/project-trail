@@ -10,23 +10,30 @@ function record(value: unknown): value is RecordValue {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-function rootsFor(dir: string) {
+export function rootsFor(dir: string) {
   const path = realpathSync(dir);
-  const git = (...args: string[]) =>
-    execFileSync('git', ['-C', path, ...args], {
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync('git', ['-C', cwd, ...args], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
       timeout: 5000,
       env: { PATH: process.env.PATH, HOME: process.env.HOME },
     });
-  if (realpathSync(git('rev-parse', '--show-toplevel').trimEnd()) !== path)
-    throw Error('Expected checkout root');
+  function repository(root: string) {
+    const top = git(root, 'rev-parse', '--show-toplevel').replace(/\n$/, '');
+    if (realpathSync(top) !== root) throw Error('Expected checkout root');
+    return realpathSync(
+      git(root, 'rev-parse', '--path-format=absolute', '--git-common-dir').replace(/\n$/, ''),
+    );
+  }
+  const common = repository(path);
   const roots = new Set<string>();
-  for (const field of git('worktree', 'list', '--porcelain', '-z').split('\0')) {
+  for (const field of git(path, 'worktree', 'list', '--porcelain', '-z').split('\0')) {
     if (!field.startsWith('worktree ')) continue;
     const root = field.slice(9);
     try {
-      if (realpathSync(root) === root) roots.add(root);
+      // A prunable registration may now point to a different checkout.
+      if (realpathSync(root) === root && repository(root) === common) roots.add(root);
     } catch {
       /* Missing, prunable worktree. */
     }

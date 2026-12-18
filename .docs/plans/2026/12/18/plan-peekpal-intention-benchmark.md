@@ -24,3 +24,5 @@ Milestone 4acb59e. Reader typecheck and three synthetic tests passed. Live read 
 
 ### Bounded recovery for long chats
 The first live run stopped after one 87-message request with no score. Ollama logged 3,072 decoded tokens (the output ceiling). Keep the same instructions and score. Before retrying, surface safe phase, completion and row counts. On confirmed output truncation only, bisect the affected batch in chronological order and include both batches in the existing reconciliation pass. Use batch numbers so same-chat chunks can be reunited. Never drop a message, count all calls, and fail closed at the budget or if reconciliation truncates. Test this recovery with a synthetic truncation. No score thresholds, samples or safety checks change.
+
+Milestone b0fac12. Eight synthetic and snapshot benchmark checks and typecheck passed. The first complete run rejected all eight merge proposals. Add counts by rejection reason and missed acceptance, then measure the same model, inputs and scoring rules again during E2E. Distinguish the two runs in the evidence.

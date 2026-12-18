@@ -1,7 +1,11 @@
 // Synthetic transcripts exercise the protocol without access to a Codex installation.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inventory } from '../scripts/codex.ts';
+import { inventory, rootsFor } from '../scripts/codex.ts';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, realpathSync, renameSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { coverage, macMessages } from '../scripts/sample.ts';
 
 const row = {
@@ -19,6 +23,36 @@ const user = (id: string, text: string) => ({
   content: [{ type: 'text', text }],
 });
 const page = (data: unknown[], nextCursor: string | null = null) => ({ data, nextCursor });
+test('reused worktree paths cannot include unrelated checkouts', (t) => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'trail-roots-')));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const git = (...args: string[]) =>
+    execFileSync('git', args, {
+      cwd: base,
+      stdio: 'ignore',
+      env: { PATH: process.env.PATH, HOME: base, GIT_CONFIG_NOSYSTEM: '1' },
+    });
+  const root = join(base, 'main'),
+    other = join(base, 'linked');
+  git('init', root);
+  git(
+    '-C',
+    root,
+    '-c',
+    'user.name=Test',
+    '-c',
+    'user.email=test@example.invalid',
+    'commit',
+    '--allow-empty',
+    '-m',
+    'fixture',
+  );
+  git('-C', root, 'worktree', 'add', '--detach', other);
+  assert.deepEqual(rootsFor(root), [root, other]);
+  renameSync(other, join(base, 'removed'));
+  git('init', other);
+  assert.deepEqual(rootsFor(root), [root]);
+});
 test('reads only scoped interactive history, paginates and attributes evidence', async () => {
   const second = { ...row, id: 'a', cwd: '/worktree' };
   const calls: string[] = [];
