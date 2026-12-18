@@ -31,3 +31,17 @@ The app uses strict TypeScript, browser DOM APIs and Vite. Edit the interface in
 | `npm run format` | Format app code, tests and configuration. |
 
 The tests check the evidence available to the reader. The [15-second reader trial](docs/product.md#what-to-validate-next) still needs a returning developer.
+
+## Local history experiment
+
+These internal npm commands run independently of the browser. Neither writes a transcript or analysis cache. Keep their output local.
+
+- `npm run history -- ../peeky-pal` reads a Git checkout through the installed, signed-in Codex App Server. Replace the argument with another checkout root for its inventory. Only the sibling PeekPal Mac checkout gets the snapshot comparison. The command prints counts. [The reader](scripts/codex.ts) returns text and source IDs in memory and never invokes a model.
+- `npm run benchmark` sends **only the frozen Mac sample** to a trusted local Ollama server at `127.0.0.1:11434`. It requires the local `gemma4:e4b` model. It does not install models, start a server, switch providers or read live chats. The first stdout line after the npm banner is the summary. Further lines show candidate numbers, matching reference numbers, limited topic keywords and snapshot prompt IDs. Progress goes to stderr.
+- `npm run check` uses synthetic fixtures for external services. It requires neither Codex history access nor an Ollama server.
+
+The reader uses current-account indexed history, including archived threads, and exact working directories for the checkout and registered worktrees. It requests user-originated, unattached CLI and desktop/editor threads, then pages through turns without resuming them. It depends on Codex CLI 0.178.0 protocol fields, including experimental attachment metadata. Deleted, unindexed, cloud-only, removed worktree and subdirectory histories may be absent. Read errors stop the run. Check skipped threads and message gaps before relying on counts. The comparison requires a unique time, author kind and normalized text match at Toronto minute precision. A same-minute candidate with different wording stays unmatched.
+
+The benchmark gives Gemma numbered messages from each chat, then asks it to combine matching goals across batches. A truncated extraction is split in half. Every inference request, including a discarded attempt, counts toward 30 calls and a 15-minute run limit. Invalid citations are counted and removed from source sets. Only after inference does [scoring](scripts/score.ts) use curated histories. It greedily pairs the largest source-set F1 scores first (minimum 0.5, one-to-one). IDs in diagnostics use the snapshot numbering. Reference numbers start at one in Mac track order.
+
+A match measures overlap in cited evidence. Read the source before treating it as the same goal. Explicit acceptance requires the matched reference’s acceptance prompt. This user-message-only sample cannot certify implementation, so any positive verification claim is unsupported.
