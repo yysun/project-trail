@@ -5,6 +5,7 @@ import { spawnSync, execFileSync } from 'node:child_process';
 import {
   chmodSync,
   mkdtempSync,
+  mkdirSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -76,7 +77,7 @@ test('ambiguous names and dangling membership fail, ungrouping preserves project
   change(s, { type: 'ungroup', id });
   assert.equal(scoped(s).length, 2);
 });
-test('CLI reads only scoped Codex evidence, preserves human edits on refresh, merges and splits', (t) => {
+test('CLI combines scoped Codex and Claude evidence, preserves human edits on refresh, merges and splits', (t) => {
   const cwd = temp(t),
     home = join(cwd, 'private'),
     root = join(cwd, 'Mac');
@@ -179,6 +180,46 @@ test('CLI reads only scoped Codex evidence, preserves human edits on refresh, me
   run(['intention', 'abandon', id]);
   run(['intention', 'reopen', id]);
   assert.equal(show().current.action, 'reopen');
+
+  const folder = join(cwd, '.claude', 'projects', root.replace(/[^a-zA-Z0-9]/g, '-'));
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, 't.jsonl');
+  const line = (uuid: string, text: string, timestamp: string | null = null) =>
+    JSON.stringify({
+      type: 'user',
+      origin: { kind: 'human' },
+      sessionId: 't',
+      uuid,
+      cwd: root,
+      timestamp,
+      message: { content: text },
+    });
+  writeFileSync(
+    file,
+    [line('turn', 'First', new Date(10).toISOString()), line('other', 'Unknown time')].join('\n'),
+  );
+  const both = run(['history', 'read', project]);
+  assert.equal(both.added, 2);
+  assert.equal(both.providers.claude.undatedUsers, 1);
+  assert.equal(both.providers.codex.request, 2);
+  assert.equal(both.gaps, 1);
+  assert.deepEqual(
+    both.sources.map((s: { chat: string }) => s.chat),
+    ['claude:t', 't', 't', 'claude:t'],
+  );
+  assert.equal(both.sources[1].id, a);
+  assert.equal(both.sources[2].id, b);
+  assert.deepEqual(run(['history', 'list', project]).sources, both.sources);
+  const mixed = run(['intention', 'create', project, 'Mixed', a, both.sources[0].id]).result;
+  assert.equal(run(['history', 'read', project]).added, 0);
+  assert.equal(run(['intention', 'show', mixed]).sources.length, 2);
+  assert.equal(show().current.action, 'reopen');
+  const before = readState(home);
+  writeFileSync(file, [line('new', 'Do not publish'), line('turn', 'Changed')].join('\n'));
+  run(['history', 'read', project], undefined, /evidence changed/);
+  assert.deepEqual(readState(home), before);
+  writeFileSync(file, '');
+  assert.deepEqual(run(['history', 'read', project]).sources, both.sources);
 });
 test('browser API requires local requests, checks revisions and never registers projects', async (t) => {
   const home = temp(t),

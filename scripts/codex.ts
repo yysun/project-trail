@@ -42,8 +42,7 @@ export function rootsFor(dir: string) {
   return [...roots];
 }
 
-export async function readProject(dir: string) {
-  const roots = rootsFor(dir);
+export async function readCodex(roots: string[]) {
   const child = spawn('codex', ['app-server'], {
     stdio: ['pipe', 'pipe', 'ignore'],
     timeout: 120000,

@@ -9,10 +9,10 @@ Reuse Evidence, the existing ID hash and revision-checked ingestion. Prefix Clau
 ## Phased Tasks
 
 ### 1. Scoped local evidence
-- [ ] Implement the streaming Claude reader and focused synthetic tests for provenance, filtering, project boundaries, duplicates, malformed rows and answer linkage.
+- [x] Implement the streaming Claude reader and focused synthetic tests for provenance, filtering, project boundaries, duplicates, malformed rows and answer linkage.
 ### 2. Combined history
-- [ ] Share checkout roots and combine both readers for CLI and count-only inventory, retaining Codex-only snapshot comparison. Exercise combined refresh, absence, citations and conflicts through the CLI.
-- [ ] Update README and skills/project-trail/SKILL.md with source, privacy and coverage limits.
+- [x] Share checkout roots and combine both readers for CLI and count-only inventory, retaining Codex-only snapshot comparison. Exercise combined refresh, absence, citations and conflicts through the CLI.
+- [x] Update README and skills/project-trail/SKILL.md with source, privacy and coverage limits.
 ### 3. Verification
 - [ ] TT run npm run check.
 - [ ] ET run .docs/tests/test-combined-project-history.md and record aggregate evidence.
@@ -20,3 +20,4 @@ Reuse Evidence, the existing ID hash and revision-checked ingestion. Prefix Clau
 AR risk: non-low — private transcripts and persistent citations.
 AR review round: 1; reviewer: new
 AR passed: no blocking architecture flaws
+SS 6fd66a2 — three focused reader tests and type checking passed.

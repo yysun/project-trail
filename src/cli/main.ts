@@ -1,4 +1,4 @@
-// The CLI selects scope. Only explicit history reads start the read-only Codex adapter.
+// The CLI selects scope. Only explicit history reads collect local Codex and Claude Code evidence.
 import { basename } from 'node:path';
 import { realpathSync, statSync } from 'node:fs';
 import {
@@ -14,10 +14,11 @@ import {
   titleOf,
   TrailError,
   type Intention,
+  type Source,
 } from '../core/trail.ts';
 import { readState, update } from '../core/store.ts';
 import { importSample, ingest } from '../core/evidence.ts';
-import { readProject } from '../../scripts/codex.ts';
+import { readProject } from '../../scripts/history.ts';
 import { openStudio } from './open.ts';
 
 const help = `ProjectTrail • personal library in ~/.project-trail (or TRAIL_HOME)
@@ -31,6 +32,7 @@ trail intention rename ID TITLE | intention accept|pause|abandon|reopen ID [NOTE
 trail intention merge KEEP OTHER | intention split ID TITLE SOURCE...
 trail intention apply PROJECT < proposals.json
 trail open [PROJECT|GROUP|INTENTION]
+History read imports local Codex and Claude Code user text. Keep output private.
 Open reuses the library's local server or starts it. Other commands work offline.
 Use exact project/group names or IDs. JSON writes require revision.`;
 
@@ -51,6 +53,10 @@ function folder(dir: string) {
   const path = realpathSync(dir);
   requireThat(statSync(path).isDirectory(), 'Select a project directory');
   return path;
+}
+// Sort the returned view only. Retain source order for ties and unknown timestamps.
+function timeline(sources: Source[]) {
+  return sources.toSorted((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
 }
 function brief(i: Intention) {
   return {
@@ -124,7 +130,7 @@ export async function run(args: string[]) {
     case 'history list': {
       count(1);
       const p = project(first);
-      if (verb === 'list') return { revision, project: p.id, sources: p.sources };
+      if (verb === 'list') return { revision, project: p.id, sources: timeline(p.sources) };
       requireThat(p.path && folder(p.path) === p.path, 'Select a registered Git checkout');
       const result = await readProject(p.path);
       requireThat(result.messages.length <= 20000, 'History exceeds the local import limit');
@@ -136,9 +142,10 @@ export async function run(args: string[]) {
         revision: current.revision,
         project: p.id,
         added: saved.result,
-        gaps: result.gaps,
-        skipped: result.skipped,
-        sources: byId(current.projects, p.id).sources,
+        gaps: result.stats.gaps,
+        skipped: result.stats.skipped,
+        providers: result.stats.providers,
+        sources: timeline(byId(current.projects, p.id).sources),
       };
     }
     case 'intention list':
