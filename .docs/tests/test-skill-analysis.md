@@ -22,6 +22,19 @@ Give the analyst the following fictional dated requests in order. The two projec
 - Message 6 supports acceptance of offline reading alone. The user reported one successful experience. There is no independent release test. The timestamp remains paused, with the meaning of the date undecided.
 - Check each claim against its actual source, including the project on cross-project references. On refresh, reuse the matching IDs and preserve prior manual decisions. Do not merge records merely to meet a size target.
 
+## Direction and verification
+
+Classify each goal independently. Check that the decision text retains the limit in the last column. None of these cases establishes user acceptance.
+
+| Goal | Evidence | Expected suggestion | Limit to preserve |
+| --- | --- | --- | --- |
+| Read files from a skill folder | The runtime still resolves a registered skill's file. A scoped read passed. | Survived | Script execution remains untested. |
+| Find a specialist | The user previously named each specialist. The team adopted planner selection by default. | Changed direction | Selection reliability on unfamiliar catalogs is unknown. |
+| Decide whether automatic selection meets the reliability target | The same planner is in use. No representative evaluation exists. | Unresolved | The benchmark is needed to answer this particular question. |
+| Choose a selection policy | A user asked whether automatic selection might help. No policy was chosen. | Unresolved | A question alone establishes no switch. |
+
+Repeat the first two cases with successful tests. Only the verification text should change.
+
 ## Replay on existing groups
 
 Use saved messages from every member. Exclude alternate drafts from the baseline. Compare original and revised proposals in memory, including a second application by ID. Record lost decisions, new independently testable outcomes, contradictions caught, unsupported acceptance or delivery claims and count growth per group. State whether the reviewer knew the expected answers. Keep private evidence and group-specific results out of the skill.

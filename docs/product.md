@@ -41,7 +41,9 @@ The Agent World example uses five outcomes. PeekPal also shows explicit user dec
 | Changed direction | The goal continues with a materially different approach or owner. |
 | Superseded | A later decision replaces the old requirement. Link the two decisions in both directions. |
 | Abandoned | The user explicitly stops the work without choosing a successor. A pause alone is insufficient. |
-| Unresolved | The record lacks an answer to the central question. Identify the missing evidence. |
+| Unresolved | The direction of this goal is still open. Identify the missing decision or evidence. |
+
+When a team switches from naming specialists by hand to letting the planner choose them, label specialist selection **Changed direction**. Record any uncertainty about the planner’s reliability separately. A benchmark can settle that question without changing the direction.
 
 A shared category alone cannot establish that two goals are the same. Count a shared history once per group and keep every supporting source accessible. Preserve requests, user responses and delivery evidence so future interpretations can be revised.
 

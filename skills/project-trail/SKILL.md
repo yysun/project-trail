@@ -45,6 +45,20 @@ For read-only analysis, use the supplied evidence or `history list`. Skip `histo
 - Group by the outcome a returning reader could resume or evaluate. Keep attempts, fixes, tests and reversals together across chats and implementations. If one result can succeed while another fails, preserve both. Give a concern its own row when it needs an independent decision or check. Otherwise explain it in the existing row. Reuse the matching ID by intent, scope and evidence. Keep alternate drafts separate.
 - Give a supported founding idea a visible intention under **Product direction**. Name the distinctive behavior in the title. Use the summary for the original need and what survived or changed. Explain the pivotal choice, its reason and any live trade-off in the decision text. Put shared principles where they explain choices. Keep packaging and cleanup separate from product direction.
 
+### Classify direction
+
+Ask what became of this specific goal. Cite the decision or evidence of continuity in `decision`, then state any open question about delivery, reliability or acceptance separately.
+
+| Suggested `outcome` | Evidence needed |
+| --- | --- |
+| Survived | The capability continues, even if the same implementation moved to another project. |
+| Changed direction | The same goal continues through a materially different approach or assignment of responsibility. Identify what changed. |
+| Superseded | A later decision replaced this particular requirement. Name its successor. |
+| Abandoned | The user explicitly stopped the work without a successor. Preserve a pause in `decision` and never infer abandonment from it. |
+| Unresolved | The evidence leaves the goal's direction unknown. State which choice is still open. A request alone or a proposed alternative cannot establish a decision. |
+
+For every `Unresolved`, ask whether the missing check could change the direction or only confirm how well the chosen approach works. Keep a supported direction when a test, release or user response is missing. If the goal itself is to decide whether the approach works, that missing test can leave it unresolved.
+
 ### Challenge
 
 - Read the titles and summaries as a returning user. Can you tell what makes this project distinctive, why it changed and what remains undecided? Revisit the underlying messages, especially brief detours, corrections and requests with several concerns. A message can be cited while its main point is missing. Restore that meaning, reuse evidence across outcomes where warranted and remove duplicate proposals before submission.
@@ -67,6 +81,6 @@ Submit one JSON object per owning project to `intention apply PROJECT` through s
 
 Keep Studio's exact `area` values in every language. Use `Features` for user capabilities, `Engineering` for implementation, reliability and release work, and `Exploration` for experiments and product choices. Put the topic in `category`. Localize titles, summaries and decisions.
 
-Classify the suggested `outcome` separately from acceptance and delivery. Use `Survived` for a capability shown to continue, `Changed direction` for a different approach to the same goal, `Superseded` for a requirement replaced by another, `Abandoned` for an explicit stop without a successor, and `Unresolved` when the answer is missing. Preserve an explicit pause in the decision text. A pause alone cannot establish abandonment. Explain the evidence or gap in `decision`. Never force variety. Reassess on refresh, since omission clears the suggestion.
+Reassess `outcome` on refresh. Omission clears the suggestion. Never force variety.
 
 Verify returned IDs with `intention show`, including `intention.proposal.area`, `intention.suggestedOutcome` and citations. Recheck the scoped list for lost goals, duplicates and visible product direction. Report changes and uncertainty without reproducing private chat logs. Never turn inferred acceptance into a manual edit.

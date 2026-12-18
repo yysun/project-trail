@@ -16,7 +16,7 @@ Use a separate, fresh reviewer context within the authorized host. Give it the s
 > 2. **Granularity.** Which outcomes can succeed or fail independently? For each proposed addition or split, name the decision or verification that would otherwise disappear. Fold supporting detail into an existing row when the same check settles both. Use no row target or growth limit.
 > 3. **Evolution.** Check sequence, reversals, transfers, rejected alternatives and stated reasons. Distinguish a retired implementation from a continuing goal. Leave uncertain chronology or motives open.
 > 4. **Accuracy.** Read titles and summaries on their own, then check decision text and citations. Look for contradicting evidence. Preserve who asked, who owns the work, which project supplied each record and whether a question ever became a decision.
-> 5. **Outcome.** Check direction, personal decisions, user acceptance, observed behavior and delivery separately. A request to edit documentation does not prove the edit happened. A passing fixture cannot establish a live release. Limit acceptance to the specific result and revision explicitly kept.
+> 5. **Outcome.** Check direction, personal decisions, user acceptance, observed behavior and delivery separately. For each `Unresolved`, identify the unanswered question. If the direction is known and only verification is missing, flag the label and preserve the gap in the decision text. Challenge continuity or a change of direction supported only by a suggestion. A request to edit documentation does not prove the edit happened. A passing fixture cannot establish a live release. Limit acceptance to the specific result and revision explicitly kept.
 >
 > Return only material findings. For each give the row ID or insertion point, the problem, exact project and source IDs, the decision at risk and a proposed correction. Identify evidence gaps without guessing. Return “No material findings” if clean. Do not rewrite the inventory or take any action.
 
@@ -37,6 +37,7 @@ Send the reviewer the same evidence, original draft, previous and current revisi
 > - Did the fix solve the original problem? Did a replacement lose a constraint, owner, exception, reversal, reason, measurement or verification limit? For example, preserving a guided route must also preserve how many destinations it permits.
 > - Did an edit introduce an unsupported claim, change a question into a choice, or broaden acceptance, delivery or causation? Check the final title, summary and decision together.
 > - Can each independent result still be found exactly where a reader would look? Check for lost goals, duplicates, contradictory rows or a missing product direction.
+> - Recheck each corrected outcome. Does the evidence establish that direction? Are the original verification limits still visible?
 > - Verify matching IDs, project ownership, source and acceptance citations, manual decisions and pauses. Every local citation must belong to its project. Confirm that a correction in one project did not silently change another.
 >
 > Return remaining material findings and regressions in the reviewer format. If none remain, state what you checked. Accurate uncertainty is a valid ending.
