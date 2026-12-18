@@ -1,11 +1,13 @@
 // Run only against the Mac snapshot. The reader and any new local chats stay outside inference.
 import { macMessages } from './sample.ts';
 import { readSnapshot } from './snapshot.ts';
-import type { runExtraction, Message } from './extraction.ts';
+import type { Prediction, Message } from './extraction.ts';
 import { score } from './score.ts';
 
 export async function benchmark(
-  extract: (messages: Message[]) => ReturnType<typeof runExtraction>,
+  extract: (
+    messages: Message[],
+  ) => Promise<{ predictions: Prediction[]; metrics: object; rejected?: object }>,
 ) {
   const { peekpal } = readSnapshot();
   const messages = macMessages(peekpal.prompts);

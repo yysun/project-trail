@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runExtraction, type Message } from './extraction.ts';
+import { groupProject } from './project-wide.ts';
+import { runExtraction, type Message, type Generate } from './extraction.ts';
 
 const model = 'gpt-6.3-astra';
 const sampleHash = 'b8144fc9835f551e86768f5546340640a30985c98fd644b5e1550ad3cc42f96a';
@@ -117,20 +118,22 @@ export function readTurn(stdout: string) {
   return data.rows as unknown[];
 }
 
+async function prepare(deadline: AbortSignal): Promise<Generate> {
+  checkLogin(
+    await cli(['login', 'status'], AbortSignal.any([deadline, AbortSignal.timeout(10000)])),
+  );
+  return async (instructions, content, format, signal) => {
+    const stdout = await cli(args, signal, instructions + '\n\n' + content, format);
+    return readTurn(stdout);
+  };
+}
+
 export async function subscription(messages: Message[]) {
   checkSample(messages);
-  return runExtraction(
-    messages,
-    model,
-    async (deadline) => {
-      checkLogin(
-        await cli(['login', 'status'], AbortSignal.any([deadline, AbortSignal.timeout(10000)])),
-      );
-      return async (instructions, content, format, signal) => {
-        const stdout = await cli(args, signal, instructions + '\n\n' + content, format);
-        return readTurn(stdout);
-      };
-    },
-    console.error,
-  );
+  return runExtraction(messages, model, prepare, console.error);
+}
+
+export async function projectSubscription(messages: Message[]) {
+  checkSample(messages);
+  return groupProject(messages, model, prepare);
 }

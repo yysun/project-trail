@@ -53,3 +53,9 @@ A match measures overlap in cited evidence. Read the source before treating it a
 Use Codex CLI 0.178.0 with ChatGPT sign-in and access to `gpt-6.3-astra`. The command checks the ordered sample digest, excludes API credentials and alternate endpoints from the CLI environment, and runs ephemeral read-only calls in empty temporary directories with only a response schema. An unexpected event, failed call or invalid result stops scoring. No fallback runs.
 
 The prompts, source IDs, response schemas, merge checks and scorer are shared. Codex receives the task and data together on stdin, uses low reasoning effort and includes CLI startup in elapsed time. Ollama receives separate system and user messages and runs with thinking off. Compare the workflows on this sample. These results cannot isolate model quality from runtime differences.
+
+### Test grouping across the whole project
+
+`npm run benchmark:project` uses the same **remote, subscription-only** Codex setup. It sends the pinned 202 Mac messages to OpenAI twice. The first call groups original messages across the 11 numbered chats. The second receives the same messages plus the frozen predicted groups and judges acceptance and verification independently. No reference labels are sent. Run only with authorization for both transmissions.
+
+Each call has a 180-second limit. A missing or duplicate judgment prevents scoring. Out-of-group citations count as invalid. The scoring rules match `npm run benchmark:codex`. A group can clear the overlap threshold with evidence from only one chat, so inspect the matched source IDs for continuity across chats.
