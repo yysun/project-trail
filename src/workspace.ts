@@ -207,7 +207,7 @@ export function mountWorkspace(root: HTMLElement, key: string) {
      items.length
        ? `<label class="search">${icon('search')}<input id="pt-search" type="search" aria-label="Search intentions" placeholder="Search intentions"></label><div id="pt-rows"></div>`
        : `<div class="pt-empty">${icon('path')}<h2>${!s.projects.length ? 'Start with a project' : count ? 'No intentions yet' : 'This group is empty'}</h2>
-   ${!s.projects.length ? '<p>Register a folder from the ProjectTrail checkout.</p><code>npm run trail -- project add /path/to/project</code><a class="pt-link" href="#projects">Browse example projects →</a>' : count ? 'Add an intention here or ask Codex to analyze this project.' : 'Edit the group to add projects.'}</div>`
+   ${!s.projects.length ? '<p>Run this command in the folder you want to track.</p><code>trail project add .</code><a class="pt-link" href="#projects">Browse example projects →</a>' : count ? 'Add an intention here or ask Codex to analyze this project.' : 'Edit the group to add projects.'}</div>`
    }`;
     button('edit-group', () => editor(s, 'group', group));
     button('add', () => editor(s, 'create', group));
