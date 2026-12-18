@@ -2,6 +2,10 @@
 
 Code is the source of truth for behavior. Dated requirements, plans, tests, completion notes and reports are historical records.
 
+[From PeekPal to ProjectTrail](../docs/idea-evolution.md) traces how a live view of AI work led to tracking intentions across projects.
+
+[Product assessment](../docs/product-assessment.md) compares alternatives and proposes a two-week test of the standalone app.
+
 | Area | Topics and governed paths | Living document | Status |
 | --- | --- | --- | --- |
 | Product | Independent goals, evidence and acceptance across projects · `src/core/trail.ts`, `src/history.ts` | [Product decisions](../docs/product.md#how-to-read-an-ending) | current |
