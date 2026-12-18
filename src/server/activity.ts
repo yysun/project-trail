@@ -1,14 +1,28 @@
-// Home counts use local user history. Keep only totals in memory, never return chat contents.
+// Home counts use local user history. Keep only opaque identities and totals in memory, never return chat contents.
 import { lstatSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { extractCodexItem } from '../../scripts/codex.ts';
 import { readClaude } from '../../scripts/claude.ts';
+import { createHash } from 'node:crypto';
+import { absent } from '../core/history-links.ts';
+import { messageId } from '../core/deduplicate.ts';
 import { isHumanKind } from '../core/trail.ts';
 
 type Counts = { messages: number; chats: number };
 export type Activity = Partial<Record<'Codex' | 'Claude Code', Counts | null>>;
 
+export type Identities = Map<string, string>;
+export type ActivityIds = Partial<Record<keyof Activity, Identities | null>>;
+const chatId = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 24);
+export function summarize(ids: ActivityIds) {
+  const activity: Activity = {};
+  for (const provider of Object.keys(ids) as (keyof Activity)[]) {
+    const rows = ids[provider];
+    activity[provider] = rows ? { messages: rows.size, chats: new Set(rows.values()).size } : null;
+  }
+  return activity;
+}
 export async function codexCounts(home: string) {
   const file = join(home, 'thread_history_1.sqlite');
   const state = join(home, 'state_5.sqlite');
@@ -22,7 +36,7 @@ export async function codexCounts(home: string) {
     const items = history.prepare(
       "SELECT item_json, turn_id FROM thread_items WHERE thread_id=? AND item_type='userMessage'",
     );
-    const folders = new Map<string, Counts>();
+    const folders = new Map<string, Identities>();
     const threads = db.prepare(`SELECT id, cwd, rollout_path FROM threads
       WHERE source IN ('cli','vscode') AND thread_source='user' AND attached_thread_parent_id IS NULL`);
     for (const { id, cwd, rollout_path } of threads.iterate()) {
@@ -31,9 +45,10 @@ export async function codexCounts(home: string) {
       try {
         folder = realpathSync(cwd);
       } catch {
-        continue;
+        if (!absent(cwd)) continue;
+        folder = cwd;
       }
-      const counts: Counts = folders.get(folder) ?? { messages: 0, chats: 0 };
+      const counts = folders.get(folder) ?? new Map<string, string>();
       folders.set(folder, counts);
       let rows = items.all(id);
       // A split chat can span two projections. The continuation replaces overlapping turns
@@ -54,18 +69,21 @@ export async function codexCounts(home: string) {
           rows = rows.filter((r) => keep.has(r.turn_id)).concat(next);
         }
       }
-      const before = counts.messages;
+      const chat = chatId(id);
       for (const row of rows) {
         try {
           const item = JSON.parse(String(row.item_json));
-          if (item.type === 'userMessage' && isHumanKind(extractCodexItem(item)?.kind))
-            counts.messages++;
+          if (
+            item.type === 'userMessage' &&
+            typeof item.id === 'string' &&
+            typeof row.turn_id === 'string' &&
+            isHumanKind(extractCodexItem(item)?.kind)
+          )
+            counts.set(messageId({ thread: id, turn: row.turn_id, item: item.id }), chat);
         } catch {
-          // Unsupported or malformed items cannot establish human intent.
           continue;
         }
       }
-      if (counts.messages > before) counts.chats++;
     }
     return folders;
   } finally {
@@ -75,7 +93,7 @@ export async function codexCounts(home: string) {
 }
 
 // Avoid reading hundreds of MB on every poll. Invalidate only the changed transcript directory.
-const cached = new Map<string, { stamp: string; counts: Counts }>();
+const cached = new Map<string, { stamp: string; counts: Identities }>();
 export async function claudeCounts(home: string, path: string) {
   const base = join(home, 'projects');
   const dir = join(base, path.replace(/[^a-zA-Z0-9]/g, '-'));
@@ -83,7 +101,7 @@ export async function claudeCounts(home: string, path: string) {
   const info = lstatSync(dir, { throwIfNoEntry: false });
   if (!info) {
     cached.delete(key);
-    return { messages: 0, chats: 0 };
+    return new Map<string, string>();
   }
   if (!info.isDirectory() || realpathSync(dir) !== dir) throw Error('Unsafe transcript directory');
   const stamp = JSON.stringify(
@@ -97,11 +115,9 @@ export async function claudeCounts(home: string, path: string) {
   const old = cached.get(key);
   if (old?.stamp === stamp) return old.counts;
   const history = await readClaude([path], base);
-  const messages = history.messages.filter((m) => isHumanKind(m.kind));
-  const counts = {
-    messages: messages.length,
-    chats: new Set(messages.map((m) => m.thread)).size,
-  };
+  const counts: Identities = new Map();
+  for (const m of history.messages)
+    if (isHumanKind(m.kind)) counts.set(messageId(m), chatId(m.thread));
   cached.set(key, { stamp, counts });
   return counts;
 }

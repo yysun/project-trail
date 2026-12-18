@@ -12,12 +12,14 @@ function counts(messages: Evidence[]) {
   return totals;
 }
 
-export async function readProject(dir: string) {
-  const roots = rootsFor(dir);
+export async function readProject(dir: string, historical: string[] = []) {
+  const active = rootsFor(dir);
+  const roots = [...new Set([...active, ...historical])];
   const { messages: codex, ...indexed } = await readCodex(roots);
   const timestamps = await recoverCodexTimes(codex);
   indexed.gaps -= timestamps.recovered;
   const { messages: claude, ...local } = await readClaude(roots);
+  indexed.worktrees = active.length;
   const providers = {
     codex: { ...indexed, ...counts(codex), timestamps },
     claude: { ...local, ...counts(claude) },

@@ -48,6 +48,7 @@ export type Intention = {
 };
 export type Workspace = {
   version: 1;
+  historyLinks?: { from: string; to: string }[];
   revision: number;
   projects: Project[];
   groups: Group[];
@@ -327,6 +328,16 @@ export function validate(s: Workspace) {
         'Invalid or duplicate ID',
       );
       ids.add(row.id);
+    }
+  }
+  if (s.historyLinks !== undefined) {
+    requireThat(Array.isArray(s.historyLinks), 'Invalid history links');
+    strings(s.historyLinks.map((l) => l.from));
+    for (const link of s.historyLinks) {
+      requireThat(
+        [link.from, link.to].every((path) => text(path, 16384) === path) && link.from !== link.to,
+        'Invalid history link',
+      );
     }
   }
   const sourceIds = new Map<string, Set<string>>();

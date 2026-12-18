@@ -1,6 +1,13 @@
 // Studio never accepts arbitrary paths, chat reads or analysis. Only explicit group saves
 // can register a project from a fresh discovery result.
-import { discoverProjects, projectCards, selectedMembers, withActivity } from './discovery.ts';
+import { linkHistory, unlinkHistory } from './history-links.ts';
+import {
+  discoverProjects,
+  historicalView,
+  projectCards,
+  selectedMembers,
+  withActivity,
+} from './discovery.ts';
 import { origin, port, serverInfo } from './runtime.ts';
 export { origin } from './runtime.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -67,6 +74,7 @@ export async function workspaceApi(
         ...(discovery
           ? {
               discovery: {
+                ...historicalView(s, discovery),
                 workspace: serverInfo(listenerPort).workspace,
                 token: discovery.token,
                 ...discovery.coverage,
@@ -90,6 +98,17 @@ export async function workspaceApi(
     const data = record(JSON.parse(body));
     if (!Number.isSafeInteger(data.revision)) return send(400, { error: 'Revision required' });
     const op = record(data.operation);
+    if (op.type === 'link-history') {
+      const fresh = await withActivity(await discoverProjects());
+      const result = update(Number(data.revision), (s) => linkHistory(s, fresh, [op]));
+      scan = Promise.resolve(fresh);
+      return send(200, result);
+    }
+    if (op.type === 'unlink-history')
+      return send(
+        200,
+        update(Number(data.revision), (s) => unlinkHistory(s, op.from)),
+      );
     const members = op.type === 'group' && Array.isArray(op.members) ? op.members : [];
     const selected = members.some((id) => typeof id === 'string' && id.startsWith('found-'));
     const fresh = selected ? await inventory(true) : undefined;

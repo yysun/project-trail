@@ -23,11 +23,16 @@ import { workspaceRoutes } from '../core/routes.ts';
 import { importAnalysis } from '../core/import-analysis.ts';
 import { importSample, ingest } from '../core/evidence.ts';
 import { readProject } from '../../scripts/history.ts';
+import { linkedFolders } from '../core/history-links.ts';
+import { uniqueSources } from '../core/deduplicate.ts';
+import { discoverProjects, withActivity } from '../server/discovery.ts';
+import { linkHistory } from '../server/history-links.ts';
 import { openStudio } from './open.ts';
 
 const help = `ProjectTrail • personal library in ~/.project-trail (or TRAIL_HOME)
 trail project add PATH [NAME] | project list | project import-peekpal
 trail project import-analysis CHECKOUT_PARENT (empty library only)
+trail project link-history < links.json
 trail group list | group create NAME [PROJECT...] | group rename GROUP NAME
 trail group add GROUP PROJECT... | group remove GROUP PROJECT... | group ungroup GROUP
 trail history read PROJECT | history list PROJECT
@@ -106,6 +111,13 @@ export async function run(args: string[]) {
       const path = folder(first);
       return update(revision, (state) => register(state, second ?? basename(path), path).id);
     }
+    case 'project link-history': {
+      count(0);
+      const data = await input();
+      requireThat(data.revision === revision, 'Workspace changed. Refresh and retry.');
+      const inventory = await withActivity(await discoverProjects());
+      return update(revision, (state) => linkHistory(state, inventory, data.links, true));
+    }
     case 'project import-analysis':
       count(1);
       return update(revision, (state) => importAnalysis(state, folder(first)));
@@ -144,9 +156,15 @@ export async function run(args: string[]) {
     case 'history list': {
       count(1);
       const p = project(first);
-      if (verb === 'list') return { revision, project: p.id, sources: timeline(p.sources) };
+      if (verb === 'list')
+        return { revision, project: p.id, sources: timeline(uniqueSources(p.sources)) };
       requireThat(p.path && folder(p.path) === p.path, 'Select a registered Git checkout');
-      const result = await readProject(p.path);
+      const linked = linkedFolders(s, p.path);
+      const result = await readProject(p.path, linked);
+      requireThat(
+        JSON.stringify(linked) === JSON.stringify(linkedFolders(s, p.path)),
+        'Historical folders changed. Refresh and retry.',
+      );
       requireThat(result.messages.length <= 20000, 'History exceeds the local import limit');
       const saved = update(revision, (state) =>
         ingest(byId(state.projects, p.id), result.messages),
@@ -159,7 +177,7 @@ export async function run(args: string[]) {
         gaps: result.stats.gaps,
         skipped: result.stats.skipped,
         providers: result.stats.providers,
-        sources: timeline(byId(current.projects, p.id).sources),
+        sources: timeline(uniqueSources(byId(current.projects, p.id).sources)),
       };
     }
     case 'intention list':

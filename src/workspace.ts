@@ -16,13 +16,30 @@ import {
 import type { Activity } from './server/activity.ts';
 import './workspace.css';
 
+type HistoryFolder = {
+  id: string;
+  name: string;
+  providers: (keyof Activity)[];
+  activity?: Activity;
+  linked: boolean;
+  target?: string;
+};
 type View = {
   revision: number;
   projects: (Pick<Project, 'id' | 'name'> & {
+    linked?: number;
+    parent?: string;
     providers?: (keyof Activity)[];
     activity?: Activity;
   })[];
-  discovery?: { workspace: string; token: string; missing: number; partial: string[] };
+  discovery?: {
+    workspace: string;
+    token: string;
+    partial: string[];
+    archived: HistoryFolder[];
+    targets: string[];
+    historical: Activity;
+  };
   groups: Group[];
   intentions: Intention[];
   sources: Source[];
@@ -127,7 +144,9 @@ function distinguish(data: View) {
   return {
     ...data,
     projects: data.projects.map((p) =>
-      counts.get(p.name.toLowerCase()) === 1 ? p : { ...p, name: p.name + ' · ' + p.id.slice(-6) },
+      counts.get(p.name.toLowerCase()) === 1
+        ? p
+        : { ...p, name: p.name + ' · ' + (p.parent ? p.parent + ' · ' : '') + p.id.slice(-6) },
     ),
   };
 }
@@ -247,6 +266,46 @@ export function mountWorkspace(root: HTMLElement, key: string) {
     dialog.showModal();
     form.querySelector<HTMLInputElement>('input[name=title]')!.focus();
   }
+  function linkEditor(s: View, folder: HistoryFolder) {
+    const targets = s.projects
+      .filter((p) => s.discovery!.targets.includes(p.id))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const action = folder.linked ? 'Unlink folder' : 'Link to project';
+    dialog.innerHTML = `<form><div class="between"><h2 id="pt-editor">${action}</h2><button type="button" aria-label="Close" id="pt-close">${icon('x')}</button></div>
+    <strong>${esc(folder.name)}</strong>
+    ${
+      folder.linked
+        ? '<p>Future history reads will exclude this folder. Existing citations and decisions stay in the library.</p>'
+        : `<label>Current project<select required name="target"><option value="">Select a project</option>${targets.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
+      <p>Combine counts and include this folder in future history reads. This saves the link without importing chats.</p>`
+    }
+    <p role="alert"></p><div class="between"><button type="button" id="pt-cancel">Cancel</button><button class="primary">${folder.linked ? 'Unlink' : 'Save link'}</button></div></form>`;
+    button('close', () => dialog.close());
+    button('cancel', () => dialog.close());
+    const form = dialog.querySelector('form')!;
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const submit = form.querySelector<HTMLButtonElement>('.primary')!;
+      if (submit.disabled) return;
+      submit.disabled = true;
+      try {
+        await api('', {
+          revision: s.revision,
+          operation: {
+            type: folder.linked ? 'unlink-history' : 'link-history',
+            from: folder.id,
+            to: new FormData(form).get('target'),
+          },
+        });
+        if (!disposed && form.isConnected) dialog.close();
+      } catch (e) {
+        form.querySelector('[role=alert]')!.textContent = (e as Error).message;
+      } finally {
+        submit.disabled = false;
+      }
+    };
+    dialog.showModal();
+  }
   function render(data: View) {
     const { resolve, link } = workspaceRoutes({
       groups: data.groups,
@@ -269,7 +328,19 @@ export function mountWorkspace(root: HTMLElement, key: string) {
       drag = new AbortController();
       const search = content.querySelector<HTMLInputElement>('#pt-find');
       const focused = search && document.activeElement === search;
+      const wasOpen = content.querySelector<HTMLDetailsElement>('#pt-history')?.open;
       content.innerHTML = projectsHome(s, link);
+      const historyPanel = content.querySelector<HTMLDetailsElement>('#pt-history');
+      if (historyPanel) {
+        historyPanel.open = !!wasOpen;
+        for (const b of historyPanel.querySelectorAll<HTMLButtonElement>('[data-archive]')) {
+          b.onclick = () =>
+            linkEditor(
+              s,
+              s.discovery!.archived.find((f) => f.id === b.dataset.archive)!,
+            );
+        }
+      }
       button('add-group', () => editor(s, 'group'));
       const input = content.querySelector<HTMLInputElement>('#pt-find');
       if (!input) return;
@@ -296,6 +367,24 @@ export function mountWorkspace(root: HTMLElement, key: string) {
             .filter((p) => match([p.name, ...(p.providers ?? [])].join(' ')))
             .map((p) => p.id),
         );
+        if (historyPanel) {
+          let any = false;
+          const matchedTargets = new Set(ids);
+          for (const row of historyPanel.querySelectorAll<HTMLElement>('[data-history]')) {
+            const folder = s.discovery!.archived.find((f) => f.id === row.dataset.history)!;
+            row.hidden =
+              !match([folder.name, ...folder.providers].join(' ')) &&
+              !(folder.target && matchedTargets.has(folder.target));
+            if (!row.hidden) {
+              any = true;
+              if (folder.target) ids.add(folder.target);
+            }
+          }
+          historyPanel.hidden = !any;
+          if (query.trim() && any && !ids.size) historyPanel.open = true;
+          for (const section of historyPanel.querySelectorAll('section'))
+            section.hidden = !section.querySelector('[data-history]:not([hidden])');
+        }
         const groups = s.groups.filter((g) => match(g.name) || g.members.some((id) => ids.has(id)));
         for (const g of groups) if (match(g.name)) for (const id of g.members) ids.add(id);
         for (const card of tiles.querySelectorAll<HTMLElement>('[data-key]'))
@@ -450,7 +539,7 @@ export function mountWorkspace(root: HTMLElement, key: string) {
   };
 }
 const amount = (n: number, label: string) => n + ' ' + label + (n === 1 ? '' : 's');
-function activityRows(p: View['projects'][number]) {
+function activityRows(p: Pick<View['projects'][number], 'providers' | 'activity'>) {
   if (!p.providers?.length) return '<span class="pt-activity">No local history found</span>';
   const rows = p.providers.map((name) => {
     const counts = p.activity?.[name];
@@ -463,6 +552,29 @@ function activityRows(p: View['projects'][number]) {
     return `<span class="pt-source"><span>${esc(name)}</span><span>${total}</span></span>`;
   });
   return `<span class="pt-activity">${rows.join('')}</span>`;
+}
+function historicalPanel(s: View) {
+  const data = s.discovery;
+  if (!data?.archived.length) return '';
+  const available = data.archived.filter((f) => f.activity);
+  const messages = Object.values(data.historical).reduce((n, c) => n + (c?.messages ?? 0), 0);
+  const section = (linked: boolean) => {
+    const rows = data.archived.filter((f) => f.linked === linked);
+    if (!rows.length) return '';
+    return `<section><h2>${linked ? 'Linked folders' : 'Archived projects'}</h2>${rows
+      .map((f) => {
+        const target = s.projects.find((p) => p.id === f.target);
+        const label = data.archived.some((other) => other.id !== f.id && other.name === f.name)
+          ? f.name + ' · ' + f.id.slice(-6)
+          : f.name;
+        return `<div class="pt-history-row" data-history="${f.id}"><div><strong>${esc(label)}</strong>
+        ${linked ? `<small>${f.activity && target ? 'Linked to ' + esc(target.name) : 'Link inactive'}</small>` : ''}</div>
+        ${f.activity ? activityRows(f) : '<small>History unavailable</small>'}
+        <button data-archive="${f.id}" ${!linked && !data.targets.length ? 'disabled' : ''}>${linked ? 'Unlink' : 'Link to project'}</button></div>`;
+      })
+      .join('')}</section>`;
+  };
+  return `<details id="pt-history"><summary>${amount(available.length, 'historical folder')} · ${amount(messages, 'human message')} · ${data.archived.filter((f) => !f.linked).length} archived</summary>${section(false)}${section(true)}</details>`;
 }
 function projectsHome(s: View, link: (id: string) => string) {
   const projects = new Map(s.projects.map((p) => [p.id, p]));
@@ -479,7 +591,7 @@ function projectsHome(s: View, link: (id: string) => string) {
     const color = colors[id.charCodeAt(id.length - 1) % colors.length];
     return `<span class="tileArt" style="--tile:${color}" aria-hidden="true">${esc(initials || '·')}</span>`;
   };
-  const empty = !s.projects.length && !s.groups.length;
+  const empty = !s.projects.length && !s.groups.length && !s.discovery?.archived.length;
   const coverage = s.discovery;
   const header = `<div class="homeTitle"><div><h1>Projects</h1><p class="homeMeta">${amount(s.projects.length, 'project')} · ${amount(s.groups.length, 'group')}</p></div>
     <div class="homeTools">${empty ? '' : `<label class="search">${icon('search')}<input id="pt-find" type="search" aria-label="Search projects and groups" placeholder="Search projects"></label>`}
@@ -488,6 +600,7 @@ function projectsHome(s: View, link: (id: string) => string) {
   if (empty)
     return `${header}<div class="pt-empty">${icon('folder')}<h2>No local projects found</h2><p>Run this command in the folder you want to track.</p><code>trail project add .</code></div>`;
   return `${header}
+    ${historicalPanel(s)}
     <section><div class="homeLine"><h2>Groups</h2><span class="units" id="pt-folders"></span></div>
     <div class="projectFolders">${s.groups
       .map((g) => {
@@ -512,9 +625,9 @@ function projectsHome(s: View, link: (id: string) => string) {
         return `<button class="repoCard${items.length ? ' has-intentions' : ''}" data-key="${p.id}" data-dest="${link(p.id)}" data-drop-label="Create group">
       <span class="repoTitle">${art(p.id)}<span class="grip">${icon('grip')}</span></span>
       <strong>${esc(p.name)}</strong>${activityRows(p)}
+      ${p.linked ? `<small>Includes ${amount(p.linked, 'historical folder')}</small>` : ''}
       <span class="pt-badge${items.length ? ' detected' : ''}">${items.length ? totals(items) : 'No intentions'}</span></button>`;
       })
       .join('')}
-      <p class="emptyHome">No matching projects.</p></div></section>
-      ${coverage?.missing ? `<p class="homeMeta">${amount(coverage.missing, 'unavailable folder')} skipped.</p>` : ''}`;
+      <p class="emptyHome">No matching projects.</p></div></section>`;
 }

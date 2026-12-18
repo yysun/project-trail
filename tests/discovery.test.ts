@@ -178,7 +178,7 @@ test('activity counts only user items, preserves split chats and refreshes chang
     INSERT INTO thread_turns VALUES ('split','prefix',1,8), ('split','overlap',9,15), ('${continuation}','next',10,20)`);
   const msg = db.prepare("INSERT INTO thread_items VALUES(?,?,'userMessage',?)");
   const user = (text: string) =>
-    JSON.stringify({ type: 'userMessage', content: [{ type: 'text', text }] });
+    JSON.stringify({ id: 'item', type: 'userMessage', content: [{ type: 'text', text }] });
   for (const [id, turn] of [
     ['split', 'prefix'],
     ['split', 'overlap'],

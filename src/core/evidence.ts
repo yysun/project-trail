@@ -1,5 +1,5 @@
 // Import only explicit user evidence. Immutable keys prevent a refresh from changing old citations.
-import { createHash } from 'node:crypto';
+import { messageId, snapshotDuplicates } from './deduplicate.ts';
 import {
   isHumanKind,
   propose,
@@ -18,26 +18,25 @@ export function ingest(p: Project, messages: Evidence[]) {
   const known = new Map(p.sources.map((x) => [x.id, x]));
   let added = 0,
     backfilled = 0;
-  for (const m of messages) {
-    if (!isHumanKind(m.kind)) continue;
-    const id =
-      's-' +
-      createHash('sha256')
-        .update(JSON.stringify([m.thread, m.turn, m.item]))
-        .digest('hex')
-        .slice(0, 24);
-    const entry = { id, chat: m.thread, kind: m.kind, text: m.text, at: m.at };
+  const incoming = messages.flatMap((m) =>
+    isHumanKind(m.kind)
+      ? [{ id: messageId(m), chat: m.thread, kind: m.kind, text: m.text, at: m.at }]
+      : [],
+  );
+  const duplicates = snapshotDuplicates([...p.sources, ...incoming]);
+  for (const entry of incoming) {
+    const { id, chat, kind, text, at } = entry;
     const old = known.get(id);
     if (old) {
       requireThat(
-        old.chat === m.thread && old.text === m.text && old.kind === m.kind,
+        old.chat === chat && old.text === text && old.kind === kind,
         'Previously recorded evidence changed',
       );
-      if (old.at === null && m.at !== null && !m.thread.startsWith('claude:')) {
-        old.at = m.at;
+      if (old.at === null && at !== null && !chat.startsWith('claude:')) {
+        old.at = at;
         backfilled++;
       }
-    } else {
+    } else if (!duplicates.has(id)) {
       p.sources.push(entry);
       known.set(id, entry);
       added++;

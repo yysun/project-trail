@@ -11,10 +11,17 @@ import {
 } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { homedir } from 'node:os';
-import { basename, isAbsolute, join } from 'node:path';
+import { basename, dirname, isAbsolute, join } from 'node:path';
 import { register, requireThat, type Workspace } from '../core/trail.ts';
 
-import { codexCounts, claudeCounts, type Activity } from './activity.ts';
+import { absent, current } from '../core/history-links.ts';
+import {
+  codexCounts,
+  claudeCounts,
+  summarize,
+  type ActivityIds,
+  type Activity,
+} from './activity.ts';
 
 type Provider = keyof Activity;
 type Folder = {
@@ -23,6 +30,7 @@ type Folder = {
   name: string;
   providers: Provider[];
   activity?: Activity;
+  ids?: ActivityIds;
 };
 const digest = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 24);
 const info = (path: string) => lstatSync(path, { throwIfNoEntry: false });
@@ -31,7 +39,7 @@ const codexHome = () => process.env.CODEX_HOME || join(homedir(), '.codex');
 const claudeHome = () => process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
 export async function discoverProjects(codex = codexHome(), claude = claudeHome()) {
   const folders = new Map<string, Folder>();
-  const unavailable = new Set<string>();
+  const unavailable = new Map<string, Folder>();
   const issues = new Set<Provider>();
   const seen = new Set<string>();
   function add(value: unknown, provider: Provider) {
@@ -40,23 +48,28 @@ export async function discoverProjects(codex = codexHome(), claude = claudeHome(
     if (seen.has(key)) return;
     seen.add(key);
     let path: string;
+    let store = folders;
     try {
       path = realpathSync(value);
       if (!statSync(path).isDirectory()) return;
     } catch {
-      unavailable.add(value);
-      return;
+      if (!absent(value)) {
+        issues.add(provider);
+        return;
+      }
+      path = value;
+      store = unavailable;
     }
     const name = basename(path).trim();
     if (!name) return;
-    const folder: Folder = folders.get(path) ?? {
-      id: 'found-' + digest(path),
+    const folder: Folder = store.get(path) ?? {
+      id: (store === folders ? 'found-' : 'arch-') + digest(path),
       path,
       name,
       providers: [],
     };
     if (!folder.providers.includes(provider)) folder.providers.push(provider);
-    folders.set(path, folder);
+    store.set(path, folder);
   }
   try {
     const file = join(codex, 'state_5.sqlite');
@@ -146,31 +159,117 @@ export async function discoverProjects(codex = codexHome(), claude = claudeHome(
     (a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path),
   );
   const coverage = { missing: unavailable.size, partial: [...issues] };
-  return { entries, coverage, token: digest(JSON.stringify([entries, coverage])) };
+  const missing = [...unavailable.values()].sort((a, b) => a.path.localeCompare(b.path));
+  return {
+    entries,
+    missing,
+    coverage,
+    token: digest(JSON.stringify([entries, missing, coverage])),
+  };
 }
 
-type Inventory = Awaited<ReturnType<typeof discoverProjects>>;
+export type Inventory = Awaited<ReturnType<typeof discoverProjects>>;
 export async function withActivity(
   inventory: Inventory,
   codex = codexHome(),
   claude = claudeHome(),
 ): Promise<Inventory> {
-  const totals = inventory.entries.some((f) => f.providers.includes('Codex'))
+  const folders = [...inventory.entries, ...inventory.missing];
+  const totals = folders.some((f) => f.providers.includes('Codex'))
     ? await codexCounts(codex).catch(() => null)
     : null;
-  const entries: Folder[] = [];
-  for (const folder of inventory.entries) {
-    const activity: Activity = {};
+  const entries: Folder[] = [],
+    missing: Folder[] = [];
+  for (const folder of folders) {
+    const ids: ActivityIds = {};
     if (folder.providers.includes('Codex'))
-      activity.Codex = totals ? (totals.get(folder.path) ?? { messages: 0, chats: 0 }) : null;
+      ids.Codex = totals ? (totals.get(folder.path) ?? new Map()) : null;
     if (folder.providers.includes('Claude Code'))
-      activity['Claude Code'] = await claudeCounts(claude, folder.path).catch(() => null);
-    entries.push({ ...folder, activity });
+      ids['Claude Code'] = await claudeCounts(claude, folder.path).catch(() => null);
+    const activity = summarize(ids);
+    if (folder.id.startsWith('arch-')) {
+      if (Object.values(activity).some((c) => c?.messages))
+        missing.push({ ...folder, activity, ids });
+    } else entries.push({ ...folder, activity, ids });
   }
   return {
     ...inventory,
     entries,
-    token: digest(JSON.stringify([inventory.token, entries.map((f) => f.activity)])),
+    missing,
+    token: digest(
+      JSON.stringify([inventory.token, ...[...entries, ...missing].map((f) => [f.id, f.activity])]),
+    ),
+  };
+}
+
+export function combined(folders: Folder[]) {
+  const ids: ActivityIds = {};
+  for (const f of folders)
+    for (const provider of f.providers) {
+      const rows = f.ids?.[provider];
+      if (!rows || ids[provider] === null) {
+        ids[provider] = null;
+        continue;
+      }
+      const entries = (ids[provider] ??= new Map());
+      for (const [id, chat] of rows) entries.set(id, chat);
+    }
+  return summarize(ids);
+}
+
+export function destinations(s: Workspace, inventory: Inventory) {
+  const targets = new Map(inventory.entries.map((f) => [f.path, f.id]));
+  for (const p of s.projects) if (p.path && current(p.path)) targets.set(p.path, p.id);
+  return targets;
+}
+
+export function historicalView(s: Workspace, inventory: Inventory) {
+  const targets = destinations(s, inventory);
+  const folders = inventory.missing.filter((f) => f.ids);
+  const archived = folders.map(({ id, name, path, activity, providers }) => {
+    const link = s.historyLinks?.find((l) => l.from === path);
+    return {
+      id,
+      name: folders.some((f) => f.name === name && f.path !== path)
+        ? name + ' · ' + basename(dirname(path))
+        : name,
+      providers,
+      activity,
+      target: link ? targets.get(link.to) : undefined,
+      linked: !!link,
+    };
+  });
+  for (const link of inventory.missing.some((f) => !f.ids) ? [] : (s.historyLinks ?? [])) {
+    if (!folders.some((f) => f.path === link.from))
+      archived.push({
+        id: 'arch-' + digest(link.from),
+        name: basename(link.from),
+        providers: [],
+        activity: undefined,
+        target: targets.get(link.to),
+        linked: true,
+      });
+  }
+  return { archived, targets: [...targets.values()], historical: combined(folders) };
+}
+
+function merged(
+  f: Folder | undefined,
+  path: string | null,
+  inventory: Inventory | undefined,
+  s: Workspace,
+) {
+  const linked =
+    inventory?.missing.filter(
+      (old) => old.ids && s.historyLinks?.some((l) => l.from === old.path && l.to === path),
+    ) ?? [];
+  if (!linked.length || !path || !current(path))
+    return f ? { providers: f.providers, activity: f.activity } : {};
+  const folders = f ? [f, ...linked] : linked;
+  return {
+    providers: [...new Set(folders.flatMap((row) => row.providers))],
+    activity: combined(folders),
+    linked: linked.length,
   };
 }
 export function projectCards(s: Workspace, inventory?: Inventory) {
@@ -183,22 +282,27 @@ export function projectCards(s: Workspace, inventory?: Inventory) {
       name,
       messages: sources.length,
       chats: new Set(sources.map((m) => m.chat)).size,
-      ...(match ? { providers: match.providers, activity: match.activity } : {}),
+      ...merged(match, path, inventory, s),
     };
   });
   return [
     ...saved,
-    ...[...found.values()].map(({ id, name, providers, activity }) => ({
-      activity,
-      id,
-      name,
-      providers,
+    ...[...found.values()].map((f) => ({
+      id: f.id,
+      name: f.name,
+      ...(inventory?.entries.some((other) => other.name === f.name && other.path !== f.path)
+        ? { parent: basename(dirname(f.path)) }
+        : {}),
+      ...merged(f, f.path, inventory, s),
       messages: 0,
       chats: 0,
     })),
   ];
 }
 
+export function archiveId(path: string) {
+  return 'arch-' + digest(path);
+}
 export function selectedMembers(s: Workspace, ids: unknown[], inventory: Inventory) {
   return ids.map((id) => {
     if (typeof id !== 'string' || !id.startsWith('found-')) return id;
