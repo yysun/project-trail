@@ -10,6 +10,8 @@ const draft = 'virtual:peekpal-draft';
 
 export default defineConfig({
   publicDir: false,
+  // Vite keeps its process lock in the cache. Independent ports must not share it.
+  cacheDir: 'node_modules/.vite-trail-' + local.port,
   server: {
     ...local,
     fs: {
