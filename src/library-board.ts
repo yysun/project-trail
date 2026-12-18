@@ -285,9 +285,9 @@ export function renderPrompts(
   function draw() {
     state.promptQuery = input.value;
     const query = input.value.trim().toLowerCase();
-    const results = data.messages.flatMap(({ project, source }, n) => {
+    const results = data.messages.flatMap(({ project, alsoIn = [], source }, n) => {
       if (!source) return [];
-      const name = projectName(project);
+      const name = [project, ...alsoIn].map(projectName).join(' · ');
       if (
         ![name, source.text, source.chat, ...related[n].map(titleOf)]
           .join(' ')

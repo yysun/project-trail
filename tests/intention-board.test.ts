@@ -82,6 +82,51 @@ test('overview scopes evidence, keeps undated messages separate and withholds ch
   assert.equal(overview(s, 'intentions', false)!.messages.length, 3);
 });
 
+test('shared worktrees and snapshot aliases count once while every citation still resolves', () => {
+  const s = emptyWorkspace();
+  const main = register(s, 'Main', '/main');
+  const branch = register(s, 'Branch', '/branch');
+  const other = register(s, 'Other', '/other');
+  const group = change(s, { type: 'group', name: 'Shared', members: [main.id, branch.id] });
+  const saved = {
+    id: '42',
+    chat: 'snapshot',
+    text: 'private',
+    kind: 'request' as const,
+    at: 60000,
+  };
+  const live = { ...saved, id: 's-live', chat: 'provider', at: 60500 };
+  main.sources = [saved, live];
+  branch.sources = [
+    { ...live, at: null },
+    { ...live, id: 's-distinct', at: 59999 },
+  ];
+  other.sources = [{ ...saved }];
+  const a = change(s, { type: 'create', project: main.id, title: 'Both', ids: ['42', 's-live'] });
+  const b = change(s, { type: 'create', project: branch.id, title: 'Branch', ids: ['s-live'] });
+  const before = structuredClone(s);
+  const view = overview(s, group, false)!;
+  assert.equal(view.messages.length, 2);
+  assert.deepEqual(view.citations, { [a]: [1], [b]: [1] });
+  assert.doesNotMatch(JSON.stringify(view), /private|provider|snapshot/);
+  const prompts = overview(s, group, true)!;
+  assert.deepEqual(prompts.citations, view.citations);
+  assert.equal(prompts.messages.length, 2);
+  assert.deepEqual(prompts.messages[1].alsoIn, [branch.id]);
+  assert.equal(prompts.messages[1].source?.text, saved.text);
+  assert.equal(overview(s, main.id, false)!.messages.length, 1);
+  assert.equal(overview(s, branch.id, false)!.messages[1].at, null);
+  assert.equal(overview(s, 'intentions', false)!.messages.length, 3);
+  assert.deepEqual(s, before);
+
+  // An uncited second candidate invalidates the snapshot match, even on the intention row.
+  main.sources.push({ ...live, id: 's-another' });
+  const ambiguous = overview(s, group, true)!;
+  assert.equal(ambiguous.messages.length, 4);
+  assert.equal(ambiguous.citations[a].length, 2);
+  assert.ok(ambiguous.citations[a].includes(ambiguous.citations[b][0]));
+});
+
 test('shared view escapes library text and keeps nonstandard intentions visible in All', () => {
   const text = '<b title="goal"> &';
   const cells = rowCells({

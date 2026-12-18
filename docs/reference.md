@@ -11,7 +11,7 @@ Open [All intentions](http://127.0.0.1:43173/intentions) or choose a project or 
 | Which part changed? | Filter by Features, Engineering or Exploration. Expand a category. **Across** compares the whole category, including other outcomes. |
 | What happened to it? | **All outcomes** lists the results in the selected scope, including counts. A **Suggested outcome** is the analysis of the cited messages. Your own decision takes precedence on the board. |
 | When did it change? | Each row gives the date range and prompt counts by day, month, quarter or year. A filled circle marks the last active period. Undated prompts stay separate. |
-| Why do the totals differ? | One prompt can advance several intentions. It counts once in the header and once on each relevant row. |
+| Why do the totals differ? | One prompt counts once in the header and once on each relevant intention. Worktrees can share a prompt. **Source prompts** lists it once under all matching projects. [Snapshot matches](#recover-history-after-a-move) retain the original citations. |
 | What did I decide? | Open the intention for its history, linked replacements and your edits. Use **Source prompts** to search saved messages. **Drafts** shows alternate groupings when available. |
 
 A generated proposal can suggest what you accepted. Only your edits record a personal decision. Requests alone cannot establish that a feature shipped. Check the implementation or test result separately.

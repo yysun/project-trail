@@ -105,7 +105,10 @@ export async function run(args: string[]) {
       count(0);
       return {
         revision,
-        projects: s.projects.map(({ sources, ...p }) => ({ ...p, messages: sources.length })),
+        projects: s.projects.map(({ sources, ...p }) => ({
+          ...p,
+          messages: uniqueSources(sources).length,
+        })),
       };
     case 'project add': {
       count(1, 2);

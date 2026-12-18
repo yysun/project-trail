@@ -13,6 +13,7 @@ import { createInterface } from 'node:readline';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { register, requireThat, type Workspace } from '../core/trail.ts';
+import { uniqueSources } from '../core/deduplicate.ts';
 
 import { absent, current } from '../core/history-links.ts';
 import {
@@ -274,7 +275,8 @@ function merged(
 }
 export function projectCards(s: Workspace, inventory?: Inventory) {
   const found = new Map(inventory?.entries.map((p) => [p.path, p]));
-  const saved = s.projects.map(({ id, name, sources, path }) => {
+  const saved = s.projects.map(({ id, name, sources: rows, path }) => {
+    const sources = uniqueSources(rows);
     const match = path ? found.get(path) : undefined;
     if (path) found.delete(path);
     return {

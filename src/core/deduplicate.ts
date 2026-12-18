@@ -22,24 +22,26 @@ function key(m: Match) {
   ]);
 }
 
-function snapshotDuplicates(rows: Source[]) {
-  const groups = new Map<string, { saved: Set<string>; live: Set<string> }>();
+// Match against the full project, even when a view cites just one of its messages.
+export function snapshotMatches(rows: Source[]) {
+  const matches = new Map<Source, Source>();
+  if (!rows.some((row) => /^\d+$/.test(row.id))) return matches;
+  const groups = new Map<string, { saved: Source[]; live: Source[] }>();
   for (const row of rows) {
     if (row.at === null || row.chat.startsWith('claude:')) continue;
     const saved = /^\d+$/.test(row.id);
     if (!saved && !row.id.startsWith('s-')) continue;
     const k = key(row);
     let pair = groups.get(k);
-    if (!pair) groups.set(k, (pair = { saved: new Set(), live: new Set() }));
-    (saved ? pair.saved : pair.live).add(row.id);
+    if (!pair) groups.set(k, (pair = { saved: [], live: [] }));
+    (saved ? pair.saved : pair.live).push(row);
   }
-  const duplicates = new Set<string>();
   for (const { saved, live } of groups.values())
-    if (saved.size === 1 && live.size === 1) for (const id of live) duplicates.add(id);
-  return duplicates;
+    if (saved.length === 1 && live.length === 1) matches.set(saved[0], live[0]);
+  return matches;
 }
 
 export function uniqueSources(rows: Source[]) {
-  const duplicates = snapshotDuplicates(rows);
-  return rows.filter((r) => !duplicates.has(r.id));
+  const duplicates = new Set(snapshotMatches(rows).values());
+  return rows.filter((r) => !duplicates.has(r));
 }

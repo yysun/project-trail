@@ -173,6 +173,8 @@ test('CLI imports linked human evidence once and keeps the original numeric cita
   assert.equal(first.added, 4);
   assert.equal(readState(home).projects[0].sources.length, 5);
   assert.equal(first.sources.length, 4);
+  assert.equal(run(['project', 'list']).projects[0].messages, 4);
+  assert.equal(projectCards(readState(home))[0].messages, 4);
   assert.equal(first.sources.find((r: Source) => r.text === 'Original').id, '42');
   assert.equal(run(['history', 'read', 'Current']).added, 0);
   assert.deepEqual(run(['history', 'list', 'Current']).sources, first.sources);
