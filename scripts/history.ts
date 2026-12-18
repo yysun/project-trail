@@ -1,5 +1,6 @@
 // Collect once per explicit request. Preserve Codex identity and separate provider diagnostics.
 import { readCodex, rootsFor, type Evidence } from './codex.ts';
+import { recoverCodexTimes } from './codex-time.ts';
 import { readClaude } from './claude.ts';
 
 function counts(messages: Evidence[]) {
@@ -14,9 +15,11 @@ function counts(messages: Evidence[]) {
 export async function readProject(dir: string) {
   const roots = rootsFor(dir);
   const { messages: codex, ...indexed } = await readCodex(roots);
+  const timestamps = await recoverCodexTimes(codex);
+  indexed.gaps -= timestamps.recovered;
   const { messages: claude, ...local } = await readClaude(roots);
   const providers = {
-    codex: { ...indexed, ...counts(codex) },
+    codex: { ...indexed, ...counts(codex), timestamps },
     claude: { ...local, ...counts(claude) },
   };
   return {

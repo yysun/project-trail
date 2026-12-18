@@ -13,9 +13,15 @@ Reuse Evidence, the existing ID hash and revision-checked ingestion. Prefix Clau
 ### 2. Combined history
 - [x] Share checkout roots and combine both readers for CLI and count-only inventory, retaining Codex-only snapshot comparison. Exercise combined refresh, absence, citations and conflicts through the CLI.
 - [x] Update README and skills/project-trail/SKILL.md with source, privacy and coverage limits.
-### 3. Verification
-- [x] TT run npm run check.
-- [x] ET run .docs/tests/test-combined-project-history.md and record aggregate evidence.
+### 3. Codex timestamp correction
+
+Correction starts at fb1794f. Earlier trial found 178 exact item keys and six matching turn/item UUIDs under another thread. The default library is empty. Use private baseline imports, leaving it untouched. No other routing or benchmark changes belong to this correction.
+- [x] Add optional read-only local SQLite recovery for undated Codex user messages already returned by the scoped App Server. Use exact thread, turn, item, kind and text first. Only if the direct key is absent, accept a unique matching turn and item UUID pair with the same kind and text. Never infer from turn start, message order or ID time. No additional text enters the evidence set. Fall back to undated on uncertainty or unsupported storage.
+- [x] Backfill only null dates for unchanged matching Codex citations inside existing atomic ingestion. Keep provider diagnostics accurate. Cover key collisions, mismatches, missing or unusable DB, preserved known dates, decisions, Claude evidence and replay.
+- [x] Update README and skill for the corrected behavior. Rollback to earlier code retains populated dates. No new workspace format, automatic migration, or new command.
+### 4. Verification
+- [ ] TT run npm run check.
+- [ ] ET run .docs/tests/test-combined-project-history.md and record aggregate evidence.
 
 AR risk: non-low — private transcripts and persistent citations.
 AR review round: 1; reviewer: new
@@ -28,3 +34,11 @@ CR review round: 1; reviewer: reused
 CR passed: no major findings
 
 TT on macOS, Node 22.23.4, Codex CLI 0.178.0. npm run check passed type checking, all 42 tests and Vite build. The suite includes the isolated CLI fixture in ET scenario 1.
+
+Correction invalidates prior gates. Run the prior scenarios against the corrected reader. Allow one baseline import, two corrected imports and a count-only read per project, plus troubleshooting. No inference. Private samples expire after this trial.
+
+AR risk: non-low — cross-thread lookup in a private index and persistent timestamp backfill.
+AR review round: 2; reviewer: reused
+AR passed: no blocking architecture flaws
+
+Validate times against available turn bounds, batch alternate lookups, distinguish scan recoveries from stored repairs. Baseline CLI imports reproduced 184 undated Project Manager users and 221 dated PeekPal users.

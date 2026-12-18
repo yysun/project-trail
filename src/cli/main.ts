@@ -143,7 +143,7 @@ export async function run(args: string[]) {
       return {
         revision: current.revision,
         project: p.id,
-        added: saved.result,
+        ...saved.result,
         gaps: result.stats.gaps,
         skipped: result.stats.skipped,
         providers: result.stats.providers,

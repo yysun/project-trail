@@ -8,7 +8,8 @@ import type { Evidence } from '../../scripts/codex.ts';
 
 export function ingest(p: Project, messages: Evidence[]) {
   const known = new Map(p.sources.map((x) => [x.id, x]));
-  let added = 0;
+  let added = 0,
+    backfilled = 0;
   for (const m of messages) {
     if (m.kind === 'report') continue;
     const id =
@@ -21,16 +22,20 @@ export function ingest(p: Project, messages: Evidence[]) {
     const old = known.get(id);
     if (old) {
       requireThat(
-        old.text === m.text && old.kind === m.kind,
+        old.chat === m.thread && old.text === m.text && old.kind === m.kind,
         'Previously recorded evidence changed',
       );
+      if (old.at === null && m.at !== null && !m.thread.startsWith('claude:')) {
+        old.at = m.at;
+        backfilled++;
+      }
     } else {
       p.sources.push(entry);
       known.set(id, entry);
       added++;
     }
   }
-  return added;
+  return { added, backfilled };
 }
 
 export function importSample(s: Workspace) {

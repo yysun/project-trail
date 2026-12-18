@@ -119,7 +119,7 @@ type ProjectHistory = {
   messages: Evidence[];
 };
 
-function extract(item: RecordValue): Pick<Evidence, 'kind' | 'text'> | null {
+export function extractCodexItem(item: RecordValue): Pick<Evidence, 'kind' | 'text'> | null {
   if (
     item.type === 'agentMessage' &&
     item.phase === 'final_answer' &&
@@ -226,7 +226,7 @@ export async function inventory(roots: string[], rpc: Rpc): Promise<ProjectHisto
           if (keys.has(key)) continue;
           keys.add(key);
           try {
-            const value = extract(item);
+            const value = extractCodexItem(item);
             if (!value) continue;
             const at = typeof item.startedAtMs === 'number' ? item.startedAtMs : null;
             if (at === null) result.gaps++;
