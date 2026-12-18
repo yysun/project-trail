@@ -25,8 +25,8 @@ The user's !! correction changes the empty-state scenario. The actual migration 
 - [x] Read local Codex project roots and interactive thread directories plus Claude project keys, history project fields and first transcript cwd. List existing directories by canonical path, including non-Git folders. Skip missing or unsafe inputs and signal partial coverage. Do not execute a provider, write on discovery or send absolute paths, message contents or settings to the browser. Keep discovery separate from static examples. Refresh the inventory without scanning histories on every workspace poll.
 - [x] Keep named links and library IDs intact. Return opaque identities for discovered folders. Show provider labels, derived active intention badges including shared scopes, and Add group even when empty. Search and open discovered cards. Saving a group with selected discovered members can register only those members, after validation by the server against current discovery. Retain rejection of arbitrary path registration and stale writes. Cover changes in tests and docs.
 ### 5. Verify the user journey
-- [ ] TT run npm run check.
-- [ ] ET run .docs/tests/test-library-projects-home.md against isolated data in the in-app browser and record results.
+- [x] TT run npm run check.
+- [x] ET run .docs/tests/test-library-projects-home.md against isolated data in the in-app browser and record results.
 
 AR risk: non-low — changes the default Studio route and exposes live library grouping on the home screen.
 AR review round: 1; reviewer: new
@@ -66,7 +66,7 @@ This correction reopens discovery, documentation and verification. AR/CR/VR inva
 - [x] Reuse server discovery, read-only provider scans and polling. Separate absent paths from access failures. Cache only counts and stable opaque identities, combine by original message and chat identity. Hide empty archives. Keep registration paths and examples separate.
 - [x] Add reversible revision-checked links via validated CLI batch and Studio opaque selections. Check current directory and historical eligibility at save. Ignore associations when the old folder returns. Include missing roots only for confirmed links in explicit CLI history reads. Reuse canonical evidence identity. Reconcile numeric snapshot and live evidence only for unambiguous matching kind, normalized text, project and minute. Preserve stored citations, never delete duplicates or change decision records. Test replay, collisions and provider boundaries.
 - [x] Connect historical summary, archived list, search and link/unlink controls to the real Projects page. Update README and skill. Test the earlier uncommitted human counts, search and styling in scope.
-- [ ] Rehearse the confirmed batch against isolated state, check real associations, then apply once using the CLI. Compare all original library data and verify Studio. Preserve remaining uncertain paths for explicit review. TT/ET as above.
+- [x] Rehearse the confirmed batch against isolated state, check real associations, then apply once using the CLI. Compare all original library data and verify Studio. Preserve remaining uncertain paths for explicit review. TT/ET as above.
 
 AR risk: non-low — historical associations affect private history scope, evidence deduplication and stored links.
 AR review round: 4; reviewer: reused
@@ -77,3 +77,19 @@ SS probe confirmed the missing llm-router path works alongside agent-world-runne
 SS bf29989 — pending human-only filters, search and highlighting. npm run check passed with 57 tests and the prior in-app browser verified both real provider totals, search persistence and absence of the overlapping Saved row.
 
 SS focused checks passed for discovery, manual link/undo, identity overlap, numeric snapshot reconciliation and CLI replay. An isolated in-memory copy of revision 1 passed validation with eight proposed links contributing 376 human messages to five current folders. Removing those links reproduced the complete original data. The evidence includes one documented rename with a matching commit, two prior workspace checkouts with matching remote and commits, one nested path with ten matching commits, three Git worktrees with matching commits or recorded SHA and a provider worktree under the current repository. Other candidates stay unlinked.
+
+SS 7fea06c — type check and 14 focused tests passed.
+CR risk: non-low — cross-project evidence scope and persistent historical folder links.
+CR review round: 4; reviewer: reused
+CR blocked: distinct requests can disappear across refreshes.
+
+SS 5ef1a52 — retained provider IDs on import and deduplicated the analysis view. A new test brings the same wording in two chats across separate reads and confirms ambiguity cannot suppress either request. All four archive tests passed.
+
+CR risk: non-low — historical folder scope and persistent citation identity.
+CR review round: 5; reviewer: reused
+
+Independently retested the original failure at `5ef1a52`. Separate reads retained both distinct provider identities and the snapshot citation. Replay added zero, Claude evidence stayed separate, and changed citation text was rejected. All four archive tests passed. No personal data changed.
+
+CR fixed: retained exact provider identities and deduplicated only the analysis view; rerun result passed
+
+The installed CLI saved the eight rehearsed links in a single revision-checked write. The original state matched the rehearsal digest. Full state comparison passed after allowing only revision 1 → 2 and the exact links. TT passed type checking, 61 tests and production build. ET passed in the in-app browser on the disposable library and the live home page. See scenarios 7 and 8 for results.
