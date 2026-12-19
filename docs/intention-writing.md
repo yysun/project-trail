@@ -8,9 +8,22 @@ A reader comes back after weeks away. They remember a problem but may have forgo
 | **Where it stands** | What can I rely on now? | The best-supported answer and any limit that changes the next step. |
 | **How it evolved** | How did we get here? | The original concern, what challenged it and what changed or held steady for the people involved. |
 
+## Read the evidence once for all three fields
+
+Discover goals from human messages and requirements. Once a goal is identified, use the same available evidence for all three fields. Respect the requested scope, including chat-only reviews.
+
+| Evidence | What it can establish |
+| --- | --- |
+| Human messages | The person’s request, corrections and explicit acceptance of a particular result. |
+| Requirements (REQ) | What the team intended, which constraints applied and which earlier plans changed. A team goal can stand on its own without a personal request. |
+| Completion reports (Done) | What was checked, on which version, in which setting and with what limits. |
+| Local Git messages | When a change was recorded and whether later work revised or reversed it. A commit alone cannot prove deployment. |
+
+Follow the dates and distinguish parallel versions. If the team changed its approach, describe the team’s choice. Only the person’s own words can establish a change in what they wanted or accepted. When a source is missing, use what remains and state any uncertainty that affects the reader’s next move.
+
 ## Title
 
-- What was someone trying to accomplish across these messages?
+- What was someone trying to accomplish across the available records?
 - Which detail would help them distinguish this intention from the one beside it?
 - Does the wording still fit after a reversal? Could a reader mistake a retired plan for a new instruction?
 
@@ -24,11 +37,7 @@ Read the titles as a list. Keep the user's own title if they chose one. Otherwis
 
 Lead with the answer. If a decision specifies which options remain, name them. A request supports saying what someone asked for. A prototype supports saying what happened in that test. A decision to release does not prove that anyone received the release. If the record is silent, distinguish what is unknown from what the user has yet to decide.
 
-For every established goal, read all three fields against the same available chats, requirements, Done reports and Git messages. A title should still identify the goal after a reversal. A requirement can establish a team goal without a personal request. Use the latest applicable result to check the summary and keep the route to it in the history.
-
 ## How it evolved
-
-For a personal history, read the person's requests and corrections first. Then check the relevant requirements, Done reports and Git messages. Include the changes that explain what became possible, what failed or why a constraint mattered. If the team changed its implementation, say who made the change. Only the person's own words can establish a change in what they wanted or accepted.
 
 - Who had the original problem? How did they first try to solve it?
 - Which experience, constraint, correction or failed attempt changed their understanding?
@@ -36,6 +45,8 @@ For a personal history, read the person's requests and corrections first. Then c
 - What did that mean for the person using the result? Which trade-off still matters?
 
 For a substantial history, follow the problem first, then the ambition. An intermediate step belongs when it explains why the next choice mattered. One clear decision can take one sentence. Let the evidence determine the length. Write naturally in the reader’s language and preserve the user's preferred wording. Never invent a motive to connect events.
+
+Keep a project event when it explains a choice, a consequence or a constraint. Leave routine verification details, document paths and commit hashes in supporting evidence.
 
 ## Worked example
 
