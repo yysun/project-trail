@@ -48,7 +48,7 @@ test('group report counts a shared goal once, attributes owners and excludes pri
     proposal: {
       title: 'Suggested',
       ids: ['1'],
-      decision: 'Run <script>',
+      decision: 'Continue immediately <script>',
       summary: 'Example & goal',
       area: 'Features',
       category: 'Sharing',
@@ -77,12 +77,16 @@ test('group report counts a shared goal once, attributes owners and excludes pri
     'latest',
     'Edited &lt;title&gt;',
     'Your decision · Paused',
-    'Run &lt;script&gt;',
+    'Continue immediately &lt;script&gt;',
     'Curated · Prototype',
     'Connections',
   ])
     assert.ok(html.includes(expected), expected);
-  assert.doesNotMatch(html, /private|<script>|Suggested · Survived/);
+  assert.match(
+    html,
+    /Your decision · Paused[\s\S]*Analysis · Suggested · Survived[\s\S]*Continue immediately/,
+  );
+  assert.doesNotMatch(html, /private|<script>/);
 });
 
 test('manual, alternate and empty scopes stay distinct even without dates', () => {

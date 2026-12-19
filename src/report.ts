@@ -54,6 +54,7 @@ function narrative(i: Intention) {
       ? 'Curated · ' + t.status
       : '';
   return `<div class="r-outcome">${esc(outcome(i))}${recorded ? '<span>' + esc(recorded) + '</span>' : ''}</div>
+    ${decisionOf(i) && i.proposal ? '<strong>Analysis' + (i.suggestedOutcome ? ' · Suggested · ' + esc(i.suggestedOutcome) : ' proposal') + '</strong>' : ''}
     ${summary ? '<p>' + esc(summary) + '</p>' : ''}
     ${history && history !== summary ? '<p class="r-history">' + esc(history) + '</p>' : ''}
     ${change.length ? '<p class="r-history">' + esc(change.join(' → ')) + '</p>' : ''}

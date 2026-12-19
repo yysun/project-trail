@@ -530,11 +530,13 @@ export function mountWorkspace(root: HTMLElement, key: string, navigate: (path: 
       const previous = document.title;
       preview.innerHTML = `<div class="r-tools"><button id="pt-return">${icon('back')}Back to board</button><span>Full scope · Source prompts excluded</span><button class="primary" id="pt-print">Print / Save as PDF</button></div>
         <div class="r-paper">${reportHtml(title, members, label, items, s.overview!)}</div>`;
-      root.append(preview);
+      // Remove the private board from the printable document independently of CSS.
+      const board = [...root.childNodes];
+      root.replaceChildren(preview);
       document.title = title + ' - Project intentions';
       button('print', () => window.print());
       button('return', () => {
-        preview.remove();
+        root.replaceChildren(...board);
         document.title = previous;
         root.querySelector<HTMLElement>('#pt-export')?.focus({ preventScroll: true });
         window.scrollTo(0, scroll);

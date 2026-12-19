@@ -1,7 +1,4 @@
 /* Preview only the report, even when the underlying board is displaying private prompts. */
-#localWorkspace:has(> #pt-report) > :not(#pt-report) {
-  display: none;
-}
 .r-tools {
   position: sticky;
   top: 0;
