@@ -4,10 +4,10 @@ A returning developer can miss a request buried in chat. Requirements helped loc
 
 ## Acceptance
 
-- [ ] Default project and group discovery uses human messages and relevant .docs/reqs Markdown. Without REQ, chats suffice. Respect explicit evidence limits. Discover intentions without listing, searching or reading Done or Git history, including when requirements are absent.
-- [ ] Use .docs/done and local Git messages only for a concrete verification question about an identified goal. Limit reads by story, outcome or revision across relevant selected members. Preserve missed, partial, conflicting or reversed results. No new intentions from those reads.
-- [ ] Use REQ to surface overlooked human requests and intended checks. Resolve superseded requirements, separate unsupported team scope, and preserve owner-local human citations and existing decisions. A checkbox, DD, GC or technical verdict cannot supply acceptance. Require explicit endorsement at the stated scope.
-- [ ] Apply the same boundaries during independent review and recheck. Preserve privacy, report coverage and incomplete reads, handle oversized inputs, and keep lookup, import, Memory, editing, persistence and exports unchanged. Document and verify the correction on isolated cases including PMS3.
+- [x] Default project and group discovery uses human messages and relevant .docs/reqs Markdown. Without REQ, chats suffice. Respect explicit evidence limits. Discover intentions without listing, searching or reading Done or Git history, including when requirements are absent.
+- [x] Use .docs/done and local Git messages only for a concrete verification question about an identified goal. Limit reads by story, outcome or revision across relevant selected members. Preserve missed, partial, conflicting or reversed results. No new intentions from those reads.
+- [x] Use REQ to surface overlooked human requests and intended checks. Resolve superseded requirements, separate unsupported team scope, and preserve owner-local human citations and existing decisions. A checkbox, DD, GC or technical verdict cannot supply acceptance. Require explicit endorsement at the stated scope.
+- [x] Apply the same boundaries during independent review and recheck. Preserve privacy, report coverage and incomplete reads, handle oversized inputs, and keep lookup, import, Memory, editing, persistence and exports unchanged. Document and verify the correction on isolated cases including PMS3.
 
 ## Boundaries
 

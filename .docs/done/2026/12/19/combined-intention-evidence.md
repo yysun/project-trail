@@ -1,30 +1,30 @@
-# Combined intention evidence
+# Discover intentions from chat and requirements
 
 ## Summary
 
-On a requested analysis or refresh, ProjectTrail now drafts one history from the selected chats, local done reports and Git messages. It looks for overlooked requests across group members and distinguishes what changed, what was checked and what the user approved. Reports and Git are optional. The independent review uses the same evidence.
+ProjectTrail uses human messages and relevant requirements to find intentions. Without requirements it works from chat alone. For **Where it stands**, an identified goal and a specific question can trigger a targeted check of a Done report or local Git messages. The reviewer follows the same boundary. Only human evidence can establish personal acceptance.
 
 ## Verification
 
-AR risk: non-low — Default analysis expands access to private local project records across group members.
-AR review round: 1; reviewer: new
+AR risk: non-low — The correction changes which private records discovery and verification may read.
+AR review round: 2; reviewer: reused
 
 AR passed: no blocking architecture flaws
 
-CR risk: non-low — Intention analysis adds access to private local repository records.
-CR review round: 2; reviewer: reused
+CR risk: non-low — The correction changes access to private repository records during analysis.
+CR review round: 3; reviewer: reused
 
-CR fixed: restored Memory-only scope and removed replay answers from installed prompts; rerun result passed
+CR passed: no major findings
 
-VR risk: non-low — Intention analysis adds access to private local project records.
-VR review round: 1; reviewer: reused
+VR risk: non-low — The corrected workflow changes when the agent may read private project records.
+VR review round: 2; reviewer: reused
 
-1. **Complete.** The installed skill combined Client chat and report evidence with Server commits. Missing reports and empty folders yielded narrower claims. Source limits and provider gaps were checked by inspection.
-2. **Complete.** The preview reconciled duplicates and a rollback without treating DD or GC as approval. The PMS3 sample preserved the format-only approval, unverified SQL coverage and distinction between 21 launches and one isolated write and readback.
-3. **Complete.** The preview retained the receipt request, separated unmatched tax work and kept structured citations human-only. All final report paths and commit references matched the frozen inputs. Independent review caught both injected overclaims and cleared the corrected draft after two rechecks.
-4. **Complete.** The scope test excluded outside report content. Inspection confirmed paging, conflict handling, Memory and lookup limits. Both quick starts and the reference document the reads. The library revision and selected Git states were unchanged. No CLI, storage or export code changed.
+1. **Complete.** Recorded discovery reads used chats and relevant requirements only. With no requirements, chat sufficed. Discovery accessed neither Done nor Git history.
+2. **Complete.** A targeted status question led to a matching report and filtered commits. The preview retained the rollback, collapsed duplicate claims and excluded unrelated work. The PMS3 replay distinguished 21 launches from one backend write and readback. SQL coverage remained unconfirmed.
+3. **Complete.** The preview excluded superseded and unsupported scope, retained owner-local human citations and limited approval to the layout or format. Checkboxes, DD, GC and technical checks supplied no broader acceptance.
+4. **Complete.** Independent review used discovery evidence first, caught both planted overclaims and cleared the corrected preview. Outside records were excluded. Library revision and real project Git states stayed unchanged. Source limits, paging, provider gaps and non-analysis routes were checked by inspection. Both quick starts and the reference match the installed skill.
 
-All plan tasks are complete. CR passed after correction. `npm run check` passed with 87 tests and both builds. The PMS3 replay covered ten records in preview mode.
+All plan tasks are complete. CR passed. `npm run check` passed all 87 tests, type checking and both builds. Verification used isolated previews, including 12 PMS3 records. No proposals were saved.
 
 VR passed: all acceptance criteria complete
 
@@ -32,4 +32,4 @@ VR passed: all acceptance criteria complete
 
 [Scenarios](../../../../tests/test-combined-intention-evidence.md) · [Plan and evidence](../../../../plans/2026/12/19/plan-combined-intention-evidence.md)
 
-The agent performs the reading on request. There is no background import or repository evidence store. Large-input handling was inspected, not load-tested. The replay made no saved proposals.
+This correction changes the installed workflow. No CLI, library or Studio changes were required. The replay did not measure token savings or exercise a full-history load.
