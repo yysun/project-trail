@@ -102,6 +102,16 @@ If you skipped the optional shorthand, replace `trail` with `node "$HOME/.agents
 
 A read collects evidence for later analysis. It never runs inference. Check `providers.codex.status` and `providers.claude.status` before interpreting counts. An `ok` scan can have zero matching chats, skipped records or gaps. An `unavailable` source contributes no new records. The other source can still import successfully. If neither source is available, the command fails before writing. The `sources` list includes earlier evidence even if a chat has disappeared.
 
+### What an intention analysis reads
+
+On an explicit analysis or refresh, the agent reads human messages alongside local Git commit messages and Markdown reports under `.docs/done/` when available. A group analysis follows work across the selected folders. The agent drafts once from the combined evidence, then checks the draft against those same records with a separate reviewer. A chat-only request or a supplied packet limits the sources. Ordinary lookups and history imports do not collect repository evidence.
+
+A commit can explain what changed. A report can show which tests ran, where and on which version. The agent checks later reversals and gaps. For example, opening an export menu does not establish that a downloaded file contains the right data. Missing reports leave the agent free to use chats and Git. The agent reports any limits on coverage.
+
+Only a human message can anchor a personal intention or approve a specific result. RPD commands such as DD and GC help locate the end of a task. They say nothing by themselves about whether the result was accepted. Team work without a matching request stays separate from saved proposals.
+
+The agent reads the checked-out branch’s local history through its current commit, without fetching. Report paths and commit hashes can appear in supporting evidence on authorized saves. The library does not import the underlying reports or Git log. See the [analysis instructions](../skills/project-trail/SKILL.md#read-the-evidence-together).
+
 ### Recover history after a move
 
 On Projects, expand the historical folder summary. Under **Archived projects**, verify the old checkout’s identity, then choose **Link to project**. Similar names alone are insufficient. Linking updates the card totals. The next explicit history read includes the missing folder. If it returns, the link becomes inactive. **Unlink** preserves imported evidence and decisions.

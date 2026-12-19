@@ -82,6 +82,8 @@ ProjectTrail can [import history](docs/reference.md#import-history) from either 
 
 If one source is unavailable, ProjectTrail imports from the other and reports the gap. If neither is available, your saved history stays unchanged.
 
+When you ask for an [intention analysis](docs/reference.md#what-an-intention-analysis-reads), your agent reads chats together with available local Git commit messages and `.docs/done/` reports in the selected projects. Only human messages establish what you wanted or accepted. Ask for chat only to exclude repository evidence.
+
 **One project**
 
 > Use ProjectTrail to read Client’s chat history and suggest intentions. Show the messages behind each suggestion.
