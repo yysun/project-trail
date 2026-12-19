@@ -68,7 +68,15 @@ Separate a change of intent from a clearer statement of an old aim or a new way 
 
 Read the [narrative examples](references/narrative-examples.md) before drafting. Write directly in the requested language or the project's working language. Use its own rhythm, vocabulary and transitions. Apply the same standard to engineering, features and exploration.
 
-**Where it stands** (`summary`) gives today's scope, who it serves and its limits. Distinguish a request or prototype from verified behavior.
+**Title** (`title`) helps readers find the intention at a glance. Read the whole thread, then name the specific goal, choice or question in words the reader would recognize. Keep the detail that distinguishes it from nearby goals, including both sides of a trade-off when they define the problem. For a dropped plan, name the original ambition without making it sound like a current instruction. Leave the original wording in the cited prompts. Respect titles the user set and keep a good title when it still fits.
+
+**Where it stands** (`summary`) helps a returning reader decide what they can rely on. Ask three questions in every language.
+
+- What has actually been achieved or decided? Check later corrections and reversals. Use the user's words for intent and direct evidence for delivery. A request, a chosen direction, a prototype and a verified release support different claims. Neither the status label nor an earlier summary proves delivery.
+- What can someone do now, and where? Lead with the practical result at the evidence cutoff. Name the person, environment or version when it changes the answer. If the choice is which options to keep, name them. A count alone loses the decision. For a retired approach, say what stopped and give the supported alternative if known.
+- What limit changes the reader's next move? State the consequential exception, missing check or exact choice still open. If the record ends at a request, describe that request without promising availability. When the record is ambiguous, say what you cannot confirm. The user may already have decided.
+
+Use these questions to select facts. Write one natural, self-contained paragraph in the row's language. One sentence can settle a simple decision. Keep an accurate summary that already works. Leave the path to this point to **How it evolved** and routine verification detail to the supporting evidence.
 
 **How it evolved** (`decision`) reads like a short retrospective. For a substantial history, try two movements.
 
@@ -97,7 +105,9 @@ Assess the outcome separately from the narrative. A capability can survive while
 
 ### Challenge
 
-- Hide the supporting evidence and read both columns together. What does the narrative add to the summary? Can a reader explain what mattered, what changed or endured, and why the result mattered to someone? Revisit brief replies and corrections when a pivotal detail is missing.
+- Scan the titles together without the other columns. Could two titles trade places? Would either mislead someone about a reversal? Read each title with its summary and cut repetition while keeping the summary useful on its own.
+- Hide the status and history. What would someone try after reading the summary alone? Verify that the wording supports that action at the stated scope. Remove generic caveats and restore any limit that would change the answer.
+- Read **Title → Where it stands → How it evolved** as one row without the status or evidence notes. Does the summary answer the title, and does the history explain how that same intention reached its present position? Revisit brief replies and corrections when a link is missing. Have the reviewer repeat this check even when only one field changes.
 - Read the narrative aloud in its language. Rewrite any passage that sounds like a meeting log, a list of features or a literal translation. Keep concrete actions and the user's distinctive terms. Remove duplicate proposals.
 - Check that every cited message directly supports its claim. Read corrections in context, distinguish quoted material from the user's position and avoid including neighboring messages just because they are adjacent. Seek evidence that could overturn the interpretation.
 - Separate proposals, decisions, acceptance and delivery. The latest implementation alone cannot settle intent. Cite acceptance only for the specific result and revision the user explicitly kept. Permission to proceed, partial praise and silence are insufficient. Distinguish a prototype, a reported result and a verified release. Name the evidence and its limits, or state what is missing.

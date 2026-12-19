@@ -35,6 +35,8 @@ The export runs locally. It excludes raw messages, chat metadata and edit notes.
 
 ### When to refresh an analysis
 
+[Writing an intention](intention-writing.md) explains the questions behind the title, **Where it stands** and **How it evolved**, and how to review the three together.
+
 The board and PDF calculate layout and counts from saved records. Restart a running Studio after updating the skill and reopen the PDF preview. No analysis or data migration is required.
 
 **How it evolved** displays the curated conclusion or analyzed decision up to the first blank line, with inline prompt references removed. A single line break separates paragraphs on the board and in the PDF. Open the intention to see supporting evidence and edit history. If an older analysis repeats the current summary or leaves the turning point in the supporting evidence, refresh just that intention using its saved messages and existing ID. A curated conclusion continues to take precedence over a new proposal.

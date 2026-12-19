@@ -1,3 +1,23 @@
+# Title and Where it stands
+
+These fictional examples show how the evidence changes what a reader can rely on. Write in the project's language. Vary the length with the decision.
+
+### Resume an episode when the listener is ready
+
+Listeners can press Play to pick up where they paused. The saved position stays on that phone.
+
+### 一组照片的图注能否由多人一起修改？
+
+在试用版里，编辑可以先改好图注，再一次性提交整组照片。团队还没决定是否允许多人同时修改同一组图注。
+
+### Conservar las respuestas sin conexión
+
+El equipo quiere probar si el teléfono puede conservar las respuestas cuando se corta la conexión.
+
+### Footnotes in exported proofs
+
+The editor wants footnotes in exported proofs. No sample export has been checked yet.
+
 # How it evolved
 
 Read for the connection between a practical problem and what people ultimately wanted. Use each project's own evidence and language. The examples illustrate voice and pacing. They supply no facts about another project.
@@ -26,6 +46,8 @@ Here the goal held steady. The proposed next test is where the evidence ends.
 
 ## A single request · English
 
-The editor asked to keep footnotes in the exported proofs. There is no record yet of a proof being checked.
+The editor asked to keep footnotes in the exported proofs.
+
+The title, summary and history all concern proofs. “The editor chose to keep footnotes in the print edition” would change both the decision and its scope. With only one request, a brief echo is more faithful than an invented backstory.
 
 In a saved decision, separate visible paragraphs with one newline. A blank line starts the supporting evidence.
