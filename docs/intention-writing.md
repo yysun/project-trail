@@ -24,6 +24,8 @@ Read the titles as a list. Keep the user's own title if they chose one. Otherwis
 
 Lead with the answer. If a decision specifies which options remain, name them. A request supports saying what someone asked for. A prototype supports saying what happened in that test. A decision to release does not prove that anyone received the release. If the record is silent, distinguish what is unknown from what the user has yet to decide.
 
+For every established goal, read all three fields against the same available chats, requirements, Done reports and Git messages. A title should still identify the goal after a reversal. A requirement can establish a team goal without a personal request. Use the latest applicable result to check the summary and keep the route to it in the history.
+
 ## How it evolved
 
 For a personal history, read the person's requests and corrections first. Then check the relevant requirements, Done reports and Git messages. Include the changes that explain what became possible, what failed or why a constraint mattered. If the team changed its implementation, say who made the change. Only the person's own words can establish a change in what they wanted or accepted.
