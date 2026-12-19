@@ -1,6 +1,6 @@
 /* Studio layout, navigation and intention timeline. */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --ink: #202328;
   --soft: #59616c;
   --dim: #646c77;
@@ -8,7 +8,6 @@
   --bg: #f7f8fa;
   --paper: white;
   --hover: #eff1f5;
-  --shade: #f7f8fa;
   --accent: #394253;
   --wash: #edf0f5;
   --rail: #bac1cc;
@@ -370,6 +369,10 @@ dialog[open] {
   }
   .switch {
     background: #111317;
+  }
+  input::placeholder {
+    color: var(--dim);
+    opacity: 1;
   }
 }
 .repo select {

@@ -15,7 +15,7 @@
   font-size: 14px;
 }
 #localWorkspace .pt-link:hover {
-  color: #7541c6;
+  color: light-dark(#7541c6, #c5abff);
 }
 .pt-layout {
   padding-block: 18px 80px;
@@ -124,7 +124,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--shade);
+  background: var(--bg);
   border-radius: 15px 15px 0 0;
   min-height: 44px;
   font-size: 12px;
@@ -180,16 +180,16 @@
   border-radius: 40px;
 }
 .pt-status[data-action='accept'] {
-  color: #087663;
-  background: #e0f5ef;
+  color: light-dark(#087663, #78dbc5);
+  background: light-dark(#e0f5ef, #173f37);
 }
 .pt-status[data-action='pause'] {
-  color: #984808;
-  background: #fff0de;
+  color: light-dark(#984808, #ffb979);
+  background: light-dark(#fff0de, #493420);
 }
 .pt-status[data-action='reopen'] {
-  color: #6942b1;
-  background: #ede7fa;
+  color: light-dark(#6942b1, #c5abff);
+  background: light-dark(#ede7fa, #3a304f);
 }
 .pt-empty {
   display: grid;
@@ -200,14 +200,14 @@
   padding: 54px 20px;
 }
 .pt-empty > svg {
-  color: #8358db;
+  color: light-dark(#8358db, #c5abff);
   width: 40px;
   height: 40px;
 }
 .pt-empty code {
   padding: 10px 14px;
   border-radius: 8px;
-  background: var(--shade);
+  background: var(--bg);
   font-size: 13px;
   margin-bottom: 12px;
 }
@@ -250,7 +250,7 @@
 #localWorkspace form :is(input:not([type='checkbox']), select, textarea) {
   width: 100%;
   padding: 10px 12px;
-  background: var(--shade);
+  background: var(--bg);
   color: var(--ink);
   border: 1px solid var(--edge);
   border-radius: 9px;
@@ -277,12 +277,12 @@
   height: 16px;
   margin: 0;
   cursor: inherit;
-  accent-color: #7541c6;
+  accent-color: light-dark(#7541c6, #c5abff);
 }
 #localWorkspace [role='alert'],
 #localWorkspace [role='status'],
 #pt-remove {
-  color: #a73822;
+  color: light-dark(#a73822, #ff9985);
 }
 @media (max-width: 1000px) {
   .pt-board .gridrow {
@@ -403,7 +403,7 @@
   margin-top: auto;
   border-radius: 20px;
   padding: 4px 10px;
-  background: var(--shade);
+  background: var(--bg);
   color: var(--soft);
   font-size: 12px;
   line-height: 1.4;
