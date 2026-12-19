@@ -1,0 +1,12 @@
+# Team outcomes and localized reports
+
+1. Use an isolated v1 library. Create a team goal without chats, add a dated review and outcome via CLI. Verify list and show, then rename, pause and check the proposed outcome remains independent. Reject invalid outcome. Read the new record with the previous CLI. Check an English scope stays English.
+2. Open a Chinese scope in Studio. Select an area and outcome, including a team result. Check localized labels, matching rows, detail, and preserved selection keys. Export from a filtered view and verify full scope, grouped ordering, team flags, localized headings and counts, no raw notes.
+3. After authorized PMS3 update compare CLI readback against the frozen inventory. Check all 128 suggestions, original 66 personal records, prior edits, decisions and dates. Print the saved group to A4 landscape. Compare all 194 rows, totals and 12 monthly headings. Check page numbering, private evidence exclusion and visual layout.
+
+## Execution evidence
+
+- Isolated CLI round trip passed with Node 22.23.4. The old CLI from 213e297 read the updated team review and added a pause. New CLI list and show agreed, retained the outcome and reported zero sources. An invalid outcome failed. Bundled Studio showed both the pause and inferred outcome. English export retained Features and Survived, excluded the note and printed A4 portrait.
+- In-app Studio displayed all three Chinese areas. Filtering by 功能 returned 111, then 已被取代 returned two matching team records. Detail showed the correct localized area, inference and summary. Returning preserved filters. Export included 194 titles. The tab was restored to the full board.
+- Two independent reviewers checked the two halves of the frozen team inventory over three rounds. All previously cited reports and commits resolved. Revision-checked edits and CLI show readback verified one added review per team ID, unchanged earlier edits, owners, dates, group and personal records. No live system checks.
+- Separate local Chromium capture of the filtered Studio preview, using CSS page size. All 55 pages A4 landscape, page numbers complete, 12 month labels on every detail page. All 194 distinct titles, summaries, outcomes, histories and date stamps fit on their respective pages. All 128 team dates matched the first dated requirement. No private notes or raw report paths appeared. A visible narrative mentions the Done folder by name. Inspected the overview, first feature page, replacement example and final engineering page.
