@@ -104,13 +104,11 @@ A read collects evidence for later analysis. It never runs inference. Check `pro
 
 ### What an intention analysis reads
 
-On an explicit analysis or refresh, the agent reads human messages alongside local Git commit messages and Markdown reports under `.docs/done/` when available. A group analysis follows work across the selected folders. The agent drafts once from the combined evidence, then checks the draft against those same records with a separate reviewer. A chat-only request or a supplied packet limits the sources. Ordinary lookups and history imports do not collect repository evidence.
+For a requested analysis or refresh, the agent discovers goals from human messages and relevant Markdown requirements under `.docs/reqs/` in the selected projects. Chat alone works when requirements are absent. A requirement can help locate a missed request or define success. Only human messages establish personal intentions and acceptance. Checking a requirement or requesting DD or GC does not prove approval.
 
-A commit can explain what changed. A report can show which tests ran, where and on which version. The agent checks later reversals and gaps. For example, opening an export menu does not establish that a downloaded file contains the right data. Missing reports leave the agent free to use chats and Git. The agent reports any limits on coverage.
+For **Where it stands**, the agent can verify a specific claim about an identified goal. For example, if the user asks whether a podcast resumes on another device, the agent can check the matching `.docs/done/` report for a two-device test and search local Git messages for a later reversal. It distinguishes what changed, what was tested and what remains open. Discovery alone skips both sources.
 
-Only a human message can anchor a personal intention or approve a specific result. RPD commands such as DD and GC help locate the end of a task. They say nothing by themselves about whether the result was accepted. Team work without a matching request stays separate from saved proposals.
-
-The agent reads the checked-out branch’s local history through its current commit, without fetching. Report paths and commit hashes can appear in supporting evidence on authorized saves. The library does not import the underlying reports or Git log. See the [analysis instructions](../skills/project-trail/SKILL.md#read-the-evidence-together).
+A separate reviewer checks the same scoped records. Explicit chat-only requests exclude repository reads. A supplied packet limits the evidence unless you ask to supplement it. Ordinary lookups and imports leave repository records alone. The library can retain concise paths and hashes in supporting evidence on authorized saves. It does not import the documents or Git log. See [discovery sources](../skills/project-trail/SKILL.md#discovery-sources) and [targeted verification](../skills/project-trail/SKILL.md#verify-where-it-stands).
 
 ### Recover history after a move
 
