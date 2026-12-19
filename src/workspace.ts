@@ -78,8 +78,13 @@ async function api(query: string, body?: object) {
   if (!response.ok) throw Error(data.error);
   return data;
 }
+function inferredOutcome(outcome: string, zh: boolean) {
+  return (
+    '<small>' + esc(statusText({ status: outcome, attribution: 'AI inferred' }, zh)) + '</small>'
+  );
+}
 function evolutionHeading(outcome?: string, zh = false) {
-  return `<strong>${localLabel('How it evolved', zh)}</strong>${outcome ? ' <small>' + esc(statusText({ status: outcome, attribution: 'AI inferred' }, zh)) + '</small>' : ''}`;
+  return `<strong>${localLabel('How it evolved', zh)}</strong>${outcome ? ' ' + inferredOutcome(outcome, zh) : ''}`;
 }
 function suggestionDetail(decision: string) {
   const { text, evidence } = outcomeText(decision);
@@ -158,7 +163,7 @@ function detail(i: Intention, s: View) {
   return `<div class="pt-detail">
  ${relations.map((other) => `<a href="${trailLink(other.id)}">${i.mergedInto === other.id ? 'Merged into' : other.mergedInto === i.id ? 'Merged from' : i.splitFrom === other.id ? 'Split from' : 'Split out'} · ${esc(titleOf(other))}</a>`).join('')}
  <div class="pt-columns">
- <div>${team ? `<article><small>${esc(localLabel(team.area, zh))} · ${esc(team.category)} · ${activity!.counts} · ${activityStamp(activity!, false, zh)}</small><p>${esc(team.goal)}</p><h2>${localLabel('Where it stands', zh)}</h2><p>${esc(team.summary)}</p></article>` : historyDetail(i, s)}${
+ <div>${team ? `<article><small>${esc(localLabel(team.area, zh))} · ${esc(team.category)} · ${activity!.counts} · ${activityStamp(activity!, false, zh)}</small><p>${esc(team.goal)}</p><h2>${localLabel('Where it stands', zh)}</h2>${team.outcome && decisionOf(i) ? inferredOutcome(team.outcome, zh) : ''}<p>${esc(team.summary)}</p></article>` : historyDetail(i, s)}${
    v &&
    (!i.history ||
      v.decision !== i.history.track.outcome.conclusion ||
