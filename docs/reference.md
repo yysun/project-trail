@@ -14,6 +14,8 @@ Open [All intentions](http://127.0.0.1:43173/intentions) or choose a project or 
 | Why do the totals differ? | One prompt counts once in the header and once on each relevant intention. Worktrees can share a prompt. **Source prompts** lists it once under all matching projects. [Snapshot matches](#recover-history-after-a-move) retain the original citations. |
 | What did I decide? | Open the intention for its history, linked replacements and your edits. Use **Source prompts** to search saved messages. **Drafts** shows alternate groupings when available. |
 
+On the board, in **Across** comparisons and in PDF exports, intentions within a category run from earliest to latest by first dated prompt. If two start together, the one with the earlier last prompt comes first. Intentions without dated prompts come last.
+
 A generated proposal can suggest what you accepted. Only your edits record a personal decision. Requests alone cannot establish that a feature shipped. Check the implementation or test result separately.
 
 For `trail intention apply`, keep the three English area names and use `category` for a localized topic. The optional `outcome` uses the [five outcome names](product.md#how-to-read-an-ending). The CLI returns this as `suggestedOutcome` on the intention. A refresh without an outcome clears that suggestion. Curated histories and imported drafts keep their own labels.

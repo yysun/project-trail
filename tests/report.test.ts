@@ -135,3 +135,67 @@ test('analyzed intentions retain full text and suggestions without inferring acc
   assert.match(html, /1 undated/);
   assert.doesNotMatch(html, /Accepted|Your decision ·/);
 });
+
+test('the PDF lines up activity under shared dates between titles and outcomes', () => {
+  const item = { id: 'i-1', project: 'p', title: 'Review', edits: [], ids: ['1', '2'] };
+  const html = reportHtml('One', ['p'], () => 'One', [item], {
+    messages: [15, 16].map((day) => ({
+      project: 'p',
+      session: 0,
+      at: new Date(2026, 11, day).getTime(),
+    })),
+    citations: { 'i-1': [0, 1] },
+  });
+  const section = html.slice(html.indexOf('<table class="r-section"'));
+  assert.match(
+    section,
+    /<th>Intention · Prompts by day<\/th><th>.*Dec 15.*Dec 16.*<\/th><th>Where it stands/,
+  );
+  const [title, activity, outcome] = section.split('<tbody>')[1].split('</td>');
+  assert.match(title, /2 prompts · 1 session/);
+  assert.doesNotMatch(title, /Dec 15|chart|r-stamp/);
+  assert.match(activity, /class="chart"/);
+  assert.doesNotMatch(activity, /r-stamp/);
+  assert.match(outcome, /class="r-outcome"/);
+});
+
+test('the PDF sorts each category by first then last dated prompt, with undated rows last', () => {
+  const citations = {
+    Undated: [4],
+    OtherTopic: [0],
+    Later: [2],
+    Longer: [3, 1],
+    Earlier: [4, 1, 2],
+    SameDates: [1, 2],
+    NoSources: [],
+  };
+  const items: Intention[] = Object.keys(citations).map((id) => ({
+    id,
+    title: id,
+    project: 'p',
+    ids: [],
+    edits: [],
+    proposal: {
+      title: id,
+      area: 'Features',
+      category: id === 'OtherTopic' ? 'Alpha' : 'Zulu',
+      summary: 'Goal',
+      decision: 'Pending',
+      source: '1',
+      accepted: null,
+      ids: ['1'],
+    },
+  }));
+  const html = reportHtml('One', ['p'], () => 'One', items, {
+    messages: [0, 100, 200, 300, null].map((at) => ({ project: 'p', session: 0, at })),
+    citations,
+  });
+  assert.deepEqual(
+    [...html.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]),
+    ['Earlier', 'SameDates', 'Longer', 'Later', 'Undated', 'NoSources', 'OtherTopic'],
+  );
+  assert.deepEqual(
+    items.map((i) => i.id),
+    Object.keys(citations),
+  );
+});

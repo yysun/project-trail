@@ -25,7 +25,7 @@
   color: #20252d;
   background: white;
   margin: 18px auto;
-  padding: 14mm;
+  padding: 12mm 10mm 13mm;
   width: 210mm;
   font:
     9.5pt/1.35 Arial,
@@ -148,6 +148,7 @@
 .r-section {
   margin-top: 26pt;
   break-before: page;
+  line-height: 1.28;
 }
 .r-section h2 {
   display: flex;
@@ -171,17 +172,25 @@
   display: flex;
   align-items: center;
   text-align: center;
-  margin-right: 13pt;
 }
 .r-axis span {
   flex: 1;
   font-weight: 600;
 }
 .r-section td {
-  padding: 8pt 0;
+  padding: 7pt 0;
 }
 .r-section td:first-child {
-  padding-right: 13pt;
+  padding-right: 6pt;
+  vertical-align: middle;
+}
+.r-section .r-activity {
+  vertical-align: middle;
+  text-align: center;
+}
+.r-section td:last-child,
+.r-section thead tr:last-child th:last-child {
+  padding-left: 10pt;
 }
 .r-section h3 {
   font-size: 11pt;
@@ -205,13 +214,19 @@
 .r-history {
   margin-top: 4pt;
 }
-.r-owners,
+.r-meta,
 .r-stamp {
   color: #56616e;
   font-size: 8pt;
 }
-.r-section .chart {
-  margin: 6pt 0;
+.r-activity:has(.chart) {
+  background: linear-gradient(
+      to right,
+      transparent calc(50% - 0.5px),
+      #e9edf2 calc(50% - 0.5px) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    )
+    0 0 / calc(100% / var(--columns)) 100%;
 }
 .r-section .cell:before {
   display: none;
@@ -225,21 +240,23 @@
   padding: 0 2pt;
 }
 .r-stamp {
-  margin-top: 3pt;
+  margin-top: 5pt;
+  background: white;
 }
 @media screen and (max-width: 810px) {
   .r-paper {
     margin: 0;
     padding: 16px;
+    overflow-x: auto;
     width: 100%;
   }
   .r-tools span {
     display: none;
   }
-  .r-axis,
-  .r-section .chart {
-    display: none;
+  .r-section {
+    min-width: 660px;
   }
+
   .r-matrix :is(th, td) {
     font-size: 8pt;
     padding: 2pt;
@@ -248,7 +265,7 @@
 @media print {
   @page report {
     size: A4;
-    margin: 15mm 14mm 16mm;
+    margin: 12mm 10mm 13mm;
     @bottom-left {
       content: 'PROJECTTRAIL     /     PROJECT INTENTIONS';
       font: bold 7.5pt Arial;

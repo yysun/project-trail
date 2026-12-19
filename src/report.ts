@@ -4,7 +4,7 @@ import { areas } from './analysis.ts';
 import { decisionOf, ownersOf, titleOf, type Intention } from './core/trail.ts';
 import { icon } from './icons.ts';
 import { amount, chart, dateRange, esc, symbols, timeline } from './intention-board.ts';
-import { coverage, decisions } from './library-board.ts';
+import { coverage, decisions, promptOrder } from './library-board.ts';
 import type { Overview } from './server/overview.ts';
 
 const areaOf = (i: Intention) =>
@@ -71,6 +71,7 @@ export function reportHtml(
   const list = items.filter((i) => !i.draft && !i.mergedInto);
   const drafts = items.filter((i) => i.draft && !i.mergedInto).length;
   const axis = timeline(dates(data.messages));
+  const order = promptOrder(list, data);
   const aspects = ['Features', 'Exploration', 'Engineering', 'Other'].filter((a) =>
     list.some((i) => areaOf(i) === a),
   );
@@ -117,30 +118,38 @@ export function reportHtml(
   function entry(i: Intention) {
     const refs = data.citations[i.id].map((index) => data.messages[index]);
     const times = dates(refs);
-    const stamp = [
-      refs.length ? amount(refs.length, 'prompt') : 'No linked prompts',
-      dateRange(times),
-      refs.length !== times.length ? refs.length - times.length + ' undated' : '',
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    const sessions = new Set(refs.map((m) => m.session)).size;
+    const counts = refs.length
+      ? amount(refs.length, 'prompt') + ' · ' + amount(sessions, 'session')
+      : 'No linked prompts';
+    const undated = refs.length - times.length;
+    const range = axis.unit === 'day' ? '' : dateRange(times);
+    const stamp = [range, undated ? undated + ' undated' : ''].filter(Boolean).join(' · ');
     return `<tr><td>
       <div class="r-topic">${esc(topicOf(i))}</div>
       <h3>${esc(titleOf(i))}</h3>
-      <div class="r-owners">${esc(ownersOf(i).map(projectName).join(' · '))}</div>
+      <div class="r-meta">${counts}</div>
+      <div class="r-meta">${esc(ownersOf(i).map(projectName).join(' · '))}</div>
+      </td><td class="r-activity">
       ${axis.labels.length && times.length ? chart(axis.counts(times), axis.labels) : ''}
-      <div class="r-stamp">${esc(stamp)}</div>
+      ${stamp ? '<div class="r-stamp">' + esc(stamp) + '</div>' : ''}
       </td><td>${narrative(i)}</td></tr>`;
+  }
+  function categoryRows(items: Intention[]) {
+    return items.sort(order.byFirst).map(entry).join('');
   }
   return (
     overview +
     aspects
       .map(
-        (a, j) => `<table class="r-section" data-track="${aspectIndex(a)}">
-    <colgroup><col style="width:35%"><col></colgroup><thead><tr><th colspan="2"><div class="r-kicker">${esc(name)} &nbsp; / &nbsp; ${amount(sections[j].length, 'intention')}</div>
+        (
+          a,
+          j,
+        ) => `<table class="r-section" style="--columns:${axis.labels.length}" data-track="${aspectIndex(a)}">
+    <colgroup><col style="width:26%"><col style="width:25%"><col></colgroup><thead><tr><th colspan="3"><div class="r-kicker">${esc(name)} &nbsp; / &nbsp; ${amount(sections[j].length, 'intention')}</div>
     <h2>${icon(symbols[aspectIndex(a)] ?? 'path')}${esc(a)}</h2></th></tr>
-    <tr><th>${axis.labels.length ? `<div class="r-axis">${axis.labels.map((label) => '<span>' + esc(label).replace(/ (\d{4})$/, '<br>$1') + '</span>').join('')}</div>` : 'Intention'}</th><th>Outcome and history</th></tr></thead>
-    <tbody>${[...grouped(sections[j], topicOf).values()].flat().map(entry).join('')}</tbody></table>`,
+    <tr><th>Intention${axis.unit ? ' · Prompts by ' + axis.unit : ''}</th><th>${axis.labels.length ? `<div class="r-axis">${axis.labels.map((label) => '<span>' + esc(label).replace(/ (\d{4})$/, '<br>$1') + '</span>').join('')}</div>` : 'Dates'}</th><th>Where it stands</th></tr></thead>
+    <tbody>${[...grouped(sections[j], topicOf).values()].map(categoryRows).join('')}</tbody></table>`,
       )
       .join('')
   );

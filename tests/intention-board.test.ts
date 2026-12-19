@@ -8,7 +8,7 @@ import {
   timeline,
   topicBlock,
 } from '../src/intention-board.ts';
-import { coverage, statusLabel } from '../src/library-board.ts';
+import { coverage, promptOrder, statusLabel } from '../src/library-board.ts';
 import { change, emptyWorkspace, register } from '../src/core/trail.ts';
 import { overview } from '../src/server/overview.ts';
 
@@ -145,4 +145,27 @@ test('shared view escapes library text and keeps nonstandard intentions visible 
   assert.match(topic, /&lt;b title=&quot;goal&quot;&gt; &amp;/);
   assert.match(topic, /aria-controls="list-pt-0"/);
   assert.match(filters(['', 'Engineering'], 'All'), /All <span>2/);
+});
+
+test('project category priority survives chronological sorting of the intentions within it', () => {
+  const items = ['late', 'undated', 'early', 'tie'].map((id) => ({
+    id,
+    project: 'p',
+    title: id,
+    edits: [],
+    ids: [],
+  }));
+  const order = promptOrder(items, {
+    messages: [0, 10, 20, 30, null].map((at) => ({ at, project: 'p', session: 0 })),
+    citations: { late: [1, 3], undated: [4], early: [2, 4, 0], tie: [0, 1] },
+  });
+  items.sort(order.newestFirst);
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ['late', 'early', 'tie', 'undated'],
+  );
+  assert.deepEqual(
+    items.sort(order.byFirst).map((i) => i.id),
+    ['tie', 'early', 'late', 'undated'],
+  );
 });

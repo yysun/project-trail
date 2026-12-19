@@ -52,6 +52,32 @@ export function coverage(messages: Overview['messages']) {
     .join(' · ');
 }
 
+// Derive bounds once per scope. Citations can arrive out of order and include undated prompts.
+export function promptOrder(items: Intention[], { messages, citations }: Overview) {
+  const bounds = new Map<Intention, { first: number; last: number }>();
+  for (const item of items) {
+    let first = Number.MAX_VALUE,
+      last = -Number.MAX_VALUE;
+    for (const n of citations[item.id]) {
+      const at = messages[n].at;
+      if (at === null) continue;
+      first = Math.min(first, at);
+      last = Math.max(last, at);
+    }
+    bounds.set(item, { first, last });
+  }
+  return {
+    byFirst(a: Intention, b: Intention) {
+      const left = bounds.get(a)!,
+        right = bounds.get(b)!;
+      return left.first - right.first || left.last - right.last;
+    },
+    newestFirst(a: Intention, b: Intention) {
+      return bounds.get(b)!.last - bounds.get(a)!.last;
+    },
+  };
+}
+
 export function viewSettings() {
   return {
     aspect: 'All',
@@ -94,12 +120,9 @@ export function renderBoard(
   if (!separate) state.drafts = false;
   const list = items.filter((i) => !separate || !!i.draft === state.drafts);
   const projects = members.length > 1 ? members : [];
-  if (members.length === 1) {
-    // Surface the latest dated requests first.
-    const latest = (i: Intention) =>
-      citations[i.id].reduce((last, n) => Math.max(last, messages[n].at ?? -Infinity), -Infinity);
-    list.sort((a, b) => latest(b) - latest(a));
-  }
+  const order = promptOrder(list, data);
+  // Preserve the single-project category sequence, then order the rows inside each category.
+  if (members.length === 1) list.sort(order.newestFirst);
   if (!projects.includes(state.project)) state.project = '';
   const projectItems = list.filter((i) => !state.project || ownersOf(i).includes(state.project));
   const outcomes = [...new Set(projectItems.map(statusLabel))];
@@ -172,6 +195,7 @@ export function renderBoard(
     const branches = aspects(full);
     controls.hidden = branches.length > 1;
     if (controls.hidden) {
+      full.sort(order.byFirst);
       rows.innerHTML = `<button class="link" data-back>${icon('back')}Back to intentions</button>
         <div class="topicIntro"><h2 tabindex="-1">${esc(state.compare)}</h2><span class="total">${amount(full.length, 'intention')} · ${amount(new Set(full.flatMap((i) => citations[i.id])).size, 'distinct prompt')}</span></div>
         <div class="branches" style="--cols:${branches.length}">${branches
@@ -214,7 +238,7 @@ export function renderBoard(
         'pt-' + index,
         name,
         aspects(list.filter((i) => category(i) === name)),
-        group.map((i) => row(i)),
+        group.sort(order.byFirst).map((i) => row(i)),
         closed,
       );
     });
