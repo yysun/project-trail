@@ -128,7 +128,7 @@ function ending(i: Intention, action: ReturnType<typeof decisionOf>, outcome: Bo
   const successors = track?.successors?.map((s) => s.title).join(' · ');
   const open = track?.outcome.open;
   const body = [
-    text && `<span>${esc(text)}</span>`,
+    ...text.split(/\r?\n/).map((paragraph) => paragraph && `<span>${esc(paragraph)}</span>`),
     successors && `<span><strong>Superseded by</strong> ${esc(successors)}</span>`,
     open && `<span><strong>Still open</strong> ${esc(open)}</span>`,
     label

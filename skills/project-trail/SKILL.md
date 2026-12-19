@@ -45,7 +45,17 @@ The two history sources work independently. The Codex reader tries the running A
 
 ### Discover
 
-- Identify the earliest supported problem, who benefits and the distinctive behavior they wanted. Check later corrections and restatements. Follow explicit transfers, forks and changes in responsibility across dated messages. Shared names alone cannot establish continuity. Say when origins are independent or unclear.
+Before drafting in any language, answer five questions from the user's messages. Use these as working questions only. Keep the answers and the reasoning out of the saved fields.
+
+1. What problem did someone care about, and who would benefit?
+2. How did they first understand the problem? What would have counted as success?
+3. Which experience, constraint, correction or choice challenged that understanding? Find the evidence on both sides of the change.
+4. What did they come to want, clarify, rule out or keep? Check whether this aim was already present earlier.
+5. What became possible for someone, what did they give up, or which decision still matters?
+
+Separate a change of intent from a clearer statement of an old aim or a new way of pursuing it. A feature alone cannot establish a change of mind. Missing evidence is a reason to tell a smaller story. If the record starts midway through a project, name the phase and leave the origin open.
+
+- Follow explicit transfers, forks and changes in responsibility across dated messages. Shared names alone cannot establish continuity. Say when origins are independent or unclear.
 - For consequential choices, trace what prompted the change, alternatives considered, constraints, the choice and its cost. Include only supported details. Label inferred reasons and leave missing reasons unknown. Track conflicting goals, reversals and reopened questions. Retiring an implementation can leave its purpose intact.
 - Look for principles that explain multiple decisions. Support each with explicit intent or repeated choices and check for exceptions. Separate a reaffirmed principle from a speculative extension in the same message. A one-off preference is weak evidence for a general rule.
 
@@ -54,16 +64,26 @@ The two history sources work independently. The Codex reader tries the running A
 - Group by the outcome a returning reader could resume or evaluate. Keep attempts, fixes, tests and reversals together across chats and implementations. If one result can succeed while another fails, preserve both. Give a concern its own row when it needs an independent decision or check. Otherwise explain it in the existing row. Reuse the matching ID by intent, scope and evidence. Keep alternate drafts separate.
 - Give a supported founding idea a visible intention under **Product direction**. Name the distinctive behavior in the title. Describe the current direction in the summary. Trace the founding need, pivotal choice and any live trade-off in the decision text. Put shared principles where they explain choices. Keep packaging and cleanup separate from product direction.
 
+### Write the narrative
+
+Read the [narrative examples](references/narrative-examples.md) before drafting. Write directly in the requested language or the project's working language. Use its own rhythm, vocabulary and transitions. Apply the same standard to engineering, features and exploration.
+
+**Where it stands** (`summary`) gives today's scope, who it serves and its limits. Distinguish a request or prototype from verified behavior.
+
+**How it evolved** (`decision`) reads like a short retrospective. For a substantial history, try two movements.
+
+- First, follow the problem. Begin with the original concern and how the user approached it. Choose the experience or constraint that made the problem look different. Include an intermediate choice when it explains what followed.
+- Then follow the ambition. Show how a person's role, priorities or definition of success changed or became clearer. Bring it back to a concrete possibility, consequence, trade-off or remaining question.
+
+Let the record determine the shape. A steady goal can be one paragraph about what mattered through a change of approach. For a failed or abandoned idea, describe what was tried and what the user stopped pursuing. A single request may warrant one sentence. Preserve uncertainty. Never supply a realization, motive, causal link or happy ending to fill a gap.
+
+Use dates and technical detail only when they explain a consequential choice. Keep parallel developments distinct and preserve their chronology. Avoid repetitive transitions and feature lists. Follow the natural length of the language. Preserve preferred wording supplied by the user.
+
+Studio and the PDF display `decision` up to the first blank line. Use a single newline (`\n`) between narrative paragraphs, with no headings, status labels, IDs or review notes. Put **Supporting evidence** after a blank line (`\n\n`). Keep specific constraints, verification limits and cross-project citations there. Preserve structured citations.
+
+When refreshing a row, check the full decision, including the supporting evidence, against its cited messages. Recover missing choices from the project's saved messages and cite them. Reuse the existing ID. Limit the refresh to the requested rows.
+
 ### Classify direction
-
-Write the two Studio and PDF columns together. Each should answer a different question.
-
-- **Where it stands** (`summary`) describes the current capability or direction, who it serves and its limits. Distinguish a request or prototype from verified behavior.
-- **How it evolved** (the first paragraph of `decision`) tells the story in two or three short sentences. Start with the original intention and the problem it addressed. Identify the turning point, such as a test, constraint or correction, and explain why it mattered when the evidence gives a reason. End with the resulting direction, what survived or was dropped, or the specific choice still open. Keep the turning point in this paragraph even when the supporting detail goes below.
-
-If the goal held steady, say what later evidence reaffirmed it. If only the request is known, state what was requested and what remains unknown. Never invent a pivot, motive, sequence or resolution. Name any material outstanding check without implying that the direction is undecided.
-
-Write plain prose without column headings, status labels, prompt IDs, commit hashes or review notes. Put supporting evidence, including cross-project citations, after a blank line in `decision`. Studio shows it under **Supporting evidence** in the intention detail. Keep structured citations intact.
 
 | Suggested `outcome` | Evidence needed |
 | --- | --- |
@@ -73,11 +93,12 @@ Write plain prose without column headings, status labels, prompt IDs, commit has
 | Abandoned | The user explicitly stopped the work without a successor. Preserve a pause in `decision` and never infer abandonment from it. |
 | Unresolved | The evidence leaves the goal's direction unknown. State which choice is still open. A request alone or a proposed alternative cannot establish a decision. |
 
-For every `Unresolved`, ask whether the missing check could change the direction or only confirm how well the chosen approach works. Keep a supported direction when a test, release or user response is missing. If the goal itself is to decide whether the approach works, that missing test can leave it unresolved.
+Assess the outcome separately from the narrative. A capability can survive while the ambition behind it broadens. For every `Unresolved`, ask whether the missing check could change the direction or only confirm how well the chosen approach works. Keep a supported direction when a test, release or user response is missing. If the goal itself is to decide whether the approach works, that missing test can leave it unresolved.
 
 ### Challenge
 
-- Read each title, summary and first decision paragraph together. If the paragraph merely repeats the summary, recover the change or continuity from the sources. Can you tell what makes this project distinctive, why it changed and what remains undecided? Revisit the underlying messages, especially brief detours, corrections and requests with several concerns. A message can be cited while its main point is missing. Restore that meaning, reuse evidence across outcomes where warranted and remove duplicate proposals before submission.
+- Hide the supporting evidence and read both columns together. What does the narrative add to the summary? Can a reader explain what mattered, what changed or endured, and why the result mattered to someone? Revisit brief replies and corrections when a pivotal detail is missing.
+- Read the narrative aloud in its language. Rewrite any passage that sounds like a meeting log, a list of features or a literal translation. Keep concrete actions and the user's distinctive terms. Remove duplicate proposals.
 - Check that every cited message directly supports its claim. Read corrections in context, distinguish quoted material from the user's position and avoid including neighboring messages just because they are adjacent. Seek evidence that could overturn the interpretation.
 - Separate proposals, decisions, acceptance and delivery. The latest implementation alone cannot settle intent. Cite acceptance only for the specific result and revision the user explicitly kept. Permission to proceed, partial praise and silence are insufficient. Distinguish a prototype, a reported result and a verified release. Name the evidence and its limits, or state what is missing.
 
@@ -92,7 +113,7 @@ For a preview or read-only request, return the reconciled proposals and stop. Fo
 Submit one JSON object per owning project to `intention apply PROJECT` through stdin. Use the analyzed revision, then the revision returned by each write. Reconcile unrelated changes before retrying a conflict. Omit the intention ID only for a new goal. The CLI accepts only that project's source IDs in `ids`. Choose `source` for the decision or open question and include it and any `accepted` citation in `ids`. Preserve shared history. Reference pivotal evidence from other members by project and message ID in the decision text and verify it in its own project. Example shape:
 
 ```json
-{"revision":7,"intentions":[{"id":"i-existing","title":"Resume playback","summary":"Listeners can choose to resume the last episode from its saved position in the prototype.","ids":["s-request","s-test","s-choice"],"decision":"Listeners wanted to pick up where they left off without searching. When automatic playback surprised testers on launch, the team switched to a Resume button.\n\nThe test covered relaunching the app on one device.","source":"s-choice","accepted":null,"area":"Features","category":"Playback","outcome":"Survived"}]}
+{"revision":7,"intentions":[{"id":"i-existing","title":"Resume playback","summary":"The prototype remembers where listeners stopped on this device. They can tap Resume when they’re ready to keep listening.","ids":["s-request","s-test","s-choice","s-retest"],"decision":"Listeners kept losing their place. The first prototype picked up where they had stopped the moment they opened the app. That worked until someone opened it just to browse and the audio startled them.\nThe team had treated remembering a place and deciding when to play as one choice. The app could take care of the first. Listeners wanted the second for themselves.\n\nThe team replaced autoplay with a Resume button. In the retest, listeners could browse in silence or resume at the saved position on one device. Cross-device playback remains untested.","source":"s-choice","accepted":null,"area":"Features","category":"Playback","outcome":"Survived"}]}
 ```
 
 Keep Studio's exact `area` values in every language. Use `Features` for user capabilities, `Engineering` for implementation, reliability and release work, and `Exploration` for experiments and product choices. Put the topic in `category`. Localize titles, summaries and decisions.

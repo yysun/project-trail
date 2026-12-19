@@ -10,7 +10,7 @@ Open [All intentions](http://127.0.0.1:43173/intentions) or choose a project or 
 | --- | --- |
 | Which part changed? | Filter by Features, Engineering or Exploration. Expand a category. **Across** compares the whole category, including other outcomes. |
 | What happened to it? | **All outcomes** counts the labels under **Where it stands** for the current project, search and aspect. The default view also includes rows without an outcome and shows their count separately. **How it evolved** ends with your decision or, for an unreviewed analysis, **AI inferred**. A goal can show both **Survived** and **Accepted by you**. |
-| How did it get here? | **How it evolved** traces the original intention, the turning point and the resulting direction. If the evidence shows no change, it explains what held steady or remains unknown. |
+| How did it get here? | **How it evolved** traces what people originally wanted, which decisions changed or clarified that goal and what it meant for them. If only the approach changed, it explains what stayed important. |
 | When did it change? | Each row gives the date range and prompt counts by day, week, month, quarter or year. A filled circle marks the last active period. Undated prompts stay separate. |
 | Why do the totals differ? | One prompt counts once in the header and once on each relevant intention. Worktrees can share a prompt. **Source prompts** lists it once under all matching projects. [Snapshot matches](#recover-history-after-a-move) retain the original citations. |
 | What did I decide? | Open the intention for its history, linked replacements and your edits. Use **Source prompts** to search saved messages. **Drafts** shows alternate groupings when available. |
@@ -37,7 +37,7 @@ The export runs locally. It excludes raw messages, chat metadata and edit notes.
 
 The board and PDF calculate layout and counts from saved records. Restart a running Studio after updating the skill and reopen the PDF preview. No analysis or data migration is required.
 
-**How it evolved** displays the first paragraph of the curated conclusion or analyzed decision, with inline prompt references removed. Open the intention to see supporting evidence and edit history. If an older analysis repeats the current summary or leaves the turning point in the supporting evidence, refresh just that intention using its saved messages and existing ID. A curated conclusion continues to take precedence over a new proposal.
+**How it evolved** displays the curated conclusion or analyzed decision up to the first blank line, with inline prompt references removed. A single line break separates paragraphs on the board and in the PDF. Open the intention to see supporting evidence and edit history. If an older analysis repeats the current summary or leaves the turning point in the supporting evidence, refresh just that intention using its saved messages and existing ID. A curated conclusion continues to take precedence over a new proposal.
 
 ## Work from any repository
 

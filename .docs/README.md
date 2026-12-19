@@ -10,7 +10,7 @@ Code is the source of truth for behavior. Dated requirements, plans, tests, comp
 | --- | --- | --- | --- |
 | Product | Independent goals, evidence and acceptance across projects · `src/core/trail.ts`, `src/history.ts` | [Product decisions](../docs/product.md#how-to-read-an-ending) | current |
 | Studio | Board, dates, filters and direct links · `src/workspace.ts`, `src/*board.ts`, `src/core/routes.ts` | [Read the board](../docs/reference.md#read-the-board) | current |
-| CLI and Codex | Project scope, groups, edits and cited proposals · `src/cli/`, `scripts/build-skill.ts`, `skills/project-trail/` | [ProjectTrail skill](../skills/project-trail/SKILL.md) · [Intention review](../skills/project-trail/references/intention-review.md) | current |
+| CLI and Codex | Project scope, groups, edits and cited proposals · `src/cli/`, `scripts/build-skill.ts`, `skills/project-trail/` | [ProjectTrail skill](../skills/project-trail/SKILL.md) · [Intention review](../skills/project-trail/references/intention-review.md) · [Narrative examples](../skills/project-trail/references/narrative-examples.md) | current |
 | History | Discovery, folder links, imports, citations and missing dates · `src/server/`, `src/core/evidence.ts`, `src/core/deduplicate.ts`, `scripts/history.ts` | [Import history](../docs/reference.md#import-history) | current |
 | Library | Workspace, server identity, concurrent writes and recovery · `src/core/store.ts`, `src/server/runtime.ts` | [Storage and recovery](../docs/reference.md#storage-and-recovery) | current |
 | Development | Local server, tests and static build · `package.json`, `vite.config.ts`, `tests/` | [Development](../docs/reference.md#development) | current |

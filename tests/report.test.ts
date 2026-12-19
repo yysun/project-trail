@@ -168,7 +168,8 @@ test('analyzed intentions retain full text and suggestions without inferring acc
     proposal: {
       title: 'Check',
       summary: 'Long'.repeat(1000),
-      decision: 'Still open (#256, #257).\n\nPrivate evidence s-0a575db34d15bcdedf46bc70',
+      decision:
+        'Still open (#256, #257).\nReaders can now write <stories>.\n\nPrivate evidence s-0a575db34d15bcdedf46bc70',
       category: 'Test',
       area: 'Exploration',
       source: '1',
@@ -188,7 +189,7 @@ test('analyzed intentions retain full text and suggestions without inferring acc
   assert.match(summary, /class="status pending">Unresolved<\/span><\/span>$/);
   assert.match(
     evolution,
-    /class="ending"><span>Still open\..*class="attribution">AI inferred<\/span><\/span>$/,
+    /class="ending"><span>Still open\.<\/span><span>Readers can now write &lt;stories&gt;\.<\/span><span class="attribution">AI inferred<\/span><\/span>$/,
   );
   assert.doesNotMatch(html, /remaining gaps|Suggested outcome/);
   assert.match(html, /1 undated/);

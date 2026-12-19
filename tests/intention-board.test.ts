@@ -297,6 +297,13 @@ test('suggestions separate supporting evidence and keep the complete original fo
   const text = 'The test found 19 of 25 goals. Can we recover the rest?';
   const evidence = 'See Mac #281–285 and ' + id;
   assert.deepEqual(outcomeText(text + '\r\n\r\n' + evidence), { text, evidence });
+  const narrative = '读者按主题选材。\n读者也能成为作者。';
+  assert.deepEqual(outcomeText(narrative + '\n\n' + evidence), { text: narrative, evidence });
+  const legacy = 'Readers chose a story (#256).\r\nReaders could also write one (#257).';
+  assert.deepEqual(outcomeText(legacy), {
+    text: 'Readers chose a story.\r\nReaders could also write one.',
+    evidence: legacy,
+  });
   for (const [decision, expected] of [
     [
       'Use badges (#256, #257) and refresh on demand (#260, #261, #269).',
