@@ -26,6 +26,8 @@ Lead with the answer. If a decision specifies which options remain, name them. A
 
 ## How it evolved
 
+For a personal history, read the person's requests and corrections first. Then check the relevant requirements, Done reports and Git messages. Include the changes that explain what became possible, what failed or why a constraint mattered. If the team changed its implementation, say who made the change. Only the person's own words can establish a change in what they wanted or accepted.
+
 - Who had the original problem? How did they first try to solve it?
 - Which experience, constraint, correction or failed attempt changed their understanding?
 - Did the aim change, did it become clearer, or did someone find a different way to reach the same goal?
