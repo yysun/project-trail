@@ -123,8 +123,8 @@ function ending(i: Intention, action: ReturnType<typeof decisionOf>, outcome: Bo
     ? track.outcome.conclusion
     : !i.draft && i.suggestedOutcome && i.proposal
       ? i.proposal.decision
-      : (teamOf(i)?.goal ?? '');
-  const { text } = outcomeText(narrative ?? '');
+      : '';
+  const text = teamOf(i)?.goal ?? outcomeText(narrative ?? '').text;
   const label = action ? decisions[action] + ' by you' : track && decisionLabel(track);
   const successors = track?.successors?.map((s) => s.title).join(' · ');
   const open = track?.outcome.open;

@@ -126,8 +126,10 @@ export function teamOf(item: Intention) {
 }
 export function displayTitle(item: Intention) {
   const title = titleOf(item);
-  const label = teamOf(item)?.label;
-  if (!label || title.startsWith(label)) return title;
+  const label = item.edits.findLast((e) => e.team)?.team?.label;
+  if (item.proposal && label && title.startsWith(label))
+    return title.slice(label.length).trim() || item.proposal.title;
+  if (item.proposal || !label || title.startsWith(label)) return title;
   return label + (label.endsWith('】') ? '' : ' ') + title;
 }
 export function decisionOf(item: Intention) {

@@ -352,7 +352,7 @@ test('team origin survives a rename and changes area without publishing notes or
     area: 'Features',
     category: '排课',
     summary: '已在测试环境核对',
-    goal: '查看老师的班级',
+    goal: '查看老师的班级 #123\n\n核对 <课次>',
   };
   const edit = { type: 'edit', id, note: 'private-proof', team };
   const render = () =>
@@ -370,7 +370,8 @@ test('team origin survives a rename and changes area without publishing notes or
   assert.match(html, /Engineering/);
   assert.match(html, /【团队】查课/);
   assert.match(html, /已在测试环境核对/);
-  assert.match(html, /查看老师的班级/);
+  assert.match(html, /查看老师的班级 #123/);
+  assert.match(html, /核对 &lt;课次&gt;/);
   assert.doesNotMatch(html, /Features|Other|private-|【团队】【团队】/);
   p.sources.push({ id: 'm', chat: 'c', text: 'Check my class', kind: 'request', at: null });
   propose(s, p, [
@@ -388,6 +389,10 @@ test('team origin survives a rename and changes area without publishing notes or
   validate(s);
   assert.match(render(), /个人试用/);
   assert.match(render(), /查课/);
-  assert.doesNotMatch(render(), /Engineering|已在测试环境核对/);
+  assert.doesNotMatch(render(), /Engineering|已在测试环境核对|【团队】/);
   assert.throws(() => change(s, edit), /existing analysis/);
+  // The original title edit still contains the old flag when no user rename occurred.
+  s.intentions[0].edits.pop();
+  assert.match(render(), /查班/);
+  assert.doesNotMatch(render(), /【团队】/);
 });
