@@ -1,11 +1,11 @@
 // The local view owns no durable state. Pin edits to the revision the user actually saw.
-import { amount, dateRange, esc } from './intention-board.ts';
+import { amount, dateRange, esc, statusText } from './intention-board.ts';
 import {
   coverage,
   decisions,
   renderBoard,
   renderPrompts,
-  statusLabel,
+  statusInfo,
   viewSettings,
 } from './library-board.ts';
 import type { Overview } from './server/overview.ts';
@@ -25,6 +25,7 @@ import {
 } from './core/trail.ts';
 import type { Activity } from './server/activity.ts';
 import { reportHtml } from './report.ts';
+import { outcomeText } from './outcome-text.ts';
 import './workspace.css';
 import './report.css';
 
@@ -59,7 +60,7 @@ type View = {
 };
 const status = (i: Intention) => {
   const a = decisionOf(i);
-  return `<span class="pt-status" data-action="${a ?? ''}">${esc(statusLabel(i))}</span>`;
+  return `<span class="pt-status" data-action="${a ?? ''}">${esc(statusText(statusInfo(i)))}</span>`;
 };
 async function api(query: string, body?: object) {
   const response = await fetch('/api/trail' + query, {
@@ -72,6 +73,19 @@ async function api(query: string, body?: object) {
   if (!response.ok) throw Error(data.error);
   return data;
 }
+function evolutionHeading(outcome?: string) {
+  return `<strong>How it evolved</strong>${outcome ? ' <small>' + esc(statusText({ status: outcome, attribution: 'AI inferred' })) + '</small>' : ''}`;
+}
+function suggestionDetail(decision: string) {
+  const { text, evidence } = outcomeText(decision);
+  return (
+    (text ? '<p>' + esc(text) + '</p>' : '') +
+    (evidence
+      ? '<details><summary>Supporting evidence</summary><p>' + esc(evidence) + '</p></details>'
+      : '')
+  );
+}
+
 function historyDetail(i: Intention, s: View) {
   if (!i.history) return '';
   const { track: t, owners } = i.history;
@@ -123,7 +137,7 @@ function detail(i: Intention, s: View) {
     .map(
       (e) => `<article><small>${new Date(e.at).toLocaleString()}</small>
  ${e.action ? '<strong>' + decisions[e.action] + '</strong>' : ''}${e.title ? '<p>' + esc(e.title) + '</p>' : ''}${e.note ? '<p>' + esc(e.note) + '</p>' : ''}
- ${e.reviewed ? `<details><summary>Proposal at the time</summary><strong>${esc(e.reviewed.title)}</strong><p>${esc(e.reviewed.summary)}</p>${e.reviewedOutcome ? '<strong>Suggested outcome · ' + esc(e.reviewedOutcome) + '</strong>' : ''}<p>${esc(e.reviewed.decision)}</p><small>Source · ${esc(e.reviewed.source)}</small></details>` : ''}</article>`,
+ ${e.reviewed ? `<details><summary>Proposal at the time</summary><strong>${esc(e.reviewed.title)}</strong><p>${esc(e.reviewed.summary)}</p>${e.reviewedOutcome ? evolutionHeading(e.reviewedOutcome) : ''}<p>${esc(e.reviewed.decision)}</p><small>Source · ${esc(e.reviewed.source)}</small></details>` : ''}</article>`,
     )
     .join('');
   const relations = s.intentions.filter(
@@ -143,7 +157,7 @@ function detail(i: Intention, s: View) {
      v.title !== i.history.track.title ||
      v.summary !== i.history.track.summary)
      ? `<h2>${i.draft ? 'Saved analysis draft' : 'Analysis proposal'}</h2><article><small>${esc(v.area)} · ${esc(v.category)}</small>
- ${titleOf(i) !== v.title ? '<strong>' + esc(v.title) + '</strong>' : ''}<p>${esc(v.summary)}</p><strong>${i.suggestedOutcome ? 'Suggested outcome · ' + esc(i.suggestedOutcome) : 'Suggested decision'}</strong><p>${esc(v.decision)}</p>
+ ${titleOf(i) !== v.title ? '<strong>' + esc(v.title) + '</strong>' : ''}<p>${esc(v.summary)}</p>${i.suggestedOutcome ? evolutionHeading(statusInfo(i).attribution === 'AI inferred' ? undefined : i.suggestedOutcome) : '<strong>Suggested decision</strong>'}${i.suggestedOutcome ? suggestionDetail(v.decision) : '<p>' + esc(v.decision) + '</p>'}
  <small>Source · ${esc(v.source)}${v.accepted ? ' · Possible acceptance in ' + esc(v.accepted) : ' · No acceptance cited'}</small></article>`
      : ''
  }

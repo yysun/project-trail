@@ -35,7 +35,7 @@ test('group report counts a shared goal once, attributes owners and excludes pri
     status: 'Prototype',
     steps: [{ text: 'Plan', ids: [1, 2] }],
     ids: [1, 2],
-    outcome: { conclusion: 'Testing' },
+    outcome: { conclusion: 'Testing', open: 'Can the reader find it?' },
   } as Track;
   const goal: Intention = {
     id: 'i-1',
@@ -69,24 +69,79 @@ test('group report counts a shared goal once, attributes owners and excludes pri
     overview(s, g.id, true)!,
   );
   assert.equal(html.match(/<h3>/g)?.length, 1);
+  assert.match(html, /<strong>1<\/strong> Prototype/);
+  assert.doesNotMatch(html, /<strong>1<\/strong> Paused/);
+  const section = html.slice(html.indexOf('<table class="r-section"'));
+  const [identity, , summary] = section.split('<tbody>')[1].split('</td>');
+  assert.match(
+    identity,
+    /2 prompts.*<span class="project-names">Client &amp; Co · Server<\/span>\s*<\/div>$/s,
+  );
+  assert.doesNotMatch(summary, /Client|project-names/);
   for (const expected of [
     '&lt;Group&gt;',
-    'Client &amp; Co · Server',
     '2 prompts',
     '1 undated',
     'latest',
     'Edited &lt;title&gt;',
-    'Your decision · Paused',
-    'Continue immediately &lt;script&gt;',
-    'Curated · Prototype',
+    'class="status testing">Prototype<',
+    'Paused by you',
+    'Example &amp; goal',
+    'Can the reader find it?',
     'Connections',
   ])
     assert.ok(html.includes(expected), expected);
-  assert.match(
-    html,
-    /Your decision · Paused[\s\S]*Analysis · Suggested · Survived[\s\S]*Continue immediately/,
-  );
+  assert.match(html, /Can the reader find it\?.*Paused by you/);
+  assert.doesNotMatch(html, /Continue immediately|Survived|AI inferred/);
   assert.doesNotMatch(html, /private|<script>/);
+});
+
+test('the report shows the board status and open question when analysis suggests a change', () => {
+  const track = {
+    status: 'Prototype',
+    summary: 'Earlier summary',
+    outcome: {
+      conclusion: 'The prototype changed after testing (#256).',
+      open: 'Will a reader notice the cue while writing?',
+    },
+    successors: [{ title: 'Refresh & review', prompt: 256, reason: 'User request' }],
+  } as Track;
+  const item: Intention = {
+    id: 'i',
+    project: 'p',
+    title: 'Notice updates',
+    ids: ['256'],
+    edits: [],
+    history: { owners: ['p'], track },
+    suggestedOutcome: 'Changed direction',
+    proposal: {
+      title: 'Notice updates',
+      summary: 'Wait for the reader to refresh.',
+      decision: 'Show unread indicators (#256, #257).',
+      area: 'Features',
+      category: 'Navigation',
+      ids: ['256'],
+      source: '256',
+      accepted: null,
+    },
+  };
+  const html = reportHtml('Mac', ['p'], () => 'Mac', [item], {
+    messages: [{ project: 'p', session: 0, at: 0 }],
+    citations: { i: [0] },
+  });
+  assert.match(html, /<strong>1<\/strong> Prototype/);
+  assert.match(html, /Where it stands<\/th><th>How it evolved<\/th>/);
+  const [first, , summary, decision] = html.split('<tbody>')[1].split('</td>');
+  assert.doesNotMatch(first, /class="status|attribution|project-names/);
+  assert.match(summary, /Wait for the reader to refresh.*class="status testing">Prototype</);
+  assert.match(
+    decision,
+    /The prototype changed after testing\..*Superseded by<.*Refresh &amp; review.*Still open<.*Will a reader notice.*No acceptance recorded/,
+  );
+  assert.doesNotMatch(
+    html,
+    /Changed direction|Earlier summary|#256|#257|Curated|AI inferred|Show unread indicators/,
+  );
 });
 
 test('manual, alternate and empty scopes stay distinct even without dates', () => {
@@ -98,12 +153,7 @@ test('manual, alternate and empty scopes stay distinct even without dates', () =
   assert.match(render([d]), /1 alternate draft excluded/);
   assert.doesNotMatch(render([d]), /private draft|<h3>/);
   const html = render([item]);
-  for (const expected of [
-    'Other',
-    'Unclassified',
-    'No linked prompts',
-    'No decision history saved',
-  ])
+  for (const expected of ['Other', 'Unclassified', 'No linked prompts', 'Open'])
     assert.ok(html.includes(expected));
 });
 
@@ -118,7 +168,7 @@ test('analyzed intentions retain full text and suggestions without inferring acc
     proposal: {
       title: 'Check',
       summary: 'Long'.repeat(1000),
-      decision: 'Still open',
+      decision: 'Still open (#256, #257).\n\nPrivate evidence s-0a575db34d15bcdedf46bc70',
       category: 'Test',
       area: 'Exploration',
       source: '1',
@@ -131,9 +181,73 @@ test('analyzed intentions retain full text and suggestions without inferring acc
     citations: { i: [0] },
   });
   assert.ok(html.includes(item.proposal!.summary));
-  assert.match(html, /Suggested · Unresolved/);
+  assert.equal(html.match(/How it evolved/g)?.length, 1);
+  const section = html.slice(html.indexOf('<table class="r-section"'));
+  const [first, , summary, evolution] = section.split('<tbody>')[1].split('</td>');
+  assert.doesNotMatch(first, /class="status|AI inferred/);
+  assert.match(summary, /class="status pending">Unresolved<\/span><\/span>$/);
+  assert.match(
+    evolution,
+    /class="ending"><span>Still open\..*class="attribution">AI inferred<\/span><\/span>$/,
+  );
+  assert.doesNotMatch(html, /remaining gaps|Suggested outcome/);
   assert.match(html, /1 undated/);
-  assert.doesNotMatch(html, /Accepted|Your decision ·/);
+  assert.doesNotMatch(html, /Accepted|Your decision ·|#256|#257|Private evidence|s-0a575/);
+});
+
+test('PDF totals count the labels in Where it stands, including reviewed outcomes', () => {
+  const goal: Intention = {
+    id: 'i',
+    project: 'p',
+    title: 'Read',
+    ids: [],
+    edits: [],
+    suggestedOutcome: 'Survived',
+    proposal: {
+      title: 'Read',
+      summary: 'Select a story',
+      decision: 'Found a source',
+      source: '1',
+      ids: ['1'],
+      accepted: null,
+      area: 'Features',
+      category: 'Stories',
+    },
+  };
+  const items: Intention[] = [
+    goal,
+    { ...goal, id: 'j', edits: [{ at: 'today', action: 'accept' }] },
+    {
+      ...goal,
+      id: 'k',
+      history: {
+        owners: ['p'],
+        track: { status: 'In app', outcome: { conclusion: 'In the app' } } as Track,
+      },
+      edits: [{ at: 'today', action: 'pause' }],
+    },
+    {
+      ...goal,
+      id: 'l',
+      suggestedOutcome: undefined,
+      proposal: undefined,
+      edits: [{ at: 'today', action: 'abandon' }],
+    },
+  ];
+  const html = reportHtml('One', ['p'], () => 'One', items, {
+    messages: [],
+    citations: Object.fromEntries(items.map((i) => [i.id, []])),
+  });
+  const start = html.indexOf('<table class="r-section"');
+  const overview = html.slice(0, start);
+  const rows = html.slice(start);
+  assert.match(overview, /<strong>2<\/strong> Survived.*<strong>1<\/strong> In app/);
+  assert.match(overview, /1 intention without an outcome/);
+  assert.doesNotMatch(overview, /Accepted|Paused|Abandoned/);
+  assert.equal(rows.match(/>Survived<\/span>/g)?.length, 2);
+  assert.equal(rows.match(/>In app<\/span>/g)?.length, 1);
+  for (const decision of ['Accepted by you', 'Paused by you', 'Abandoned by you'])
+    assert.ok(rows.includes(decision));
 });
 
 test('the PDF lines up activity under shared dates between titles and outcomes', () => {
@@ -156,7 +270,8 @@ test('the PDF lines up activity under shared dates between titles and outcomes',
   assert.doesNotMatch(title, /Dec 15|chart|r-stamp/);
   assert.match(activity, /class="chart"/);
   assert.doesNotMatch(activity, /r-stamp/);
-  assert.match(outcome, /class="r-outcome"/);
+  assert.doesNotMatch(title, /class="status/);
+  assert.match(outcome, /class="status uncertain">Open</);
 });
 
 test('the PDF sorts each category by first then last dated prompt, with undated rows last', () => {

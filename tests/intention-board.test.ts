@@ -8,11 +8,18 @@ import {
   timeline,
   topicBlock,
 } from '../src/intention-board.ts';
-import { coverage, promptOrder, statusLabel } from '../src/library-board.ts';
-import { change, emptyWorkspace, register } from '../src/core/trail.ts';
+import {
+  coverage,
+  outcomeCounts,
+  promptOrder,
+  rowDetails,
+  statusLabel,
+} from '../src/library-board.ts';
+import { change, emptyWorkspace, register, type Intention } from '../src/core/trail.ts';
 import { overview } from '../src/server/overview.ts';
+import { outcomeText } from '../src/outcome-text.ts';
 
-test('outcome filters respect manual choices and never infer acceptance from a proposal', () => {
+test('outcome filters use the visible label independently of manual decisions', () => {
   const item = {
     id: 'i-1',
     project: 'p-1',
@@ -27,13 +34,58 @@ test('outcome filters respect manual choices and never infer acceptance from a p
       source: 's',
       accepted: 's',
       summary: '描述',
-      decision: '待确认',
+      decision: '从检索原文到创作连环画。\n\nSupporting evidence',
     },
   };
   assert.equal(statusLabel(item), 'Proposed');
   const classified = { ...item, suggestedOutcome: 'Changed direction' as const };
   assert.equal(statusLabel(classified), 'Changed direction');
-  assert.equal(statusLabel({ ...classified, edits: [{ at: 'today', action: 'pause' }] }), 'Paused');
+  const paused: Intention = { ...classified, edits: [{ at: 'today', action: 'pause' }] };
+  assert.equal(statusLabel(paused), 'Changed direction');
+  const accepted: Intention = {
+    ...classified,
+    suggestedOutcome: 'Survived',
+    edits: [{ at: 'today', action: 'accept' }],
+  };
+  const unclassified: Intention = { ...item, proposal: undefined, edits: paused.edits };
+  assert.deepEqual(outcomeCounts([classified, paused, accepted, unclassified]), {
+    entries: [
+      ['Changed direction', 2],
+      ['Survived', 1],
+    ],
+    unlabeled: 1,
+  });
+  for (const i of [classified, paused, accepted, unclassified, item]) {
+    assert.equal(statusLabel(i), rowDetails(i, ['p-1'], () => 'Test').status);
+  }
+  const render = (i: Intention) => {
+    return rowCells({
+      ...rowDetails(i, ['p-1'], () => 'Test'),
+      title: i.title,
+      aspect: 'Features',
+      counts: '1 prompt',
+      range: '',
+      activityHtml: '<span class="chart"></span>',
+    });
+  };
+  const [first, rest] = render(classified).split('<span class="chart"></span>');
+  assert.match(first, /目标<.*1 prompt/s);
+  assert.doesNotMatch(first, /class="status|AI inferred|project-names/);
+  assert.match(
+    rest,
+    /class="now"><span>描述<.*class="status moved">Changed direction<.*class="ending"><span>从检索原文到创作连环画。<.*class="attribution">AI inferred<\/span><\/span>/s,
+  );
+  assert.doesNotMatch(render(classified), /How it evolved|Supporting evidence|Accepted/);
+  assert.doesNotMatch(render(item), /AI inferred|How it evolved/);
+  const manual = render(accepted);
+  assert.match(
+    manual,
+    /class="status alive">Survived<.*从检索原文到创作连环画。<.*class="decision">Accepted by you<\/span><\/span>/s,
+  );
+  assert.doesNotMatch(manual, /AI inferred|How it evolved|Supporting evidence/);
+  const onlyDecision = render(unclassified);
+  assert.match(onlyDecision, /Paused by you/);
+  assert.doesNotMatch(onlyDecision, /class="status|AI inferred|Open/);
 });
 
 test('calendar columns count local days, not UTC midnights, and keep the latest dated prompt filled', () => {
@@ -134,12 +186,18 @@ test('shared view escapes library text and keeps nonstandard intentions visible 
     aspect: text,
     counts: '',
     range: '',
-    activityHtml: '',
+    activityHtml: '<span class="chart"></span>',
     status: text,
     summary: text,
-    projects: text,
+    projects: 'Client & Co · Server',
     endingHtml: '',
   });
+  const [identity, narrative] = cells.split('<span class="chart"></span>');
+  assert.match(
+    identity.trim(),
+    /<span class="project-names">Client &amp; Co · Server<\/span><\/span>$/,
+  );
+  assert.doesNotMatch(narrative, /Client|project-names/);
   const topic = topicBlock('pt-0', text, ['Exploration', 'Features'], [cells], false);
   assert.doesNotMatch(topic, /<b title="goal">/);
   assert.match(topic, /&lt;b title=&quot;goal&quot;&gt; &amp;/);
@@ -232,4 +290,25 @@ test('local midnights stay aligned over leap day and daylight saving changes', (
     assert.deepEqual(axis.counts(times), [2, 2, 2]);
     if (month === 1) assert.equal(axis.labels[1], 'Feb 29');
   }
+});
+
+test('suggestions separate supporting evidence and keep the complete original for legacy citations', () => {
+  const id = 's-0a575db34d15bcdedf46bc70';
+  const text = 'The test found 19 of 25 goals. Can we recover the rest?';
+  const evidence = 'See Mac #281–285 and ' + id;
+  assert.deepEqual(outcomeText(text + '\r\n\r\n' + evidence), { text, evidence });
+  for (const [decision, expected] of [
+    [
+      'Use badges (#256, #257) and refresh on demand (#260, #261, #269).',
+      'Use badges and refresh on demand.',
+    ],
+    ['PeekPal Mac #281–285 and #288–289 introduced the idea.', 'PeekPal Mac introduced the idea.'],
+    ['Mac ' + id + ' requested it.', 'Mac requested it.'],
+    ['The request (' + id + ' and #289) remains open.', 'The request remains open.'],
+    ['支持手动刷新（#260、#261）。', '支持手动刷新。'],
+    ['#256, #257', ''],
+  ])
+    assert.deepEqual(outcomeText(decision), { text: expected, evidence: decision });
+  const plain = 'See issue #256, PR #19 and color #123456. Keep #12ab34 and 62 drafts.';
+  assert.deepEqual(outcomeText(plain), { text: plain, evidence: '' });
 });

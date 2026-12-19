@@ -52,11 +52,18 @@ The two history sources work independently. The Codex reader tries the running A
 ### Consolidate
 
 - Group by the outcome a returning reader could resume or evaluate. Keep attempts, fixes, tests and reversals together across chats and implementations. If one result can succeed while another fails, preserve both. Give a concern its own row when it needs an independent decision or check. Otherwise explain it in the existing row. Reuse the matching ID by intent, scope and evidence. Keep alternate drafts separate.
-- Give a supported founding idea a visible intention under **Product direction**. Name the distinctive behavior in the title. Use the summary for the original need and what survived or changed. Explain the pivotal choice, its reason and any live trade-off in the decision text. Put shared principles where they explain choices. Keep packaging and cleanup separate from product direction.
+- Give a supported founding idea a visible intention under **Product direction**. Name the distinctive behavior in the title. Describe the current direction in the summary. Trace the founding need, pivotal choice and any live trade-off in the decision text. Put shared principles where they explain choices. Keep packaging and cleanup separate from product direction.
 
 ### Classify direction
 
-Ask what became of this specific goal. Cite the decision or evidence of continuity in `decision`, then state any open question about delivery, reliability or acceptance separately.
+Write the two Studio and PDF columns together. Each should answer a different question.
+
+- **Where it stands** (`summary`) describes the current capability or direction, who it serves and its limits. Distinguish a request or prototype from verified behavior.
+- **How it evolved** (the first paragraph of `decision`) tells the story in two or three short sentences. Start with the original intention and the problem it addressed. Identify the turning point, such as a test, constraint or correction, and explain why it mattered when the evidence gives a reason. End with the resulting direction, what survived or was dropped, or the specific choice still open. Keep the turning point in this paragraph even when the supporting detail goes below.
+
+If the goal held steady, say what later evidence reaffirmed it. If only the request is known, state what was requested and what remains unknown. Never invent a pivot, motive, sequence or resolution. Name any material outstanding check without implying that the direction is undecided.
+
+Write plain prose without column headings, status labels, prompt IDs, commit hashes or review notes. Put supporting evidence, including cross-project citations, after a blank line in `decision`. Studio shows it under **Supporting evidence** in the intention detail. Keep structured citations intact.
 
 | Suggested `outcome` | Evidence needed |
 | --- | --- |
@@ -70,7 +77,7 @@ For every `Unresolved`, ask whether the missing check could change the direction
 
 ### Challenge
 
-- Read the titles and summaries as a returning user. Can you tell what makes this project distinctive, why it changed and what remains undecided? Revisit the underlying messages, especially brief detours, corrections and requests with several concerns. A message can be cited while its main point is missing. Restore that meaning, reuse evidence across outcomes where warranted and remove duplicate proposals before submission.
+- Read each title, summary and first decision paragraph together. If the paragraph merely repeats the summary, recover the change or continuity from the sources. Can you tell what makes this project distinctive, why it changed and what remains undecided? Revisit the underlying messages, especially brief detours, corrections and requests with several concerns. A message can be cited while its main point is missing. Restore that meaning, reuse evidence across outcomes where warranted and remove duplicate proposals before submission.
 - Check that every cited message directly supports its claim. Read corrections in context, distinguish quoted material from the user's position and avoid including neighboring messages just because they are adjacent. Seek evidence that could overturn the interpretation.
 - Separate proposals, decisions, acceptance and delivery. The latest implementation alone cannot settle intent. Cite acceptance only for the specific result and revision the user explicitly kept. Permission to proceed, partial praise and silence are insufficient. Distinguish a prototype, a reported result and a verified release. Name the evidence and its limits, or state what is missing.
 
@@ -85,7 +92,7 @@ For a preview or read-only request, return the reconciled proposals and stop. Fo
 Submit one JSON object per owning project to `intention apply PROJECT` through stdin. Use the analyzed revision, then the revision returned by each write. Reconcile unrelated changes before retrying a conflict. Omit the intention ID only for a new goal. The CLI accepts only that project's source IDs in `ids`. Choose `source` for the decision or open question and include it and any `accepted` citation in `ids`. Preserve shared history. Reference pivotal evidence from other members by project and message ID in the decision text and verify it in its own project. Example shape:
 
 ```json
-{"revision":7,"intentions":[{"id":"i-existing","title":"Resume playback","summary":"Continue from the last position.","ids":["s-request"],"decision":"Resume on launch was requested. No result was reported.","source":"s-request","accepted":null,"area":"Features","category":"Playback","outcome":"Unresolved"}]}
+{"revision":7,"intentions":[{"id":"i-existing","title":"Resume playback","summary":"Listeners can choose to resume the last episode from its saved position in the prototype.","ids":["s-request","s-test","s-choice"],"decision":"Listeners wanted to pick up where they left off without searching. When automatic playback surprised testers on launch, the team switched to a Resume button.\n\nThe test covered relaunching the app on one device.","source":"s-choice","accepted":null,"area":"Features","category":"Playback","outcome":"Survived"}]}
 ```
 
 Keep Studio's exact `area` values in every language. Use `Features` for user capabilities, `Engineering` for implementation, reliability and release work, and `Exploration` for experiments and product choices. Put the topic in `category`. Localize titles, summaries and decisions.

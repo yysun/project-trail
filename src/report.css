@@ -18,6 +18,9 @@
 }
 .r-paper {
   --paper: white;
+  --ink: #202328;
+  --soft: #445263;
+  --dim: #56616e;
   --edge: #dce1e6;
   --accent: #394253;
   --wash: #edf0f5;
@@ -174,17 +177,20 @@
   text-align: center;
 }
 .r-section col:first-child {
-  width: 26%;
+  width: 24%;
 }
 .r-section col:nth-child(2) {
-  width: 25%;
+  width: 22%;
+}
+.r-section col:nth-child(3) {
+  width: 28%;
 }
 .r-axis small {
   display: block;
   font-size: inherit;
 }
 .r-section[data-dense='true'] col:nth-child(2) {
-  width: 30%;
+  width: 28%;
 }
 .r-section[data-dense='true'] .r-axis {
   font-size: 7.5pt;
@@ -199,37 +205,49 @@
 }
 .r-section td:first-child {
   padding-right: 6pt;
-  vertical-align: middle;
 }
 .r-section .r-activity {
-  vertical-align: middle;
   text-align: center;
 }
-.r-section td:last-child,
-.r-section thead tr:last-child th:last-child {
-  padding-left: 10pt;
+.r-section td:nth-last-child(-n + 2),
+.r-section thead tr:last-child th:nth-last-child(-n + 2) {
+  padding-left: 8pt;
 }
 .r-section h3 {
   font-size: 11pt;
   margin: 3pt 0;
   letter-spacing: -0.015em;
 }
-.r-outcome {
-  font-size: 9pt;
-  color: var(--accent);
-  font-weight: bold;
+/* Stretch all three text columns so their footers align. */
+.r-section td:not(.r-activity) {
+  height: 1px;
+}
+.r-section .intention-info {
+  height: 100%;
+}
+.r-section :is(.now, .ending) {
   display: flex;
-  justify-content: space-between;
-  gap: 5pt;
-  margin-bottom: 3pt;
+  height: 100%;
+  font-size: 9pt;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
-.r-outcome span,
-.r-history {
+.r-section :is(.status, .decision, .attribution) {
+  font-size: 9pt;
+  font-weight: bold;
+  white-space: normal;
+  line-height: 12pt;
+}
+.r-section .attribution {
+  font-size: 8pt;
   font-weight: 400;
-  color: #445263;
 }
-.r-history {
-  margin-top: 4pt;
+.r-section .status:before {
+  flex-shrink: 0;
+}
+.r-section .project-names {
+  font-size: 8pt;
+  line-height: 12pt;
 }
 .r-meta,
 .r-stamp {

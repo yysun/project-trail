@@ -9,7 +9,8 @@ Open [All intentions](http://127.0.0.1:43173/intentions) or choose a project or 
 | Question | Where to look |
 | --- | --- |
 | Which part changed? | Filter by Features, Engineering or Exploration. Expand a category. **Across** compares the whole category, including other outcomes. |
-| What happened to it? | **All outcomes** lists the results in the selected scope, including counts. A **Suggested outcome** is the analysis of the cited messages. Your own decision takes precedence on the board. |
+| What happened to it? | **All outcomes** counts the labels under **Where it stands** for the current project, search and aspect. The default view also includes rows without an outcome and shows their count separately. **How it evolved** ends with your decision or, for an unreviewed analysis, **AI inferred**. A goal can show both **Survived** and **Accepted by you**. |
+| How did it get here? | **How it evolved** traces the original intention, the turning point and the resulting direction. If the evidence shows no change, it explains what held steady or remains unknown. |
 | When did it change? | Each row gives the date range and prompt counts by day, week, month, quarter or year. A filled circle marks the last active period. Undated prompts stay separate. |
 | Why do the totals differ? | One prompt counts once in the header and once on each relevant intention. Worktrees can share a prompt. **Source prompts** lists it once under all matching projects. [Snapshot matches](#recover-history-after-a-move) retain the original citations. |
 | What did I decide? | Open the intention for its history, linked replacements and your edits. Use **Source prompts** to search saved messages. **Drafts** shows alternate groupings when available. |
@@ -26,9 +27,17 @@ For `trail intention apply`, keep the three English area names and use `category
 
 Open a saved project or group and choose **Export PDF**. The preview includes every active intention in that scope, even if you started in a filtered view or **Source prompts**. Choose **Print / Save as PDF**, use the browser’s PDF destination, select A4 and turn off browser headers and footers. Use a desktop browser with printing support. **Back to board** restores the previous view. Reopen the preview to include later changes.
 
-The report counts each shared intention once overall and lists all its owners. Project totals can overlap. Alternate drafts are counted separately and their content is omitted. Coverage includes all saved prompts in the scope. The timeline uses dated citations only. Suggested outcomes can differ from older curated results. Manual decisions take precedence.
+The report counts each shared intention once overall and lists all its owners. Project totals can overlap. Alternate drafts are counted separately and their content is omitted. Coverage includes all saved prompts in the scope. The timeline uses dated citations only.
+
+The overview counts the same **Where it stands** labels as the unfiltered board for the full project or group. Each intention contributes at most one outcome. A recorded status such as **In app** takes precedence over an inferred outcome. Your decisions never replace these labels. Rows without a label are counted separately.
 
 The export runs locally. It excludes raw messages, chat metadata and edit notes. Saved names, titles, summaries and decision text may still contain sensitive details or references. Review them before sharing.
+
+### When to refresh an analysis
+
+The board and PDF calculate layout and counts from saved records. Restart a running Studio after updating the skill and reopen the PDF preview. No analysis or data migration is required.
+
+**How it evolved** displays the first paragraph of the curated conclusion or analyzed decision, with inline prompt references removed. Open the intention to see supporting evidence and edit history. If an older analysis repeats the current summary or leaves the turning point in the supporting evidence, refresh just that intention using its saved messages and existing ID. A curated conclusion continues to take precedence over a new proposal.
 
 ## Work from any repository
 

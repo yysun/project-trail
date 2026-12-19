@@ -4,14 +4,17 @@ import { decisionOf, ownersOf, titleOf, type Intention } from './core/trail.ts';
 import { trailLink } from './core/routes.ts';
 import { decisionLabel } from './history.ts';
 import { icon } from './icons.ts';
+import { outcomeText } from './outcome-text.ts';
 import {
   amount,
-  badge,
+  type BoardStatus,
   chart,
   dateRange,
   esc,
   filters,
+  projectNames,
   rowCells,
+  summaryCell,
   symbols,
   timeline,
   timelineHeaders,
@@ -26,12 +29,31 @@ export const decisions = {
   abandon: 'Abandoned',
   reopen: 'Reopened',
 };
-export function statusLabel(i: Intention) {
+function outcomeInfo(i: Intention): BoardStatus {
+  if (i.history) return { status: i.history.track.status };
+  if (i.draft) return { status: 'Draft' };
+  if (i.suggestedOutcome) return { status: i.suggestedOutcome, attribution: 'AI inferred' };
+  // A decision alone doesn't establish an outcome.
+  if (decisionOf(i)) return { status: '' };
+  return { status: i.proposal ? 'Proposed' : 'Open' };
+}
+// Only the detail badge prioritizes the user's decision.
+export function statusInfo(i: Intention): BoardStatus {
   const action = decisionOf(i);
-  return action
-    ? decisions[action]
-    : (i.history?.track.status ??
-        (i.draft ? 'Draft' : (i.suggestedOutcome ?? (i.proposal ? 'Proposed' : 'Open'))));
+  return action ? { status: decisions[action], attribution: 'By you' } : outcomeInfo(i);
+}
+export const statusLabel = (i: Intention) => outcomeInfo(i).status;
+
+export function outcomeCounts(items: Intention[]) {
+  const counts = new Map<string, number>();
+  let unlabeled = 0;
+  for (const item of items) {
+    const label = statusLabel(item);
+    if (label) counts.set(label, (counts.get(label) ?? 0) + 1);
+    else unlabeled++;
+  }
+  const entries = [...counts].sort(([a, n], [b, m]) => m - n || a.localeCompare(b));
+  return { entries, unlabeled };
 }
 const area = (i: Intention) => i.proposal?.area ?? i.history?.track.area ?? '';
 const category = (i: Intention) =>
@@ -94,17 +116,39 @@ export function viewSettings() {
   };
 }
 
-function ending(i: Intention) {
+function ending(i: Intention, action: ReturnType<typeof decisionOf>, outcome: BoardStatus) {
   const track = i.history?.track;
-  const action = decisionOf(i);
-  if (!track && !action) {
-    if (i.draft || !i.suggestedOutcome || !i.proposal) return '';
-    return `<span class="ending"><span class="decision">Suggested outcome</span><span>${esc(i.proposal.decision)}</span></span>`;
-  }
-  const label = action ? decisions[action] + ' by you' : decisionLabel(track!);
+  const narrative = track
+    ? track.outcome.conclusion
+    : !i.draft && i.suggestedOutcome && i.proposal
+      ? i.proposal.decision
+      : '';
+  const { text } = outcomeText(narrative ?? '');
+  const label = action ? decisions[action] + ' by you' : track && decisionLabel(track);
   const successors = track?.successors?.map((s) => s.title).join(' · ');
-  const gap = successors ? 'Superseded by ' + successors : track?.outcome.open;
-  return `<span class="ending"><span class="decision">${esc(label)}</span>${gap ? '<span>' + esc(gap) + '</span>' : ''}</span>`;
+  const open = track?.outcome.open;
+  const body = [
+    text && `<span>${esc(text)}</span>`,
+    successors && `<span><strong>Superseded by</strong> ${esc(successors)}</span>`,
+    open && `<span><strong>Still open</strong> ${esc(open)}</span>`,
+    label
+      ? `<span class="decision">${esc(label)}</span>`
+      : outcome.attribution && `<span class="attribution">${esc(outcome.attribution)}</span>`,
+  ].join('');
+  return body ? `<span class="ending">${body}</span>` : '';
+}
+
+// The board and print report show the same status, summary and decision evidence.
+export function rowDetails(i: Intention, members: string[], projectName: (id: string) => string) {
+  const owners = ownersOf(i);
+  const action = decisionOf(i);
+  const outcome = outcomeInfo(i);
+  return {
+    status: outcome.status,
+    summary: i.proposal?.summary ?? i.history?.track.summary ?? '',
+    projects: members.length > 1 || owners.length > 1 ? owners.map(projectName).join(' · ') : '',
+    endingHtml: ending(i, action, outcome),
+  };
 }
 
 export function renderBoard(
@@ -127,17 +171,18 @@ export function renderBoard(
   if (members.length === 1) list.sort(order.newestFirst);
   if (!projects.includes(state.project)) state.project = '';
   const projectItems = list.filter((i) => !state.project || ownersOf(i).includes(state.project));
-  const outcomes = [...new Set(projectItems.map(statusLabel))];
-  if (!outcomes.includes(state.outcome)) state.outcome = '';
+  if (state.outcome && !projectItems.some((i) => statusLabel(i) === state.outcome))
+    state.outcome = '';
   const options = (values: string[], label: (v: string) => string) =>
     values.map((v) => `<option value="${esc(v)}">${esc(label(v))}</option>`).join('');
   root.innerHTML = `<div class="pt-controls">
     <label class="search">${icon('search')}<input type="search" id="pt-search" aria-label="Search intentions" placeholder="Search intentions"></label>
     ${separate ? `<select aria-label="Analysis" id="pt-analysis"><option value="">Intentions (${items.length - drafts.length})</option><option value="drafts">Drafts (${drafts.length})</option></select>` : ''}
     ${projects.length ? `<select aria-label="Filter by project" id="pt-project"><option value="">All projects</option>${options(projects, projectName)}</select>` : ''}
-    <select aria-label="Filter by outcome" id="pt-outcome"><option value="">All outcomes (${projectItems.length})</option>${options(outcomes, (v) => v + ' (' + projectItems.filter((i) => statusLabel(i) === v).length + ')')}</select>
+    <select aria-label="Filter by outcome" id="pt-outcome"></select>
     </div><div id="pt-rows"></div>`;
   const input = root.querySelector<HTMLInputElement>('#pt-search')!;
+  const outcomeSelect = root.querySelector<HTMLSelectElement>('#pt-outcome')!;
   const rows = root.querySelector<HTMLElement>('#pt-rows')!;
   const controls = root.querySelector<HTMLElement>('.pt-controls')!;
   input.value = state.query;
@@ -147,7 +192,7 @@ export function renderBoard(
     el.value = value;
     el.onchange = () => {
       update(el.value);
-      state.aspect = 'All';
+      if (id !== 'outcome') state.aspect = 'All';
       state.folded.clear();
       renderBoard(root, items, data, projectName, state, members);
       root.querySelector<HTMLElement>('#pt-' + id)?.focus({ preventScroll: true });
@@ -168,15 +213,13 @@ export function renderBoard(
     const times = dated(refs);
     const n = areas.findIndex((a) => a === area(i));
     const label = area(i);
-    const summary = i.proposal?.summary ?? i.history?.track.summary ?? '';
-    const status = statusLabel(i);
+    const details = rowDetails(i, members, projectName);
     const range = dateRange(times);
     const undated = refs.length - times.length;
     const stamp = [range, undated ? undated + ' undated' : ''].filter(Boolean).join(' · ');
-    const end = ending(i);
     const href = trailLink(i.id);
     if (compare)
-      return `<a class="goal" href="${href}">${badge(status)}<strong>${esc(titleOf(i))}${icon('chev')}</strong><span class="sub">${stamp}</span><span class="resultText">${esc(summary)}</span>${end}</a>`;
+      return `<a class="goal" href="${href}"><strong>${esc(titleOf(i))}${icon('chev')}</strong><span class="sub">${stamp}</span>${projectNames(details.projects)}${summaryCell(details)}${details.endingHtml}</a>`;
     const cells = rowCells({
       title: titleOf(i),
       aspect: state.aspect === 'All' ? label : '',
@@ -185,10 +228,7 @@ export function renderBoard(
         : 'No linked prompts',
       range: stamp,
       activityHtml: axis.labels.length ? chart(axis.counts(times), axis.labels) : '',
-      status,
-      summary,
-      projects: projects.length || ownersOf(i).length > 1 ? ownerNames(i) : '',
-      endingHtml: end,
+      ...details,
     });
     return `<a class="gridrow item" href="${href}" data-track="${n}">${cells}</a>`;
   }
@@ -213,16 +253,37 @@ export function renderBoard(
     }
     state.compare = '';
     const query = state.query.trim().toLowerCase();
-    const visible = projectItems.filter(
+    const matches = projectItems.filter(
       (i) =>
-        (!state.outcome || statusLabel(i) === state.outcome) &&
-        [titleOf(i), i.proposal?.summary, ownerNames(i), category(i), area(i), statusLabel(i)]
+        !query ||
+        [
+          titleOf(i),
+          i.proposal?.summary,
+          ownerNames(i),
+          category(i),
+          area(i),
+          statusLabel(i),
+          statusInfo(i).status,
+        ]
           .join(' ')
           .toLowerCase()
           .includes(query),
     );
+    const visible = matches.filter((i) => !state.outcome || statusLabel(i) === state.outcome);
     if (!visible.some((i) => area(i) === state.aspect)) state.aspect = 'All';
-    const shown = visible.filter((i) => state.aspect === 'All' || area(i) === state.aspect);
+    // Count the rows each option would show with the other filters still applied.
+    const inAspect = (i: Intention) => state.aspect === 'All' || area(i) === state.aspect;
+    const scoped = matches.filter(inAspect);
+    const { entries, unlabeled } = outcomeCounts(scoped);
+    if (state.outcome && !entries.some(([label]) => label === state.outcome))
+      entries.push([state.outcome, 0]);
+    outcomeSelect.innerHTML =
+      `<option value="">All outcomes (${scoped.length - unlabeled})${unlabeled ? ' + ' + unlabeled + ' unlabeled' : ''}</option>` +
+      entries
+        .map(([label, count]) => `<option value="${esc(label)}">${esc(label)} (${count})</option>`)
+        .join('');
+    outcomeSelect.value = state.outcome;
+    const shown = visible.filter(inAspect);
     const groups = new Map<string, Intention[]>();
     for (const i of shown) {
       const key = category(i);
@@ -254,7 +315,7 @@ export function renderBoard(
         ? `<div class="intentionBoard pt-board ${axis.labels.length > 5 ? 'pt-dense' : axis.labels.length ? '' : 'pt-no-axis'}">
         <div class="gridrow pt-columns-head"><span>${timelineHeading(axis.unit)}</span>
         ${axis.labels.length ? `<span class="dates">${timelineHeaders(axis.labels)}</span>` : ''}
-        <span>Where it stands</span><span>Your decision &amp; remaining gaps</span></div>
+        <span>Where it stands</span><span>How it evolved</span></div>
         ${blocks.join('')}</div>`
         : '<p>No matching intentions.</p>');
   }

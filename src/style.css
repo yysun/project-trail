@@ -550,9 +550,15 @@ h1 {
   gap: 6px;
   font-size: 12.5px;
   line-height: 1.5;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   color: var(--ink);
+}
+.ending .attribution {
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
 }
 .status:before {
   content: '';
@@ -676,9 +682,6 @@ summary:hover {
     font-size: 13.5px;
     display: block;
     line-height: 1.45;
-  }
-  .now .status {
-    margin-right: 8px;
   }
   .cell em {
     height: 22px;
@@ -916,10 +919,6 @@ summary:hover {
   color: var(--dim);
   width: 15px;
 }
-.goal .resultText {
-  font-size: 14px;
-  color: var(--soft);
-}
 .goal:hover {
   background: color-mix(in srgb, var(--wash) 35%, var(--paper));
 }
@@ -1040,8 +1039,21 @@ summary:hover {
   font-size: 13.5px;
   color: var(--soft);
 }
-.now .status {
-  margin: 0;
+.intention-info {
+  display: flex;
+  flex-direction: column;
+}
+.project-names {
+  font-size: 12.5px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.intention-info > .project-names,
+.now > .status,
+.ending > :is(.decision, .attribution) {
+  margin-top: auto;
+  padding-top: 4px;
+  line-height: 19px;
 }
 .topic .item {
   padding-block: 15px;
@@ -1060,14 +1072,14 @@ summary:hover {
   height: 15px;
   stroke-width: 2;
 }
+.goal .now {
+  display: flex;
+}
 .goal .ending {
   border-top: 1px dashed var(--edge);
   margin-top: 6px;
   padding-top: 9px;
   color: var(--ink);
-}
-.goal .resultText {
-  line-height: 1.4;
 }
 @media (max-width: 1050px) {
   .gridrow {
@@ -1129,7 +1141,6 @@ summary:hover {
     font-size: 13.5px;
     gap: 3px;
   }
-  .now .status,
   .decision {
     font-size: 12.5px;
   }

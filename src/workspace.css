@@ -101,11 +101,27 @@
 .pt-board .sub {
   gap: 3px 6px;
 }
+.pt-board .item > :is(.intention-info, .now, .ending) {
+  align-self: stretch;
+}
 .pt-board .status {
+  display: flex;
   white-space: normal;
 }
 .pt-board .status:before {
   flex-shrink: 0;
+}
+.pt-board .chart {
+  --marker-size: 25px;
+}
+.pt-board .axis {
+  top: calc(var(--marker-size) / 2 - 1px);
+}
+.pt-board .cell {
+  align-items: flex-start;
+}
+.pt-board .cell em.empty {
+  margin-top: calc(var(--marker-size) / 2 - 3px);
 }
 .pt-board .cell:before {
   top: -15px;
@@ -113,11 +129,13 @@
 }
 .pt-board .cell em:not(.empty) {
   width: auto;
-  min-width: 25px;
+  min-width: var(--marker-size);
+  height: var(--marker-size);
   padding-inline: 4px;
   border-radius: 20px;
 }
 .pt-board .item {
+  align-items: start;
   scroll-margin-top: 50px;
 }
 .pt-columns-head {
@@ -314,7 +332,8 @@
   .pt-board .ending:empty {
     display: none;
   }
-  .pt-board .now {
+  .pt-board .now,
+  .pt-board .ending:not(:empty) {
     display: flex;
   }
   .pt-controls {
@@ -553,9 +572,15 @@
 .pt-dense .dates {
   font-size: 11px;
 }
+@media (max-width: 800px) {
+  .pt-board .chart {
+    --marker-size: 22px;
+  }
+}
+.pt-dense .chart {
+  --marker-size: 22px;
+}
 .pt-dense .cell em:not(.empty) {
-  min-width: 22px;
-  height: 22px;
   padding-inline: 2px;
   box-shadow: 0 0 0 1px var(--paper);
   font-size: 11px;

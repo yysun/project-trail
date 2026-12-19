@@ -15,7 +15,11 @@ export { outcomes };
 export const toneFor = (status: string) =>
   ['alive', 'moved', 'replaced', 'ended', 'pending'][outcomes.findIndex((v) => v === status)] ?? '';
 
-export function badge(status: string) {
+export type BoardStatus = { status: string; attribution?: 'AI inferred' | 'By you' };
+export const statusText = ({ status, attribution }: BoardStatus) =>
+  attribution ? status + ' · ' + attribution : status;
+
+function badge(status: string) {
   const tone =
     toneFor(status) ||
     (['In app', 'In server', 'Decided', 'Accepted'].includes(status)
@@ -163,26 +167,41 @@ export function timelineHeaders(labels: string[]) {
 export const timelineHeading = (unit: string) =>
   unit ? 'Intention · Prompts by ' + unit + (unit === 'week' ? ' (Mon)' : '') : 'Intention';
 
-export function rowCells(row: {
-  title: string;
-  aspect: string;
-  counts: string;
-  range: string;
-  activityHtml: string;
+type Summary = {
   status: string;
   summary: string;
-  projects?: string;
-  endingHtml: string;
-}) {
+};
+
+export function projectNames(projects: string) {
+  return projects ? `<span class="project-names">${esc(projects)}</span>` : '';
+}
+
+export function summaryCell(row: Summary) {
+  const text = row.summary ? '<span>' + esc(row.summary) + '</span>' : '';
+  return `<span class="now">${text}${row.status ? badge(row.status) : ''}</span>`;
+}
+
+export function rowCells(
+  row: Summary & {
+    title: string;
+    projects: string;
+    aspect: string;
+    counts: string;
+    range: string;
+    activityHtml: string;
+    endingHtml: string;
+  },
+) {
   const n = areas.findIndex((a) => a === row.aspect);
   const aspect = row.aspect
     ? `<span>${n >= 0 ? icon(symbols[n]) : ''}${esc(row.aspect)}</span>`
     : '';
-  return `<span><strong class="name">${esc(row.title)}</strong>
+  return `<span class="intention-info"><strong class="name">${esc(row.title)}</strong>
     <span class="sub">${aspect}<span>${esc(row.counts)}</span></span>
-    ${row.range ? '<span class="sub">' + esc(row.range) + '</span>' : ''}</span>
+    ${row.range ? '<span class="sub">' + esc(row.range) + '</span>' : ''}
+    ${projectNames(row.projects)}</span>
     ${row.activityHtml}
-    <span class="now">${badge(row.status)}<span>${esc(row.summary)}</span>${row.projects ? '<span class="sub">' + esc(row.projects) + '</span>' : ''}</span>
+    ${summaryCell(row)}
     ${row.endingHtml || '<span class="ending"></span>'}
     ${icon('chev').replace('<svg', '<svg class="chev"')}`;
 }

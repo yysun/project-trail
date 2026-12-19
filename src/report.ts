@@ -1,19 +1,21 @@
 // Build a read-only snapshot from the board's full scope. Explicitly select display fields:
 // the overview can also carry private messages when opened from Source prompts.
 import { areas } from './analysis.ts';
-import { decisionOf, ownersOf, titleOf, type Intention } from './core/trail.ts';
+import { ownersOf, titleOf, type Intention } from './core/trail.ts';
 import { icon } from './icons.ts';
 import {
   amount,
   chart,
   dateRange,
   esc,
+  projectNames,
+  summaryCell,
   symbols,
   timeline,
   timelineHeaders,
   timelineHeading,
 } from './intention-board.ts';
-import { coverage, decisions, promptOrder } from './library-board.ts';
+import { coverage, outcomeCounts, promptOrder, rowDetails } from './library-board.ts';
 import type { Overview } from './server/overview.ts';
 
 const areaOf = (i: Intention) =>
@@ -33,42 +35,6 @@ const dates = (messages: Overview['messages']) =>
   messages.flatMap((m) => (m.at === null ? [] : [m.at]));
 const ownerCount = (items: Intention[]) => new Set(items.flatMap(ownersOf)).size;
 const aspectIndex = (name: string) => areas.findIndex((a) => a === name);
-
-function outcome(i: Intention) {
-  const action = decisionOf(i);
-  if (action) return 'Your decision · ' + decisions[action];
-  if (i.suggestedOutcome) return 'Suggested · ' + i.suggestedOutcome;
-  if (i.history) return 'Recorded · ' + i.history.track.status;
-  return i.proposal ? 'Proposed' : 'Open';
-}
-
-function narrative(i: Intention) {
-  const t = i.history?.track;
-  const summary = i.proposal?.summary || t?.summary;
-  const history =
-    i.proposal?.decision ||
-    [t?.steps.map((s) => s.text).join(' '), t?.outcome.conclusion, t?.outcome.open]
-      .filter(Boolean)
-      .join(' ');
-  const change = i.edits
-    .filter((e) => e.action)
-    .map(
-      (e) =>
-        decisions[e.action!] +
-        ' · ' +
-        (Number.isFinite(Date.parse(e.at)) ? dateRange([Date.parse(e.at)]) : 'Undated'),
-    );
-  const recorded =
-    t && (decisionOf(i) || (i.suggestedOutcome && i.suggestedOutcome !== t.status))
-      ? 'Curated · ' + t.status
-      : '';
-  return `<div class="r-outcome">${esc(outcome(i))}${recorded ? '<span>' + esc(recorded) + '</span>' : ''}</div>
-    ${decisionOf(i) && i.proposal ? '<strong>Analysis' + (i.suggestedOutcome ? ' · Suggested · ' + esc(i.suggestedOutcome) : ' proposal') + '</strong>' : ''}
-    ${summary ? '<p>' + esc(summary) + '</p>' : ''}
-    ${history && history !== summary ? '<p class="r-history">' + esc(history) + '</p>' : ''}
-    ${change.length ? '<p class="r-history">' + esc(change.join(' → ')) + '</p>' : ''}
-    ${!history && !change.length ? '<p>No decision history saved.</p>' : ''}`;
-}
 
 export function reportHtml(
   name: string,
@@ -93,8 +59,7 @@ export function reportHtml(
   const matrix = (title: string, rows: [string, Intention[]][]) => `<table class="r-matrix">
     <thead><tr><th>${title}</th>${aspects.map((a) => `<th data-track="${aspectIndex(a)}">${esc(a)}</th>`).join('')}<th>Total</th></tr></thead>
     <tbody>${rows.map(([label, entries]) => `<tr><td>${esc(label)}</td>${aspects.map((a) => `<td data-track="${aspectIndex(a)}">${metric(entries.filter((i) => areaOf(i) === a).length)}</td>`).join('')}<td>${entries.length}</td></tr>`).join('')}</tbody></table>`;
-  const outcomes = [...grouped(list, outcome)].sort((a, b) => b[1].length - a[1].length);
-  const suggestionsOnly = list.every((i) => i.suggestedOutcome && !decisionOf(i));
+  const { entries: outcomes, unlabeled } = outcomeCounts(list);
   const overview = `<div class="r-overview">
     <div class="r-kicker">ProjectTrail &nbsp; / &nbsp; ${amount(members.length, 'project')} &nbsp; / &nbsp; ${amount(list.length, 'intention')}</div>
     <h1>${esc(name)}</h1>
@@ -102,9 +67,9 @@ export function reportHtml(
     ${
       list.length
         ? `<div class="r-counts">${aspects.map((a, j) => `<div data-track="${aspectIndex(a)}">${icon(symbols[aspectIndex(a)] ?? 'path')}${esc(a)} <strong>${sections[j].length}</strong></div>`).join('')}</div>
-    <h2>${suggestionsOnly ? 'Suggested outcomes' : 'Where things stand'}</h2>
-    <div class="r-breakdown">${outcomes.map(([label, entries]) => `<div><strong>${entries.length}</strong> ${esc(suggestionsOnly ? label.replace('Suggested · ', '') : label)}</div>`).join('')}</div>
-    <p>Suggestions describe where a goal is headed. Only your decisions confirm acceptance.</p>`
+    <h2>Where it stands</h2>
+    <div class="r-breakdown">${outcomes.map(([label, count]) => `<div><strong>${count}</strong> ${esc(label)}</div>`).join('')}</div>
+    <p>${unlabeled ? amount(unlabeled, 'intention') + ' without an outcome. ' : ''}Totals count outcome labels across the full scope. Your decisions appear separately.</p>`
         : '<h2>No saved intentions</h2>'
     }
     ${
@@ -127,6 +92,7 @@ export function reportHtml(
   function entry(i: Intention) {
     const refs = data.citations[i.id].map((index) => data.messages[index]);
     const times = dates(refs);
+    const details = rowDetails(i, members, projectName);
     const sessions = new Set(refs.map((m) => m.session)).size;
     const counts = refs.length
       ? amount(refs.length, 'prompt') + ' · ' + amount(sessions, 'session')
@@ -134,15 +100,15 @@ export function reportHtml(
     const undated = refs.length - times.length;
     const range = axis.unit === 'day' ? '' : dateRange(times);
     const stamp = [range, undated ? undated + ' undated' : ''].filter(Boolean).join(' · ');
-    return `<tr><td>
+    return `<tr><td><div class="intention-info">
       <div class="r-topic">${esc(topicOf(i))}</div>
       <h3>${esc(titleOf(i))}</h3>
       <div class="r-meta">${counts}</div>
-      <div class="r-meta">${esc(ownersOf(i).map(projectName).join(' · '))}</div>
-      </td><td class="r-activity">
+      ${projectNames(details.projects)}
+      </div></td><td class="r-activity">
       ${axis.labels.length && times.length ? chart(axis.counts(times), axis.labels) : ''}
       ${stamp ? '<div class="r-stamp">' + esc(stamp) + '</div>' : ''}
-      </td><td>${narrative(i)}</td></tr>`;
+      </td><td>${summaryCell(details)}</td><td>${details.endingHtml}</td></tr>`;
   }
   function categoryRows(items: Intention[]) {
     return items.sort(order.byFirst).map(entry).join('');
@@ -155,9 +121,9 @@ export function reportHtml(
           a,
           j,
         ) => `<table class="r-section" data-dense="${axis.labels.length > 5}" style="--columns:${axis.labels.length}" data-track="${aspectIndex(a)}">
-    <colgroup><col><col><col></colgroup><thead><tr><th colspan="3"><div class="r-kicker">${esc(name)} &nbsp; / &nbsp; ${amount(sections[j].length, 'intention')}</div>
+    <colgroup><col><col><col><col></colgroup><thead><tr><th colspan="4"><div class="r-kicker">${esc(name)} &nbsp; / &nbsp; ${amount(sections[j].length, 'intention')}</div>
     <h2>${icon(symbols[aspectIndex(a)] ?? 'path')}${esc(a)}</h2></th></tr>
-    <tr><th>${timelineHeading(axis.unit)}</th><th>${axis.labels.length ? `<div class="r-axis">${timelineHeaders(axis.labels)}</div>` : 'Dates'}</th><th>Where it stands</th></tr></thead>
+    <tr><th>${timelineHeading(axis.unit)}</th><th>${axis.labels.length ? `<div class="r-axis">${timelineHeaders(axis.labels)}</div>` : 'Dates'}</th><th>Where it stands</th><th>How it evolved</th></tr></thead>
     <tbody>${[...grouped(sections[j], topicOf).values()].map(categoryRows).join('')}</tbody></table>`,
       )
       .join('')
