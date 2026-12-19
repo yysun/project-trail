@@ -1,6 +1,6 @@
 # ProjectTrail reference
 
-[Back to the quick start](../README.md) · [Command line](#work-from-any-repository) · [History](#import-history) · [Storage and recovery](#storage-and-recovery) · [Development](#development) · [Historical imports and benchmarks](#historical-imports-and-benchmarks)
+[Back to the quick start](../README.md) · [Command line](#work-from-any-repository) · [History](#import-history) · [Storage and recovery](#storage-and-recovery) · [Development](#development) · [Ollama results](#ollama-and-intention-analysis) · [Historical imports and benchmarks](#historical-imports-and-benchmarks)
 
 ## Read the board
 
@@ -36,6 +36,8 @@ The export runs locally. It excludes raw messages, chat metadata and edit notes.
 ### When to refresh an analysis
 
 [Writing an intention](intention-writing.md) explains the questions behind the title, **Where it stands** and **How it evolved**, and how to review the three together.
+
+Before regenerating a history, check whether the missing decision is already in the supporting evidence. In the [three-group Ollama study](#ollama-and-intention-analysis), PeekPal’s saved proposal named the default story provider and explained which model settings users could change. The visible row omitted both details.
 
 The board and PDF calculate layout and counts from saved records. Restart a running Studio after updating the skill and reopen the PDF preview. No analysis or data migration is required.
 
@@ -154,6 +156,39 @@ Run `npm ci` in the source checkout for development. The build starts at `src/cl
 
 See the [product brief](product.md), [design notes](design/README.md) and [design PDF](design/Project-Intentions.pdf). The [standalone HTML](design/index.html) contains private historical prompts. Keep it local. Studio neither serves it nor includes it in the build.
 
+### Ollama and intention analysis
+
+**Keep reviewed intentions.** In a read-only trial with local Ollama `gemma4:e4b`, the improved prompt recovered one more decision than a short prompt but lost two supporting details overall. If you use Gemma for a draft, give it the evidence for one known goal and check the decision, the constraint that changes the next action and any claim of delivery before saving.
+
+#### Can a reader recover the decision?
+
+For six selected intentions per group, both prompts received the same cited human messages, one intention per call. Gemma never saw the saved answers. The improved prompt asked it to trace changes in the goal, check for reversals and distinguish requests from results. A separate reviewer saw the two drafts and the text visible in Studio in random order, with the methods hidden.
+
+| Decisions recovered | Short prompt | Improved prompt | Studio |
+| --- | ---: | ---: | ---: |
+| Agent World | 5/6 | 4/6 | 6/6 |
+| PeekPal | 1/6 | 3/6 | 4/6 |
+| Shiqu | 3/6 | 3/6 | 5/6 |
+| **All groups** | **9/18** | **10/18** | **15/18** |
+
+The reviewer scored supporting details separately. The short prompt preserved **7/17**, the improved prompt **5/17** and Studio **12/17**. One check lacked evidence and was excluded for all three. For example, both drafts mentioned duplex printing. Only Studio preserved the page order needed to bind the booklet, with pages 1 and 3 on the front and 2 and 4 on the back.
+
+One improved response reached the 800-token limit and counted as a miss. Across the 17 completed pairs, the scores were 8, 10 and 14 decisions respectively. Each prompt ran once per case. The library also benefited from earlier reviews and other evidence. This small sample cannot establish a reliable advantage for either prompt.
+
+#### Can Gemma find the intentions itself?
+
+In a separate first pass, Gemma received chronological batches without the saved groupings. The [scorer](../scripts/score.ts) paired drafts with library rows one-to-one at a citation F1 of at least 0.5. A match measures shared sources. A draft can cite the right messages and still miss the decision.
+
+| Group | Messages processed | Gemma drafts | Matches / eligible library rows |
+| --- | ---: | ---: | ---: |
+| Agent World | 107/107 | 10 | 5/52 |
+| PeekPal | 384/384 | 25 | 10/49 |
+| Shiqu | 2,532/4,094 | 147 | 8/91 |
+
+The shared 20-minute limit ended the Shiqu run early. Only 91 of its 263 active intentions had all their citations in the completed batches. The score applies only to those 91. The trial did not consolidate across batches. Gemma’s review of Agent World and PeekPal proposed 32 additions, all with existing titles. No corrections were applied.
+
+This study used saved library revision 109 and left the library unchanged. The commands below run the earlier PeekPal Mac study on a different sample.
+
 ### Historical imports and benchmarks
 
 <details>
@@ -163,7 +198,7 @@ Run legacy imports from the original ProjectTrail checkout so the bundled skill 
 
 Both imports also require a private `.local/peekpal-mac.json` draft, excluded from Git. `trail project import-peekpal` copies the Mac history and proposals once. `trail project import-analysis ..` requires an empty library, all eight original sibling checkouts and the original 66-proposal draft. It preserves 375 messages, 62 curated histories and 66 separate drafts. Never clear an existing library to rerun it.
 
-**Benchmarks use 202 private Mac messages from 11 chats.** Codex runs send data to OpenAI through the Codex CLI and consume subscription usage. Run them only with authorization. The [subscription runner](../scripts/subscription.ts) requires ChatGPT sign-in and access to `gpt-6.3-astra`. Local benchmark commands require an existing Ollama server at `127.0.0.1:11434` with `gemma4:e4b`.
+**These commands use 202 private Mac messages from 11 chats.** Codex runs send data to OpenAI through the Codex CLI and consume subscription usage. Run them only with authorization. The [subscription runner](../scripts/subscription.ts) requires ChatGPT sign-in and access to `gpt-6.3-astra`. Local benchmark commands require an existing Ollama server at `127.0.0.1:11434` with `gemma4:e4b`.
 
 | Workflow | Local Ollama | ChatGPT subscription |
 | --- | --- | --- |
