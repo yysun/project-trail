@@ -47,7 +47,7 @@ The two chat history sources work independently. The Codex reader tries the runn
 
 ### Discovery sources
 
-Use the current folders from `project list` within the authorized scope. For both discovery and verification, skip missing or linked historical folders, symlinks along document paths and nested checkouts. Never search parent repositories or unselected neighbors.
+Use the current folders from `project list` within the authorized scope. Skip missing and linked historical folders and symlinks along document paths. For discovery, stop at nested checkouts and handle selected members independently. Never search parent repositories or unselected neighbors.
 
 For each selected member, scan filenames and headings of regular Markdown files under `.docs/reqs/`. Read relevant sections for the problem, constraints, non-goals, acceptance criteria and changes of direction. Without requirements, use chat alone. **Do not list, search or read Done reports or Git history for discovery.** Set aside any delivery records in a mixed packet. Keep prior delivery notes out of goal selection.
 
@@ -83,6 +83,8 @@ Separate a change of intent from a clearer statement of an old aim or a new way 
 ### Verify Where it stands
 
 Whenever writing or refreshing **Where it stands**, verify **every personal and team goal** against **both** matching Done reports and local Git commit messages by default. Include routine refreshes, open items and goals without requirements. First identify the goal, defining check and relevant members. Stay within explicit source, date, project, row and supplied packet limits. Skip both sources for discovery alone.
+
+For verification, check the selected folders **and their project subfolders**. Walk real directories recursively, including hidden project roots such as `.projects` and `.tests`. Skip symlinks, dependency caches, generated copies and review fixtures. Look for `.docs/done/` and a local `.git` file or directory independently at every level. A container with neither can have several projects below it. A subproject can have reports without a checkout or Git without reports. Deduplicate overlapping member roots by resolved path and use the most specific registered owner. For other relevant descendants, cite the selected member and relative subfolder. Check an enclosing selected checkout for a report-only subfolder when relevant. Respect narrower exclusions and report inaccessible roots. Never register, import or change group membership during this check.
 
 Record the result for each source per goal in the working evidence, including matching paths and commit hashes. Distinguish excluded, unavailable and searched without a match. If one source is missing, still check the other when allowed. Reuse scoped matches across related goals, checking each result against its own criteria. Missing records leave delivery uncertain. Neither source establishes personal acceptance.
 
