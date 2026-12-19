@@ -13,7 +13,7 @@ Story base 4a7919f49f77df56fe41d2c7b12dc79a41a493f5. Include the related work pr
 - [x] Adapt src/library-board.ts, src/workspace.css and src/report.ts and its styles for eight columns. Test printed labels and counts with the existing report tests. Update docs/reference.md. Keep the report disconnected from private source fields.
 
 ### 3. Verify the actual board and export
-- [ ] Run npm run check and calendar tests in a DST zone. Execute .docs/tests/test-auto-timeline.md in the in-app browser and isolated Chromium for print capture, page inspection and automated comparison. Check the live projects at their saved revision. Keep private PDF samples in ignored server-denied .local/pdf-review only.
+- [x] Run npm run check and calendar tests in a DST zone. Execute .docs/tests/test-auto-timeline.md in the in-app browser and isolated Chromium for print capture, page inspection and automated comparison. Check the live projects at their saved revision. Keep private PDF samples in ignored server-denied .local/pdf-review only.
 
 The existing eight-week Shiqu sample proves A4 print feasibility. Use native date operations and the same renderer for all histories. The main risks are off-by-one periods, dropped inactive intervals, overlapping labels and counts that no longer align on narrow screens.
 
@@ -24,3 +24,16 @@ AR passed: no blocking architecture flaws
 Baseline milestone fa50d04. All 11 focused tests passed. Earlier checks matched all 263 Shiqu rows and their category order on screen and in the weekly sample.
 
 The user selected PeekPal for the review PDF. Deliver only that sample. Use Shiqu and Agent World as temporary test captures.
+
+Auto milestone d785577. TypeScript and all 16 focused board, import and report tests passed under America/Toronto.
+
+CR risk: non-low — Calendar changes affect both Studio and printed evidence counts.
+CR review round: 1; reviewer: reused
+
+Reviewed `4a7919f..d785577`, including sorting, the shared calendar logic, both renderers, tests and documentation. No blocking issues. For ET, use a 16-year synthetic span to exercise eight full year-range labels at once. Those are the widest headings.
+
+CR passed: no major findings
+
+TT passed on macOS with Node 22.23.4. `npm run check` passed with 77 tests, zero skips and a successful production build. The board and report suites passed all 15 tests in America/Toronto and the nine board tests also passed in UTC.
+
+ET passed at library revision 54. See the matching test record for in-app browser checks and separate print verification. Only PeekPal is retained as a private review PDF.
