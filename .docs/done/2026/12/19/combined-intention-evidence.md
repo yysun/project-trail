@@ -4,7 +4,13 @@
 
 ProjectTrail uses human messages and relevant requirements to find intentions. Without requirements it works from chat alone. For **Where it stands**, an identified goal and a specific question can trigger a targeted check of a Done report or local Git messages. The reviewer follows the same boundary. Only human evidence can establish personal acceptance.
 
-## Verification
+## Team discovery update
+
+The [current requirement](../../../../reqs/2026/12/19/req-combined-intention-evidence.md) removes the personal-chat prerequisite for team goals. A requirement can establish a team goal on its own. Save it with a localized team label and keep the requirement references and verification limits in its note. On refresh, reuse the existing ID. Done and Git remain limited to targeted verification.
+
+`npm run check` passed all 88 tests, type checking and both builds. The new isolated CLI test creates a team goal without chat, updates its note, and checks the group for one unchanged ID, no linked messages and no personal decision.
+
+## Original verification
 
 AR risk: non-low — The correction changes which private records discovery and verification may read.
 AR review round: 2; reviewer: reused

@@ -6,7 +6,7 @@ A returning developer can miss a request buried in chat. Requirements helped loc
 
 - [x] Default project and group discovery uses human messages and relevant .docs/reqs Markdown. Without REQ, chats suffice. Respect explicit evidence limits. Discover intentions without listing, searching or reading Done or Git history, including when requirements are absent.
 - [x] Use .docs/done and local Git messages only for a concrete verification question about an identified goal. Limit reads by story, outcome or revision across relevant selected members. Preserve missed, partial, conflicting or reversed results. No new intentions from those reads.
-- [x] Use REQ to surface overlooked human requests and intended checks. Resolve superseded requirements, separate unsupported team scope, and preserve owner-local human citations and existing decisions. A checkbox, DD, GC or technical verdict cannot supply acceptance. Require explicit endorsement at the stated scope.
+- [x] Use REQ to surface overlooked human requests and intended checks. A clear requirement can establish a team goal with no personal request. Include it under a localized team label, consolidate shared outcomes, and preserve owner-local human citations and existing decisions. A checkbox, DD, GC or technical verdict cannot supply acceptance. Require explicit endorsement at the stated scope.
 - [x] Apply the same boundaries during independent review and recheck. Preserve privacy, report coverage and incomplete reads, handle oversized inputs, and keep lookup, import, Memory, editing, persistence and exports unchanged. Document and verify the correction on isolated cases including PMS3.
 
 ## Boundaries

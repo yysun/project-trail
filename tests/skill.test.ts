@@ -1,4 +1,5 @@
 // Exercise only the shipped skill, through a user-level link in a temporary home.
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -104,4 +105,36 @@ test('linked skill runs CLI and interactive Studio without a checkout or npm pac
     '/SKILL.md',
   ])
     assert.equal((await fetch(origin + path)).status, 404);
+});
+
+test('team requirements survive a refresh without chat citations or personal decisions', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'trail-team-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const cli = new URL('../skills/project-trail/scripts/trail.mjs', import.meta.url);
+  const run = (args: string[], data?: object) =>
+    JSON.parse(
+      execFileSync(process.execPath, [fileURLToPath(cli), ...args], {
+        env: { ...process.env, TRAIL_HOME: join(root, 'library') },
+        input: JSON.stringify(data),
+        encoding: 'utf8',
+      }),
+    );
+  const project = run(['project', 'add', root, 'Client']).result;
+  const group = run(['group', 'create', 'Product', project]).result;
+  const title = '【团队】按班级核对出勤';
+  const created = run(['intention', 'create', project, title]);
+  const id = created.result;
+  const requirement = 'Client .docs/reqs/attendance.md';
+  const initial = run(['intention', 'edit', id], { revision: created.revision, note: requirement });
+  const note = '仅含已完成课节。\n\n' + requirement;
+  run(['intention', 'edit', id], { revision: initial.revision, note });
+  const { intentions } = run(['intention', 'list', group]);
+  assert.equal(intentions.length, 1);
+  assert.equal(intentions[0].id, id);
+  assert.equal(intentions[0].action, null);
+  const { intention, sources } = run(['intention', 'show', id]);
+  assert.equal(intention.title, title);
+  assert.equal(intention.edits.at(-1).note, note);
+  assert.deepEqual(intention.ids, []);
+  assert.deepEqual(sources, []);
 });

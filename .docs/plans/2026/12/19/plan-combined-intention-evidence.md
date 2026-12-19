@@ -1,5 +1,7 @@
 # Separate discovery from delivery verification
 
+The original replay below excluded the invoice goal because it lacked a personal request. The [current requirement](../../../../reqs/2026/12/19/req-combined-intention-evidence.md) supersedes that exclusion. A clear, in-scope invoice requirement now qualifies as a team intention. Personal attribution and acceptance still require human evidence.
+
 Original story base `56b00b395526a8fd962564e322934d74a11184fb`. Earlier milestone `e96f7f1` and delivery `f6bb9e5` implemented the broader default. The user's correction replaces that source policy and invalidates the earlier review. The skill owns the workflow. No CLI, data migration, configuration or one-way change.
 
 ## Phased Tasks

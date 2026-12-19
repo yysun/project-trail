@@ -104,7 +104,7 @@ A read collects evidence for later analysis. It never runs inference. Check `pro
 
 ### What an intention analysis reads
 
-For a requested analysis or refresh, the agent discovers goals from human messages and relevant Markdown requirements under `.docs/reqs/` in the selected projects. Chat alone works when requirements are absent. A requirement can help locate a missed request or define success. Only human messages establish personal intentions and acceptance. Checking a requirement or requesting DD or GC does not prove approval.
+For a requested analysis or refresh, the agent discovers goals from human messages and relevant Markdown requirements under `.docs/reqs/` in the selected projects. Chat alone works when requirements are absent. A requirement can establish a team goal on its own, even in a project with no chats. The agent combines revisions and cross-project evidence for the same goal. Team-only goals use localized title labels such as [Team] or 【团队】 and open intentions with evidence notes. The standard report lists the titles. Open the intention to read its note. Existing personal goals keep their IDs and can also cite requirements. Only human messages establish personal intentions and acceptance. Checking a requirement or requesting DD or GC does not prove approval.
 
 For **Where it stands**, the agent can verify a specific claim about an identified goal. For example, if the user asks whether a podcast resumes on another device, the agent can check the matching `.docs/done/` report for a two-device test and search local Git messages for a later reversal. It distinguishes what changed, what was tested and what remains open. Discovery alone skips both sources.
 
