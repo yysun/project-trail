@@ -6,12 +6,10 @@ import { icon } from './icons.ts';
 import {
   amount,
   chart,
-  dateRange,
   esc,
   projectNames,
   summaryCell,
   symbols,
-  timeline,
   timelineHeaders,
   timelineHeading,
 } from './intention-board.ts';
@@ -19,6 +17,7 @@ import {
   area,
   category as topicOf,
   coverage,
+  activityStamp,
   outcomeCounts,
   promptOrder,
   rowDetails,
@@ -35,8 +34,6 @@ function grouped(items: Intention[], label: (i: Intention) => string) {
   }
   return map;
 }
-const dates = (messages: Overview['messages']) =>
-  messages.flatMap((m) => (m.at === null ? [] : [m.at]));
 const ownerCount = (items: Intention[]) => new Set(items.flatMap(ownersOf)).size;
 const aspectIndex = (name: string) => areas.findIndex((a) => a === name);
 
@@ -49,8 +46,8 @@ export function reportHtml(
 ) {
   const list = items.filter((i) => !i.draft && !i.mergedInto);
   const drafts = items.filter((i) => i.draft && !i.mergedInto).length;
-  const axis = timeline(dates(data.messages));
   const order = promptOrder(list, data);
+  const { axis } = order;
   const aspects = ['Features', 'Exploration', 'Engineering', 'Other'].filter((a) =>
     list.some((i) => areaOf(i) === a),
   );
@@ -67,7 +64,7 @@ export function reportHtml(
   const overview = `<div class="r-overview">
     <div class="r-kicker">ProjectTrail &nbsp; / &nbsp; ${amount(members.length, 'project')} &nbsp; / &nbsp; ${amount(list.length, 'intention')}</div>
     <h1>${esc(name)}</h1>
-    <p>${esc(coverage(data.messages) || 'No saved prompts')}${drafts ? ' · ' + amount(drafts, 'alternate draft') + ' excluded' : ''}</p>
+    <p>${esc(coverage(data.messages, list) || 'No saved prompts')}${drafts ? ' · ' + amount(drafts, 'alternate draft') + ' excluded' : ''}</p>
     ${
       list.length
         ? `<div class="r-counts">${aspects.map((a, j) => `<div data-track="${aspectIndex(a)}">${icon(symbols[aspectIndex(a)] ?? 'path')}${esc(a)} <strong>${sections[j].length}</strong></div>`).join('')}</div>
@@ -91,26 +88,20 @@ export function reportHtml(
     ${matrix('Category', connected)}`
         : ''
     }
-    ${list.length && axis.labels.length ? '<p class="r-legend">Timeline circles count prompts per ' + axis.unit + '. ' + (axis.unit === 'week' ? 'Each week starts on the Monday shown. ' : '') + 'A filled circle marks the last active ' + axis.unit + '.</p>' : ''}
+    ${list.length && axis.labels.length ? '<p class="r-legend">Timeline circles count ' + (order.hasRequirements ? 'prompts for personal goals and requirements for team goals' : 'prompts') + ' per ' + axis.unit + '. ' + (axis.unit === 'week' ? 'Each week starts on the Monday shown. ' : '') + 'A filled circle marks the last active ' + axis.unit + '.</p>' : ''}
     </div>`;
   function entry(i: Intention) {
-    const refs = data.citations[i.id].map((index) => data.messages[index]);
-    const times = dates(refs);
+    const activity = order.row(i);
+    const { times, counts, unit } = activity;
     const details = rowDetails(i, members, projectName);
-    const sessions = new Set(refs.map((m) => m.session)).size;
-    const counts = refs.length
-      ? amount(refs.length, 'prompt') + ' · ' + amount(sessions, 'session')
-      : 'No linked prompts';
-    const undated = refs.length - times.length;
-    const range = axis.unit === 'day' ? '' : dateRange(times);
-    const stamp = [range, undated ? undated + ' undated' : ''].filter(Boolean).join(' · ');
+    const stamp = activityStamp(activity, axis.unit === 'day');
     return `<tr><td><div class="intention-info">
       <div class="r-topic">${esc(topicOf(i))}</div>
       <h3>${esc(displayTitle(i))}</h3>
       <div class="r-meta">${counts}</div>
       ${projectNames(details.projects)}
       </div></td><td class="r-activity">
-      ${axis.labels.length && times.length ? chart(axis.counts(times), axis.labels) : ''}
+      ${axis.labels.length && times.length ? chart(axis.counts(times), axis.labels, unit) : ''}
       ${stamp ? '<div class="r-stamp">' + esc(stamp) + '</div>' : ''}
       </td><td>${summaryCell(details)}</td><td>${details.endingHtml}</td></tr>`;
   }
@@ -127,7 +118,7 @@ export function reportHtml(
         ) => `<table class="r-section" data-dense="${axis.labels.length > 5}" style="--columns:${axis.labels.length}" data-track="${aspectIndex(a)}">
     <colgroup><col><col><col><col></colgroup><thead><tr><th colspan="4"><div class="r-kicker">${esc(name)} &nbsp; / &nbsp; ${amount(sections[j].length, 'intention')}</div>
     <h2>${icon(symbols[aspectIndex(a)] ?? 'path')}${esc(a)}</h2></th></tr>
-    <tr><th>${timelineHeading(axis.unit)}</th><th>${axis.labels.length ? `<div class="r-axis">${timelineHeaders(axis.labels)}</div>` : 'Dates'}</th><th>Where it stands</th><th>How it evolved</th></tr></thead>
+    <tr><th>${timelineHeading(axis.unit, order.hasRequirements)}</th><th>${axis.labels.length ? `<div class="r-axis">${timelineHeaders(axis.labels)}</div>` : 'Dates'}</th><th>Where it stands</th><th>How it evolved</th></tr></thead>
     <tbody>${[...grouped(sections[j], topicOf).values()].map(categoryRows).join('')}</tbody></table>`,
       )
       .join('')

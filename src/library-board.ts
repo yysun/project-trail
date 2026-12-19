@@ -63,10 +63,30 @@ const aspects = (items: Intention[]) => areas.filter((a) => items.some((i) => ar
 const dated = (messages: Overview['messages']) =>
   messages.flatMap((m) => (m.at === null ? [] : [m.at]));
 const sessions = (messages: Overview['messages']) => new Set(messages.map((m) => m.session)).size;
-export function coverage(messages: Overview['messages']) {
-  if (!messages.length) return '';
-  const dates = dated(messages);
-  const unknown = messages.length - dates.length;
+// A requirement names a local calendar day. Parsing it as UTC shifts the day west of UTC.
+export function requirementActivity(item: Intention) {
+  const team = teamOf(item);
+  if (!team) return;
+  const days = team.requirementDates ?? [];
+  const times = days.flatMap((day) =>
+    day === null ? [] : [new Date(day + 'T00:00:00').getTime()],
+  );
+  return {
+    times,
+    unit: 'requirement',
+    counts: days.length ? amount(days.length, 'requirement') : 'Requirements',
+    undated: days.length - times.length,
+  };
+}
+
+function scopeDates(messages: Overview['messages'], items: Intention[]) {
+  return dated(messages).concat(items.flatMap((i) => requirementActivity(i)?.times ?? []));
+}
+
+export function coverage(messages: Overview['messages'], items: Intention[] = []) {
+  const dates = scopeDates(messages, items);
+  if (!messages.length) return dateRange(dates);
+  const unknown = messages.filter((m) => m.at === null).length;
   return [
     dateRange(dates),
     amount(sessions(messages), 'session'),
@@ -77,21 +97,49 @@ export function coverage(messages: Overview['messages']) {
     .join(' · ');
 }
 
-// Derive bounds once per scope. Citations can arrive out of order and include undated prompts.
-export function promptOrder(items: Intention[], { messages, citations }: Overview) {
+function activity(item: Intention, { messages, citations }: Overview) {
+  const requirements = requirementActivity(item);
+  if (requirements) return requirements;
+  const refs = citations[item.id].map((n) => messages[n]);
+  const times = dated(refs);
+  const counts = refs.length
+    ? amount(refs.length, 'prompt') + ' · ' + amount(sessions(refs), 'session')
+    : 'No linked prompts';
+  return { times, unit: 'prompt', counts, undated: refs.length - times.length };
+}
+
+export function activityStamp(
+  { times, undated, unit }: ReturnType<typeof activity>,
+  daily = false,
+) {
+  const range =
+    unit === 'requirement'
+      ? dateRange(times) || (undated ? '' : 'Undated')
+      : daily
+        ? ''
+        : dateRange(times);
+  return [range, undated ? undated + ' undated' : ''].filter(Boolean).join(' · ');
+}
+
+// Compute the same bounds and activity for the board, comparisons and print.
+export function promptOrder(items: Intention[], data: Overview) {
+  const rows = new Map<Intention, ReturnType<typeof activity>>();
   const bounds = new Map<Intention, { first: number; last: number }>();
   for (const item of items) {
+    const row = activity(item, data);
+    rows.set(item, row);
     let first = Number.MAX_VALUE,
       last = -Number.MAX_VALUE;
-    for (const n of citations[item.id]) {
-      const at = messages[n].at;
-      if (at === null) continue;
+    for (const at of row.times) {
       first = Math.min(first, at);
       last = Math.max(last, at);
     }
     bounds.set(item, { first, last });
   }
   return {
+    axis: timeline(scopeDates(data.messages, items)),
+    hasRequirements: items.some((i) => teamOf(i)),
+    row: (item: Intention) => rows.get(item)!,
     byFirst(a: Intention, b: Intention) {
       const left = bounds.get(a)!,
         right = bounds.get(b)!;
@@ -160,14 +208,14 @@ export function renderBoard(
   state: ReturnType<typeof viewSettings>,
   members: string[],
 ) {
-  const { messages, citations } = data;
-  const axis = timeline(dated(messages));
+  const { citations } = data;
   const drafts = items.filter((i) => i.draft);
   const separate = drafts.length > 0 && drafts.length < items.length;
   if (!separate) state.drafts = false;
   const list = items.filter((i) => !separate || !!i.draft === state.drafts);
   const projects = members.length > 1 ? members : [];
   const order = promptOrder(list, data);
+  const { axis } = order;
   // Preserve the single-project category sequence, then order the rows inside each category.
   if (members.length === 1) list.sort(order.newestFirst);
   if (!projects.includes(state.project)) state.project = '';
@@ -210,25 +258,21 @@ export function renderBoard(
   select('outcome', state.outcome, (v) => (state.outcome = v));
   const ownerNames = (i: Intention) => ownersOf(i).map(projectName).join(' · ');
   function row(i: Intention, compare = false) {
-    const refs = citations[i.id].map((n) => messages[n]);
-    const times = dated(refs);
+    const activity = order.row(i);
+    const { times, counts, unit } = activity;
     const n = areas.findIndex((a) => a === area(i));
     const label = area(i);
     const details = rowDetails(i, members, projectName);
-    const range = dateRange(times);
-    const undated = refs.length - times.length;
-    const stamp = [range, undated ? undated + ' undated' : ''].filter(Boolean).join(' · ');
+    const stamp = activityStamp(activity);
     const href = trailLink(i.id);
     if (compare)
       return `<a class="goal" href="${href}"><strong>${esc(displayTitle(i))}${icon('chev')}</strong><span class="sub">${stamp}</span>${projectNames(details.projects)}${summaryCell(details)}${details.endingHtml}</a>`;
     const cells = rowCells({
       title: displayTitle(i),
       aspect: state.aspect === 'All' ? label : '',
-      counts: refs.length
-        ? amount(refs.length, 'prompt') + ' · ' + amount(sessions(refs), 'session')
-        : 'No linked prompts',
+      counts,
       range: stamp,
-      activityHtml: axis.labels.length ? chart(axis.counts(times), axis.labels) : '',
+      activityHtml: axis.labels.length ? chart(axis.counts(times), axis.labels, unit) : '',
       ...details,
     });
     return `<a class="gridrow item" href="${href}" data-track="${n}">${cells}</a>`;
@@ -316,7 +360,7 @@ export function renderBoard(
       ${shown.length ? `<button class="foldAll" title="${fold}" data-close="${close ? 'yes' : 'no'}">${icon('fold')}${fold}</button>` : ''}</div>` +
       (shown.length
         ? `<div class="intentionBoard pt-board ${axis.labels.length > 5 ? 'pt-dense' : axis.labels.length ? '' : 'pt-no-axis'}">
-        <div class="gridrow pt-columns-head"><span>${timelineHeading(axis.unit)}</span>
+        <div class="gridrow pt-columns-head"><span>${timelineHeading(axis.unit, order.hasRequirements)}</span>
         ${axis.labels.length ? `<span class="dates">${timelineHeaders(axis.labels)}</span>` : ''}
         <span>Where it stands</span><span>How it evolved</span></div>
         ${blocks.join('')}</div>`

@@ -396,3 +396,84 @@ test('team origin survives a rename and changes area without publishing notes or
   assert.match(render(), /查班/);
   assert.doesNotMatch(render(), /【团队】/);
 });
+
+test('each topic orders requirements with prompts on one local calendar without exposing notes', () => {
+  const s = emptyWorkspace();
+  const p = register(s, 'Calendar', '/calendar');
+  const team = {
+    label: '[Team]',
+    area: 'Features',
+    category: 'Scheduling',
+    summary: 'Checked',
+    goal: 'Plan',
+  };
+  function add(title: string, requirementDates: unknown, category = team.category) {
+    const id = change(s, { type: 'create', project: p.id, title });
+    change(s, {
+      type: 'edit',
+      id,
+      team: { ...team, category, requirementDates },
+      note: 'private-proof',
+    });
+    return id;
+  }
+  const late = add('Late goal', ['2024-03-02']);
+  const edit = { type: 'edit', id: late, note: 'private-proof' };
+  for (const requirementDates of [
+    '2024-02-29',
+    [1],
+    ['2023-02-29'],
+    ['2024-05-01T00:00:00Z'],
+    ['<b>'],
+  ])
+    assert.throws(
+      () => change(s, { ...edit, team: { ...team, requirementDates } }),
+      /requirement date/,
+    );
+  add('Other goal', ['2024-02-28'], 'Separate');
+  add('Unknown goal', [null]);
+  p.sources.push({
+    id: 'm',
+    kind: 'request',
+    chat: 'Chat',
+    at: new Date(2024, 2, 1, 10).getTime(),
+    text: 'private-message',
+  });
+  propose(s, p, [
+    {
+      title: 'Personal goal',
+      area: team.area,
+      category: team.category,
+      summary: 'Checked',
+      decision: 'Try',
+      ids: ['m'],
+      source: 'm',
+    },
+  ]);
+  add('Early goal', ['2024-02-29', null, '2024-02-29']);
+  validate(s);
+  const data = overview(s, p.id, true)!;
+  const html = reportHtml(p.name, [p.id], () => p.name, s.intentions, data);
+  assert.deepEqual(
+    [...html.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]),
+    [
+      '[Team] Early goal',
+      'Personal goal',
+      '[Team] Late goal',
+      '[Team] Unknown goal',
+      '[Team] Other goal',
+    ],
+  );
+  assert.match(html, /1 session · 1 prompt/);
+  assert.match(html, /3 requirements/);
+  assert.match(html, /Feb 29, 2024 · 1 undated/);
+  assert.match(html, /Feb 29.*? · 2 requirements"/);
+  assert.match(html, /Mar 2, 2024/);
+  assert.match(html, /requirements for team goals/);
+  assert.doesNotMatch(html, /private-|2 prompts/);
+  p.sources = [];
+  s.intentions = s.intentions.filter((i) => !i.proposal);
+  const only = reportHtml(p.name, [p.id], () => p.name, s.intentions, overview(s, p.id, false)!);
+  assert.match(only, /Feb 29, 2024/);
+  assert.doesNotMatch(only, /No saved prompts|\d+ prompts?/);
+});

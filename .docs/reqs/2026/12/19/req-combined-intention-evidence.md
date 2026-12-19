@@ -1,6 +1,6 @@
 # Discover goals from chat and requirements, verify delivery selectively
 
-Team update storage is superseded by [team-intention-areas](req-team-intention-areas.md). The discovery and verification boundaries still apply.
+Team update storage is superseded by [team-intention-areas](req-team-intention-areas.md). The optional verification trigger is superseded by [mixed-intention-timeline](req-mixed-intention-timeline.md). The discovery boundary still applies.
 
 A returning developer can miss a request buried in chat. Requirements helped locate three overlooked requests in PMS3. Reading every delivery record by default mixes planned scope with implementation work. Removing delivery sources altogether would lose specific verification results.
 

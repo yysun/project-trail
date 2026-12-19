@@ -43,6 +43,8 @@ export type Proposal = {
 };
 // Only these reviewed fields are displayable. Evidence and personal notes stay private.
 export type TeamReview = {
+  // One calendar day per cited requirement, including unknowns and repeated days.
+  requirementDates?: (string | null)[];
   area: (typeof areas)[number];
   category: string;
   label: string;
@@ -237,6 +239,20 @@ function editFields(input: Record<string, unknown>) {
       goal: text(team.goal, 2000),
       summary: text(team.summary, 4000),
     };
+    if (team.requirementDates !== undefined) {
+      requireThat(Array.isArray(team.requirementDates), 'Expected requirement dates');
+      edit.team.requirementDates = team.requirementDates.map((day: unknown) => {
+        if (day === null) return null;
+        requireThat(
+          typeof day === 'string' &&
+            /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+            Number.isFinite(Date.parse(day)) &&
+            new Date(day).toISOString().slice(0, 10) === day,
+          'Invalid requirement date',
+        );
+        return day;
+      });
+    }
   }
   if (input.action !== undefined) {
     const action = actions.find((a) => a === input.action);

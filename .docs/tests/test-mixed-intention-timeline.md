@@ -1,0 +1,5 @@
+# Mixed intention timeline
+
+1. In an isolated two-goal evidence packet, give a personal request and an independent team requirement each a passing Done check. Give the personal one a later Git reversal, the team one a scoped test commit. Without asking for verification, run a status preview using the installed skill. Expect both sources checked for each goal and no new goals, acceptance or deployment inferred. Repeat discovery alone and confirm no delivery reads.
+2. Use the shipped CLI on an isolated project with a dated personal proposal, two team goals in its topic bracketing it, another topic, an undated team goal and private notes. Open Studio. Expect both origins in one sequence, known days intact, undated last, no phantom prompts. Filter, search, check that topics stay together. Export with a filter active. Check all rows, dates and order within each topic. No private notes.
+3. In PMS3 check the team date sources, area totals and mixed ordering. Previously saved IDs and decisions must survive any date updates.

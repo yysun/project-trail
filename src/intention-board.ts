@@ -67,7 +67,7 @@ export function topicBlock(
     <div id="list-${prefix}" ${closed ? 'hidden' : ''}>${rows.join('')}</div></section>`;
 }
 
-export function chart(counts: number[], labels: string[]) {
+export function chart(counts: number[], labels: string[], unit = 'prompt') {
   const first = counts.findIndex(Boolean),
     last = counts.findLastIndex(Boolean);
   const axis =
@@ -78,7 +78,7 @@ export function chart(counts: number[], labels: string[]) {
     `<span class="chart" style="--periods:${counts.length}">${axis}` +
     counts
       .map((n, i) => {
-        const label = esc(labels[i]) + ' · ' + amount(n, 'prompt');
+        const label = esc(labels[i]) + ' · ' + amount(n, unit);
         return `<span class="cell"><em class="${!n ? 'empty' : i === last ? 'latest' : ''}"${n >= 1000 ? ' data-wide' : ''} title="${label}" aria-label="${label}">${n || ''}</em></span>`;
       })
       .join('') +
@@ -164,8 +164,14 @@ export function timelineHeaders(labels: string[]) {
     .join('');
 }
 
-export const timelineHeading = (unit: string) =>
-  unit ? 'Intention · Prompts by ' + unit + (unit === 'week' ? ' (Mon)' : '') : 'Intention';
+export const timelineHeading = (unit: string, hasRequirements = false) =>
+  unit
+    ? 'Intention · ' +
+      (hasRequirements ? 'Evidence' : 'Prompts') +
+      ' by ' +
+      unit +
+      (unit === 'week' ? ' (Mon)' : '')
+    : 'Intention';
 
 type Summary = {
   status: string;
