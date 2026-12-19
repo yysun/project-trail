@@ -13,6 +13,7 @@ import {
   requireThat,
   scoped,
   select,
+  suggestedOutcomeOf,
   displayTitle,
   TrailError,
   type Intention,
@@ -70,12 +71,13 @@ function timeline(sources: Source[]) {
   return sources.toSorted((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
 }
 function brief(i: Intention) {
+  const suggestedOutcome = suggestedOutcomeOf(i);
   return {
     id: i.id,
     project: i.project,
     title: displayTitle(i),
     action: decisionOf(i) ?? null,
-    ...(i.suggestedOutcome ? { suggestedOutcome: i.suggestedOutcome } : {}),
+    ...(suggestedOutcome ? { suggestedOutcome } : {}),
     sources: citationIds(i).size,
     ...(i.history
       ? { curatedStatus: i.history.track.status, owners: i.history.owners }

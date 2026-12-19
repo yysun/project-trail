@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { reportHtml } from '../src/report.ts';
+import { statusLabel, statusInfo } from '../src/library-board.ts';
 import {
   change,
   propose,
@@ -343,6 +344,40 @@ test('weekly report keeps the full scope, inactive weeks and the latest dated ci
   assert.match(html, /Oct 27.*Nov 9, 2026/);
 });
 
+test('a team outcome belongs to its review, independently of personal decisions', () => {
+  const s = emptyWorkspace();
+  const p = register(s, 'Library', '/library');
+  const id = change(s, { type: 'create', project: p.id, title: 'Check classes' });
+  const item = s.intentions[0];
+  const team = {
+    label: '[Team]',
+    area: 'Features',
+    category: 'Schedule',
+    goal: 'Read',
+    summary: 'Local check',
+  };
+  const review = (outcome?: string) =>
+    change(s, { type: 'edit', id, note: 'private-proof', team: { ...team, outcome } });
+  review();
+  assert.equal(statusLabel(item), 'Open');
+  assert.throws(() => review('Accepted'), /Unknown suggested outcome/);
+  review('Survived');
+  change(s, { type: 'edit', id, title: 'List classes', note: 'rename' });
+  assert.deepEqual(statusInfo(item), { status: 'Survived', attribution: 'AI inferred' });
+  review();
+  assert.equal(statusLabel(item), 'Open');
+  review('Changed direction');
+  change(s, { type: 'edit', id, action: 'pause' });
+  assert.equal(statusLabel(item), 'Changed direction');
+  assert.equal(statusInfo(item).status, 'Paused');
+  const html = reportHtml(p.name, [p.id], () => p.name, s.intentions, overview(s, p.id, false)!);
+  assert.match(html, /<strong>1<\/strong> Changed direction/);
+  assert.match(html, /status moved">Changed direction/);
+  assert.match(html, /Paused by you/);
+  assert.doesNotMatch(html, /private-proof|Survived/);
+  validate(s);
+});
+
 test('team origin survives a rename and changes area without publishing notes or adding a fourth section', () => {
   const s = emptyWorkspace();
   const p = register(s, 'Library', '/library');
@@ -363,7 +398,7 @@ test('team origin survives a rename and changes area without publishing notes or
   change(s, edit);
   assert.match(render(), /【团队】查班/);
   assert.match(render(), /Features/);
-  change(s, { ...edit, team: { ...team, area: 'Engineering' } });
+  change(s, { ...edit, team: { ...team, area: 'Engineering', outcome: 'Survived' } });
   change(s, { type: 'edit', id, title: '查课', note: 'private-rename' });
   validate(s);
   const html = render();
@@ -388,6 +423,7 @@ test('team origin survives a rename and changes area without publishing notes or
   ]);
   validate(s);
   assert.match(render(), /个人试用/);
+  assert.equal(statusLabel(s.intentions[0]), 'Proposed');
   assert.match(render(), /查课/);
   assert.doesNotMatch(render(), /Engineering|已在测试环境核对|【团队】/);
   assert.throws(() => change(s, edit), /existing analysis/);

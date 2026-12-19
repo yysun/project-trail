@@ -1,6 +1,13 @@
 // Render saved intentions and their dated citations within the selected library scope.
 import { areas } from './analysis.ts';
-import { teamOf, decisionOf, ownersOf, displayTitle, type Intention } from './core/trail.ts';
+import {
+  teamOf,
+  decisionOf,
+  ownersOf,
+  displayTitle,
+  suggestedOutcomeOf,
+  type Intention,
+} from './core/trail.ts';
 import { trailLink } from './core/routes.ts';
 import { decisionLabel } from './history.ts';
 import { icon } from './icons.ts';
@@ -32,7 +39,8 @@ export const decisions = {
 function outcomeInfo(i: Intention): BoardStatus {
   if (i.history) return { status: i.history.track.status };
   if (i.draft) return { status: 'Draft' };
-  if (i.suggestedOutcome) return { status: i.suggestedOutcome, attribution: 'AI inferred' };
+  const suggestion = suggestedOutcomeOf(i);
+  if (suggestion) return { status: suggestion, attribution: 'AI inferred' };
   // A decision alone doesn't establish an outcome.
   if (decisionOf(i)) return { status: '' };
   return { status: i.proposal ? 'Proposed' : 'Open' };

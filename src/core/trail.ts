@@ -43,6 +43,7 @@ export type Proposal = {
 };
 // Only these reviewed fields are displayable. Evidence and personal notes stay private.
 export type TeamReview = {
+  outcome?: Outcome;
   // One calendar day per cited requirement, including unknowns and repeated days.
   requirementDates?: (string | null)[];
   area: (typeof areas)[number];
@@ -125,6 +126,9 @@ export function titleOf(item: Intention) {
 export function teamOf(item: Intention) {
   if (item.proposal || item.history || item.draft) return;
   return item.edits.findLast((edit) => edit.team)?.team;
+}
+export function suggestedOutcomeOf(item: Intention) {
+  return item.suggestedOutcome ?? teamOf(item)?.outcome;
 }
 export function displayTitle(item: Intention) {
   const title = titleOf(item);
@@ -239,6 +243,7 @@ function editFields(input: Record<string, unknown>) {
       goal: text(team.goal, 2000),
       summary: text(team.summary, 4000),
     };
+    if (team.outcome !== undefined) edit.team.outcome = readOutcome(team.outcome);
     if (team.requirementDates !== undefined) {
       requireThat(Array.isArray(team.requirementDates), 'Expected requirement dates');
       edit.team.requirementDates = team.requirementDates.map((day: unknown) => {
