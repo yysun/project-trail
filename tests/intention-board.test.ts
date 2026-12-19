@@ -319,3 +319,12 @@ test('suggestions separate supporting evidence and keep the complete original fo
   const plain = 'See issue #256, PR #19 and color #123456. Keep #12ab34 and 62 drafts.';
   assert.deepEqual(outcomeText(plain), { text: plain, evidence: '' });
 });
+
+test('short calendar years retain their actual local timeline boundaries', () => {
+  for (const year of ['0026', '2026']) {
+    const at = new Date(year + '-03-01T00:00:00').getTime();
+    const axis = timeline([at]);
+    assert.deepEqual(axis.labels, ['Mar 1']);
+    assert.deepEqual(axis.counts([at]), [1]);
+  }
+});

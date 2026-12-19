@@ -114,12 +114,19 @@ export function timeline(dates: number[]) {
     day = first.getDate();
   const monday = day - ((first.getDay() + 6) % 7);
   const years = Math.ceil((last.getFullYear() - y + 1) / limit);
+  // The numeric Date constructor silently adds 1900 to years below 100.
+  function boundary(year: number, month: number, date: number) {
+    const start = new Date(first);
+    start.setFullYear(year, month, date);
+    start.setHours(0, 0, 0, 0);
+    return start;
+  }
   const scales: [string, (n: number) => Date][] = [
-    ['day', (n) => new Date(y, m, day + n)],
-    ['week', (n) => new Date(y, m, monday + 7 * n)],
-    ['month', (n) => new Date(y, m + n, 1)],
-    ['quarter', (n) => new Date(y, m - (m % 3) + 3 * n, 1)],
-    [years === 1 ? 'year' : 'year range', (n) => new Date(y + n * years, 0, 1)],
+    ['day', (n) => boundary(y, m, day + n)],
+    ['week', (n) => boundary(y, m, monday + 7 * n)],
+    ['month', (n) => boundary(y, m + n, 1)],
+    ['quarter', (n) => boundary(y, m - (m % 3) + 3 * n, 1)],
+    [years === 1 ? 'year' : 'year range', (n) => boundary(y + n * years, 0, 1)],
   ];
   for (const [unit, start] of scales) {
     if (start(limit) <= last) continue;
