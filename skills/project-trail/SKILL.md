@@ -34,7 +34,7 @@ The default library and server record live under `~/.project-trail`. Keep any ex
 
 ## Analyze only when requested
 
-For an explicit LKB Memory request, follow [Reconstruct and review Memory](references/lkb-memory.md). Method D is the leading candidate for evidence-verified extraction. Method A remains the baseline. Reuse the supplied evidence packet when available. Otherwise collect evidence as described below. For Memory alone, stop after returning the history and review findings.
+For an explicit LKB Memory request, follow [Reconstruct and review Memory](references/lkb-memory.md). Method D is the leading candidate for evidence-verified extraction. Method A remains the baseline. Reuse the supplied evidence packet when available. For Memory alone without a packet, use saved chat evidence from `history list` within the requested scope. Skip automatic repository reads and return the history and review findings without starting intention analysis.
 
 For an intention analysis or refresh, read the available sources together and draft **one** account across the selected scope. Discover, Consolidate and Challenge are editorial steps on that draft. Keep the independent correction loop below. Lookups, imports alone, exports and manual edits do not start analysis or scan repositories.
 
@@ -47,16 +47,16 @@ The two chat history sources work independently. The Codex reader tries the runn
 
 ### Read the evidence together
 
-For each selected project's current folder from `project list`, gather both optional sources independently. Use only authorized local roots. Skip missing folders and linked historical folders for these reads. Never follow symlinks or descend into another checkout while scanning reports. Never search a parent or neighboring repository.
+Only for intention analysis or refresh, for each selected project's current folder from `project list`, gather both optional sources independently. Use only authorized local roots. Skip missing folders and linked historical folders for these reads. Never follow symlinks or descend into another checkout while scanning reports. Never search a parent or neighboring repository.
 
 - **Done reports.** List regular Markdown files under `.docs/done/` recursively. Read the relevant reports, including failures, blocked checks and follow-ups. Record member, relative path, version, environment and what was actually tested. A passing verdict covers only the stated checks.
 - **Git messages.** Only at a checkout root with its own non-symlink `.git` entry, verify that `git -C <folder> rev-parse --show-toplevel` resolves to that folder. Pin the local HEAD hash and read its history with `git --no-pager -C <folder> log --no-notes --format='%H %cI %B%x00' <hash> --`. Use local objects only (`GIT_NO_LAZY_FETCH=1`). Keep member, hash and date. A commit describes a claimed change. Attribute any reported tests to that revision. A commit alone cannot establish deployment or acceptance.
 
 If either source is absent or unreadable, continue with the others. Missing checks leave delivery unknown. Report source coverage, cutoff and gaps, including shallow history or a skipped member. When a read is truncated, page it and check coverage against the original inventory. For large histories, scan headings and subjects for leads across all members, then read related bodies and contrary evidence in manageable groups by outcome or period. Carry forward locators and unresolved questions across boundaries. Revisit an individual source separately when volume or a consequential conflict warrants it. Disclose anything left unexamined.
 
-Match records by the result, scope and revision. Collapse repeated accounts and cherry-picks. Look for reversals and later corrections before describing the current position. If accounts still conflict, state the disagreement and leave the disputed result open. For example, 21 menu entries opening and one isolated write with successful readback establish different results. Neither proves 21 completed transactions.
+Match records by the result, scope and revision. Collapse repeated accounts and cherry-picks. Look for reversals and later corrections before describing the current position. If accounts still conflict, state the disagreement and leave the disputed result open. Describe exactly which steps passed, which were attempted and which remain untested. A successful local build cannot verify a production rollout.
 
-Use reports and commits to find overlooked requests in the original chats. Without a human anchor, mention meaningful team work separately in the response and keep it out of personal proposals. In RPD conversations, DD requests documentation and GC requests finalization. Use actual invocations to locate work boundaries. Distinguish discussion of the commands from their use. Credit only explicit approval in the surrounding human wording and only for the reviewed result. If a user keeps the layout but rejects the workflow, preserve both facts and leave whole-workflow acceptance unset.
+Use reports and commits to find overlooked requests in the original chats. Without a human anchor, mention meaningful team work separately in the response and keep it out of personal proposals. In RPD conversations, DD requests documentation and GC requests finalization. Use actual invocations to locate work boundaries. Distinguish discussion of the commands from their use. Credit only explicit approval in the surrounding human wording and only for the reviewed result. Keep any rejection or outstanding condition alongside a partial endorsement. Leave `accepted` unset for a broader goal.
 
 ### Discover
 
