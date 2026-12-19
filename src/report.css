@@ -317,6 +317,61 @@
   margin-top: 5pt;
   background: white;
 }
+/* Keep the twelve months about as wide as in portrait and give the extra space to the text. */
+.r-landscape .r-matrices:has(> div + div) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22pt;
+}
+.r-landscape .r-overview h1 {
+  font-size: 23pt;
+}
+.r-landscape .r-overview h2 {
+  font-size: 12pt;
+  margin: 8pt 0 4pt;
+}
+.r-landscape .r-counts {
+  margin: 8pt 0;
+}
+.r-landscape .r-counts div {
+  padding: 5pt;
+}
+.r-landscape .r-matrix :is(td, th) {
+  padding: 1.6pt 3pt;
+  font-size: 8.7pt;
+}
+.r-landscape .r-matrix :is(td, th):first-child {
+  width: 34%;
+}
+.r-landscape .r-section col:first-child {
+  width: 16.5%;
+}
+.r-landscape .r-section col:nth-child(2) {
+  width: 26%;
+}
+.r-landscape .r-section col:nth-child(3) {
+  width: 28%;
+}
+.r-landscape .r-section h2 {
+  margin: 2pt 0 6pt;
+}
+.r-landscape .r-section td {
+  padding-block: 6pt;
+}
+.r-landscape .r-section h3 {
+  font-size: 10.5pt;
+  line-height: 1.4;
+}
+@media screen {
+  .r-landscape {
+    width: 297mm;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .r-landscape :is(.r-overview, .r-section) {
+    min-width: 277mm;
+  }
+}
 @media screen and (max-width: 810px) {
   .r-paper {
     margin: 0;
@@ -337,9 +392,24 @@
   }
 }
 @media print {
+  /* Chromium ignores a comma-separated list of named pages, including its footers. */
   @page report {
     size: A4;
     margin: 12mm 10mm 13mm;
+    @bottom-left {
+      content: 'PROJECTTRAIL     /     PROJECT INTENTIONS';
+      font: bold 7.5pt Arial;
+      color: #647182;
+    }
+    @bottom-right {
+      content: counter(page) '   /   ' counter(pages);
+      font: bold 8pt Arial;
+      color: #3b4755;
+    }
+  }
+  @page annual {
+    size: A4 landscape;
+    margin: 10mm 10mm 12mm;
     @bottom-left {
       content: 'PROJECTTRAIL     /     PROJECT INTENTIONS';
       font: bold 7.5pt Arial;
@@ -356,6 +426,9 @@
   }
   #pt-report {
     page: report;
+  }
+  #pt-report:has(.r-landscape) {
+    page: annual;
   }
   .r-tools {
     display: none;

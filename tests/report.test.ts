@@ -476,6 +476,9 @@ test('each topic orders requirements with prompts on one local calendar without 
   const only = reportHtml(p.name, [p.id], () => p.name, s.intentions, overview(s, p.id, false)!);
   assert.match(only, /Feb 29, 2024/);
   assert.doesNotMatch(only, /No saved prompts|\d+ prompts?/);
+  add('Following January', ['2025-01-31']);
+  const annual = reportHtml(p.name, [p.id], () => p.name, s.intentions, overview(s, p.id, false)!);
+  assert.match(annual, /r-landscape/);
 });
 
 test('a rolling year keeps all twelve calendar months and marks the year change', () => {
@@ -489,6 +492,7 @@ test('a rolling year keeps all twelve calendar months and marks the year change'
     citations: { i: [0, 1] },
   });
   assert.match(html, /Prompts by month/);
+  assert.match(html, /^<div class="r-paper r-landscape">/);
   assert.match(
     html,
     /Sep<small>2025<\/small>.*Dec<\/span><span>Jan<small>2026<\/small>.*Aug<\/span>/,
@@ -496,4 +500,19 @@ test('a rolling year keeps all twelve calendar months and marks the year change'
   assert.equal(html.match(/class="cell"/g)?.length, 12);
   assert.match(html, /class="latest" title="Jan 2026 · 1 prompt"/);
   assert.match(html, /title="Aug 2026 · 0 prompts"/);
+});
+
+test('only twelve monthly columns select landscape', () => {
+  const item = { id: 'i', title: 'Launch', project: 'p', edits: [], ids: [] };
+  const render = (last: number) =>
+    reportHtml('Web', ['p'], () => 'Web', [item], {
+      messages: [0, last].map((month) => ({
+        at: new Date(2026, month, 1).getTime(),
+        project: 'p',
+        session: 1,
+      })),
+      citations: { i: [0, 1] },
+    });
+  for (const last of [0, 1, 10, 12]) assert.doesNotMatch(render(last), /r-landscape/);
+  assert.match(render(11), /r-landscape/);
 });

@@ -48,6 +48,7 @@ export function reportHtml(
   const drafts = items.filter((i) => i.draft && !i.mergedInto).length;
   const order = promptOrder(list, data);
   const { axis } = order;
+  const landscape = axis.unit === 'month' && axis.labels.length === 12;
   const aspects = ['Features', 'Exploration', 'Engineering', 'Other'].filter((a) =>
     list.some((i) => areaOf(i) === a),
   );
@@ -73,21 +74,23 @@ export function reportHtml(
     <p>${unlabeled ? amount(unlabeled, 'intention') + ' without an outcome. ' : ''}Totals count outcome labels across the full scope. Your decisions appear separately.</p>`
         : '<h2>No saved intentions</h2>'
     }
+    <div class="r-matrices">
     ${
       members.length > 1 || (members.length === 1 && projectName(members[0]) !== name)
-        ? `<h2>Projects</h2>${matrix(
+        ? `<div><h2>Projects</h2>${matrix(
             'Project',
             members.map((id) => [projectName(id), list.filter((i) => ownersOf(i).includes(id))]),
           )}
-    <p>Each project includes its shared intentions. The overall total counts each intention once.</p>`
+    <p>Each project includes its shared intentions. The overall total counts each intention once.</p></div>`
         : ''
     }
     ${
       connected.length
-        ? `<h2>Connections</h2><p>Categories spanning projects or aspects. Each number counts distinct intentions.</p>
-    ${matrix('Category', connected)}`
+        ? `<div><h2>Connections</h2><p>Categories spanning projects or aspects. Each number counts distinct intentions.</p>
+    ${matrix('Category', connected)}</div>`
         : ''
     }
+    </div>
     ${list.length && axis.labels.length ? '<p class="r-legend">Timeline circles count ' + (order.hasRequirements ? 'prompts for personal goals and requirements for team goals' : 'prompts') + ' per ' + axis.unit + '. ' + (axis.unit === 'week' ? 'Each week starts on the Monday shown. ' : '') + 'A filled circle marks the last active ' + axis.unit + '.</p>' : ''}
     </div>`;
   function entry(i: Intention) {
@@ -109,6 +112,7 @@ export function reportHtml(
     return items.sort(order.byFirst).map(entry).join('');
   }
   return (
+    `<div class="r-paper${landscape ? ' r-landscape' : ''}">` +
     overview +
     aspects
       .map(
@@ -121,6 +125,7 @@ export function reportHtml(
     <tr><th>${timelineHeading(axis.unit, order.hasRequirements)}</th><th>${axis.labels.length ? `<div class="r-axis">${timelineHeaders(axis.labels)}</div>` : 'Dates'}</th><th>Where it stands</th><th>How it evolved</th></tr></thead>
     <tbody>${[...grouped(sections[j], topicOf).values()].map(categoryRows).join('')}</tbody></table>`,
       )
-      .join('')
+      .join('') +
+    '</div>'
   );
 }

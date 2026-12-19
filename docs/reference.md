@@ -27,6 +27,8 @@ For `trail intention apply`, keep the three English area names and use `category
 
 Open a saved project or group and choose **Export PDF**. The preview includes every active intention in that scope, even if you started in a filtered view or **Source prompts**. Choose **Print / Save as PDF**, use the browser’s PDF destination, select A4 and turn off browser headers and footers. Use a desktop browser with printing support. **Back to board** restores the previous view. Reopen the preview to include later changes.
 
+Studio defaults to A4 landscape when the timeline shows exactly 12 monthly columns, including across a year boundary. All other timelines use A4 portrait.
+
 The report counts each shared intention once overall and lists all its owners. Project totals can overlap. Alternate drafts are counted separately and their content is omitted. Coverage includes all saved prompts in the scope. The timeline uses dated citations only.
 
 The overview counts the same **Where it stands** labels as the unfiltered board for the full project or group. Each intention contributes at most one outcome. A recorded status such as **In app** takes precedence over an inferred outcome. Your decisions never replace these labels. Rows without a label are counted separately.

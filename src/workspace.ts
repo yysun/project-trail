@@ -549,7 +549,7 @@ export function mountWorkspace(root: HTMLElement, key: string, navigate: (path: 
       const scroll = window.scrollY;
       const previous = document.title;
       preview.innerHTML = `<div class="r-tools"><button id="pt-return">${icon('back')}Back to board</button><span>Full scope · Source prompts excluded</span><button class="primary" id="pt-print">Print / Save as PDF</button></div>
-        <div class="r-paper">${reportHtml(title, members, label, items, s.overview!)}</div>`;
+        ${reportHtml(title, members, label, items, s.overview!)}`;
       // Remove the private board from the printable document independently of CSS.
       const board = [...root.childNodes];
       root.replaceChildren(preview);
