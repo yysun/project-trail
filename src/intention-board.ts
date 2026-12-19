@@ -1,10 +1,12 @@
 // Presentation and calendar periods for saved intentions.
+import { localLabel } from './intention-labels.ts';
 import { areas } from './analysis.ts';
 import { outcomes } from './core/trail.ts';
 import { icon } from './icons.ts';
 
 export const symbols = ['compass', 'layers', 'code'];
-export const amount = (n: number, word: string) => n + ' ' + word + (n === 1 ? '' : 's');
+export const amount = (n: number, word: string, zh = false) =>
+  zh ? n + ' ' + localLabel(word, zh) : n + ' ' + word + (n === 1 ? '' : 's');
 export const esc = (s: string) =>
   s
     .replaceAll('&', '&amp;')
@@ -16,10 +18,10 @@ export const toneFor = (status: string) =>
   ['alive', 'moved', 'replaced', 'ended', 'pending'][outcomes.findIndex((v) => v === status)] ?? '';
 
 export type BoardStatus = { status: string; attribution?: 'AI inferred' | 'By you' };
-export const statusText = ({ status, attribution }: BoardStatus) =>
-  attribution ? status + ' · ' + attribution : status;
+export const statusText = ({ status, attribution }: BoardStatus, zh = false) =>
+  localLabel(status, zh) + (attribution ? ' · ' + localLabel(attribution, zh) : '');
 
-function badge(status: string) {
+function badge(status: string, zh: boolean) {
   const tone =
     toneFor(status) ||
     (['In app', 'In server', 'Decided', 'Accepted'].includes(status)
@@ -29,15 +31,15 @@ function badge(status: string) {
         : ['Partial', 'Open', 'Paused'].includes(status)
           ? 'uncertain'
           : '');
-  return `<span class="status ${tone}">${esc(status)}</span>`;
+  return `<span class="status ${tone}">${esc(localLabel(status, zh))}</span>`;
 }
 
-export function filters(aspects: string[], selected: string) {
+export function filters(aspects: string[], selected: string, zh = false) {
   return ['All', 'Features', 'Engineering', 'Exploration']
     .map((a) => {
       const n = areas.findIndex((area) => area === a);
       const count = aspects.filter((area) => a === 'All' || area === a).length;
-      return `<button ${count ? '' : 'disabled'} data-group="${a}" data-track="${n}" aria-pressed="${a === selected}">${n === -1 ? '' : icon(symbols[n])}${a} <span>${count}</span></button>`;
+      return `<button ${count ? '' : 'disabled'} data-group="${a}" data-track="${n}" aria-pressed="${a === selected}">${n === -1 ? '' : icon(symbols[n])}${localLabel(a, zh)} <span>${count}</span></button>`;
     })
     .join('');
 }
@@ -48,6 +50,7 @@ export function topicBlock(
   aspects: string[],
   rows: string[],
   closed: boolean,
+  zh = false,
 ) {
   const icons = aspects
     .map((a) => {
@@ -58,7 +61,7 @@ export function topicBlock(
   const label = esc(name);
   const link =
     aspects.length > 1
-      ? `<button class="compareLink" data-compare="${label}" aria-label="Compare ${label} across ${aspects.length} aspects" title="${esc(aspects.join(' · '))}">
+      ? `<button class="compareLink" data-compare="${label}" aria-label="Compare ${label} across ${aspects.length} aspects" title="${esc(aspects.map((a) => localLabel(a, zh)).join(' · '))}">
     <span class="connected">${icons}</span><span><span class="across">Across </span>${aspects.length} aspects</span>${icon('arrow')}</button>`
       : '';
   return `<section class="topic" aria-labelledby="topic-${prefix}">
@@ -67,7 +70,7 @@ export function topicBlock(
     <div id="list-${prefix}" ${closed ? 'hidden' : ''}>${rows.join('')}</div></section>`;
 }
 
-export function chart(counts: number[], labels: string[], unit = 'prompt') {
+export function chart(counts: number[], labels: string[], unit = 'prompt', zh = false) {
   const first = counts.findIndex(Boolean),
     last = counts.findLastIndex(Boolean);
   const axis =
@@ -78,7 +81,7 @@ export function chart(counts: number[], labels: string[], unit = 'prompt') {
     `<span class="chart" style="--periods:${counts.length}">${axis}` +
     counts
       .map((n, i) => {
-        const label = esc(labels[i]) + ' · ' + amount(n, unit);
+        const label = esc(labels[i]) + ' · ' + amount(n, unit, zh);
         return `<span class="cell"><em class="${!n ? 'empty' : i === last ? 'latest' : ''}"${n >= 1000 ? ' data-wide' : ''} title="${label}" aria-label="${label}">${n || ''}</em></span>`;
       })
       .join('') +
@@ -91,7 +94,8 @@ const calendar = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   year: 'numeric',
 });
-export function dateRange(dates: number[]) {
+const chineseCalendar = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium' });
+export function dateRange(dates: number[], zh = false) {
   if (!dates.length) return '';
   let first = dates[0],
     last = first;
@@ -99,12 +103,12 @@ export function dateRange(dates: number[]) {
     first = Math.min(first, at);
     last = Math.max(last, at);
   }
-  return calendar.formatRange(first, last);
+  return (zh ? chineseCalendar : calendar).formatRange(first, last);
 }
 
 // Calendar boundaries use local dates, including across clock changes. Only build
 // enough boundaries to decide whether a scale fits, even for very long histories.
-export function timeline(dates: number[]) {
+export function timeline(dates: number[], zh = false) {
   if (!dates.length) return { unit: '', labels: [] as string[], counts: () => [] as number[] };
   const defaultLimit = 8;
   const first = new Date(dates.reduce((a, b) => Math.min(a, b)));
@@ -144,7 +148,7 @@ export function timeline(dates: number[]) {
     const labels = starts.map((d) => {
       const year = d.getFullYear();
       if (unit === 'day' || unit === 'week') return (crossYear ? calendar : shortDate).format(d);
-      if (unit === 'month') return month.format(d);
+      if (unit === 'month') return zh ? d.getMonth() + 1 + '月 ' + year : month.format(d);
       if (unit === 'quarter') return 'Q' + (Math.floor(d.getMonth() / 3) + 1) + ' ' + year;
       const end = Math.min(year + years - 1, last.getFullYear());
       return year === end ? String(year) : year + '–' + end;
@@ -166,7 +170,7 @@ export function timelineHeaders(labels: string[]) {
   return labels
     .map((label, index) => {
       // Long monthly axes repeat the year only at January. Tooltips keep the full date.
-      if (labels.length > 8 && index && !label.startsWith('Jan '))
+      if (labels.length > 8 && index && !/^(Jan|1月) /.test(label))
         return '<span>' + esc(label.split(' ')[0]) + '</span>';
       const text = esc(label)
         .replace(/,? (\d{4})$/, '<small>$1</small>')
@@ -176,14 +180,18 @@ export function timelineHeaders(labels: string[]) {
     .join('');
 }
 
-export const timelineHeading = (unit: string, hasRequirements = false) =>
-  unit
-    ? 'Intention · ' +
-      (hasRequirements ? 'Evidence' : 'Prompts') +
-      ' by ' +
-      unit +
-      (unit === 'week' ? ' (Mon)' : '')
-    : 'Intention';
+export const timelineHeading = (unit: string, hasRequirements = false, zh = false) =>
+  zh
+    ? unit
+      ? `意图 · 每${localLabel(unit, zh)}${hasRequirements ? '记录' : '提问'}`
+      : '意图'
+    : unit
+      ? 'Intention · ' +
+        (hasRequirements ? 'Evidence' : 'Prompts') +
+        ' by ' +
+        unit +
+        (unit === 'week' ? ' (Mon)' : '')
+      : 'Intention';
 
 type Summary = {
   status: string;
@@ -194,9 +202,9 @@ export function projectNames(projects: string) {
   return projects ? `<span class="project-names">${esc(projects)}</span>` : '';
 }
 
-export function summaryCell(row: Summary) {
+export function summaryCell(row: Summary, zh = false) {
   const text = row.summary ? '<span>' + esc(row.summary) + '</span>' : '';
-  return `<span class="now">${text}${row.status ? badge(row.status) : ''}</span>`;
+  return `<span class="now">${text}${row.status ? badge(row.status, zh) : ''}</span>`;
 }
 
 export function rowCells(
@@ -209,17 +217,18 @@ export function rowCells(
     activityHtml: string;
     endingHtml: string;
   },
+  zh = false,
 ) {
   const n = areas.findIndex((a) => a === row.aspect);
   const aspect = row.aspect
-    ? `<span>${n >= 0 ? icon(symbols[n]) : ''}${esc(row.aspect)}</span>`
+    ? `<span>${n >= 0 ? icon(symbols[n]) : ''}${esc(localLabel(row.aspect, zh))}</span>`
     : '';
   return `<span class="intention-info"><strong class="name">${esc(row.title)}</strong>
     <span class="sub">${aspect}<span>${esc(row.counts)}</span></span>
     ${row.range ? '<span class="sub">' + esc(row.range) + '</span>' : ''}
     ${projectNames(row.projects)}</span>
     ${row.activityHtml}
-    ${summaryCell(row)}
+    ${summaryCell(row, zh)}
     ${row.endingHtml || '<span class="ending"></span>'}
     ${icon('chev').replace('<svg', '<svg class="chev"')}`;
 }

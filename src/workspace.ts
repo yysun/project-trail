@@ -1,4 +1,5 @@
 // The local view owns no durable state. Pin edits to the revision the user actually saw.
+import { chineseScope, localLabel } from './intention-labels.ts';
 import { amount, dateRange, esc, statusText } from './intention-board.ts';
 import {
   coverage,
@@ -64,7 +65,7 @@ type View = {
 };
 const status = (i: Intention) => {
   const a = decisionOf(i);
-  return `<span class="pt-status" data-action="${a ?? ''}">${esc(statusText(statusInfo(i)))}</span>`;
+  return `<span class="pt-status" data-action="${a ?? ''}">${esc(statusText(statusInfo(i), chineseScope([i])))}</span>`;
 };
 async function api(query: string, body?: object) {
   const response = await fetch('/api/trail' + query, {
@@ -77,8 +78,8 @@ async function api(query: string, body?: object) {
   if (!response.ok) throw Error(data.error);
   return data;
 }
-function evolutionHeading(outcome?: string) {
-  return `<strong>How it evolved</strong>${outcome ? ' <small>' + esc(statusText({ status: outcome, attribution: 'AI inferred' })) + '</small>' : ''}`;
+function evolutionHeading(outcome?: string, zh = false) {
+  return `<strong>${localLabel('How it evolved', zh)}</strong>${outcome ? ' <small>' + esc(statusText({ status: outcome, attribution: 'AI inferred' }, zh)) + '</small>' : ''}`;
 }
 function suggestionDetail(decision: string) {
   const { text, evidence } = outcomeText(decision);
@@ -128,7 +129,8 @@ function totals(items: Intention[]) {
 function detail(i: Intention, s: View) {
   const v = i.proposal;
   const team = teamOf(i);
-  const activity = requirementActivity(i);
+  const zh = chineseScope([i]);
+  const activity = requirementActivity(i, zh);
   const sources = s.sources
     .map(
       (src) => `<article>
@@ -143,7 +145,7 @@ function detail(i: Intention, s: View) {
     .map(
       (e) => `<article><small>${new Date(e.at).toLocaleString()}</small>
  ${e.action ? '<strong>' + decisions[e.action] + '</strong>' : ''}${e.title ? '<p>' + esc(e.title) + '</p>' : ''}${e.note ? '<p>' + esc(e.note) + '</p>' : ''}
- ${e.reviewed ? `<details><summary>Proposal at the time</summary><strong>${esc(e.reviewed.title)}</strong><p>${esc(e.reviewed.summary)}</p>${e.reviewedOutcome ? evolutionHeading(e.reviewedOutcome) : ''}<p>${esc(e.reviewed.decision)}</p><small>Source · ${esc(e.reviewed.source)}</small></details>` : ''}</article>`,
+ ${e.reviewed ? `<details><summary>Proposal at the time</summary><strong>${esc(e.reviewed.title)}</strong><p>${esc(e.reviewed.summary)}</p>${e.reviewedOutcome ? evolutionHeading(e.reviewedOutcome, zh) : ''}<p>${esc(e.reviewed.decision)}</p><small>Source · ${esc(e.reviewed.source)}</small></details>` : ''}</article>`,
     )
     .join('');
   const relations = s.intentions.filter(
@@ -156,14 +158,14 @@ function detail(i: Intention, s: View) {
   return `<div class="pt-detail">
  ${relations.map((other) => `<a href="${trailLink(other.id)}">${i.mergedInto === other.id ? 'Merged into' : other.mergedInto === i.id ? 'Merged from' : i.splitFrom === other.id ? 'Split from' : 'Split out'} · ${esc(titleOf(other))}</a>`).join('')}
  <div class="pt-columns">
- <div>${team ? `<article><small>${esc(team.area)} · ${esc(team.category)} · ${activity!.counts} · ${activityStamp(activity!)}</small><p>${esc(team.goal)}</p><h2>Where it stands</h2><p>${esc(team.summary)}</p></article>` : historyDetail(i, s)}${
+ <div>${team ? `<article><small>${esc(localLabel(team.area, zh))} · ${esc(team.category)} · ${activity!.counts} · ${activityStamp(activity!, false, zh)}</small><p>${esc(team.goal)}</p><h2>${localLabel('Where it stands', zh)}</h2><p>${esc(team.summary)}</p></article>` : historyDetail(i, s)}${
    v &&
    (!i.history ||
      v.decision !== i.history.track.outcome.conclusion ||
      v.title !== i.history.track.title ||
      v.summary !== i.history.track.summary)
-     ? `<h2>${i.draft ? 'Saved analysis draft' : 'Analysis proposal'}</h2><article><small>${esc(v.area)} · ${esc(v.category)}</small>
- ${titleOf(i) !== v.title ? '<strong>' + esc(v.title) + '</strong>' : ''}<p>${esc(v.summary)}</p>${i.suggestedOutcome ? evolutionHeading(statusInfo(i).attribution === 'AI inferred' ? undefined : i.suggestedOutcome) : '<strong>Suggested decision</strong>'}${i.suggestedOutcome ? suggestionDetail(v.decision) : '<p>' + esc(v.decision) + '</p>'}
+     ? `<h2>${i.draft ? 'Saved analysis draft' : 'Analysis proposal'}</h2><article><small>${esc(localLabel(v.area, zh))} · ${esc(v.category)}</small>
+ ${titleOf(i) !== v.title ? '<strong>' + esc(v.title) + '</strong>' : ''}<p>${esc(v.summary)}</p>${i.suggestedOutcome ? evolutionHeading(statusInfo(i).attribution === 'AI inferred' ? undefined : i.suggestedOutcome, zh) : '<strong>Suggested decision</strong>'}${i.suggestedOutcome ? suggestionDetail(v.decision) : '<p>' + esc(v.decision) + '</p>'}
  <small>Source · ${esc(v.source)}${v.accepted ? ' · Possible acceptance in ' + esc(v.accepted) : ' · No acceptance cited'}</small></article>`
      : ''
  }

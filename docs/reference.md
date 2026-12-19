@@ -27,6 +27,8 @@ For `trail intention apply`, keep the three English area names and use `category
 
 Open a saved project or group and choose **Export PDF**. The preview includes every active intention in that scope, even if you started in a filtered view or **Source prompts**. Choose **Print / Save as PDF**, use the browser’s PDF destination, select A4 and turn off browser headers and footers. Use a desktop browser with printing support. **Back to board** restores the previous view. Reopen the preview to include later changes.
 
+Studio and PDF share display labels. When a majority of active intention titles use Chinese, the areas appear as 功能、探索、工程 and the five outcomes as 保留、方向调整、已被取代、已放弃、待定. The language check counts titles with Han characters and no Japanese kana, ignoring team prefixes, drafts and merged items. Ties and empty scopes use English. Filtering leaves the language unchanged. Detail pages use the individual title. Stored values and filter keys stay in English.
+
 Studio defaults to A4 landscape when the timeline shows exactly 12 monthly columns, including across a year boundary. All other timelines use A4 portrait.
 
 The report counts each shared intention once overall and lists all its owners. Project totals can overlap. Alternate drafts are counted separately and their content is omitted. Coverage includes all saved prompts in the scope. The timeline uses dated citations only.
@@ -107,6 +109,8 @@ A read collects evidence for later analysis. It never runs inference. Check `pro
 ### What an intention analysis reads
 
 For a requested analysis or refresh, the agent discovers goals from human messages and relevant Markdown requirements under `.docs/reqs/` in the selected projects. Chat alone works when requirements are absent. A requirement can establish a team goal on its own, even in a project with no chats. The agent combines revisions and cross-project evidence for the same goal. Team-only goals use localized title labels such as [Team] or 【团队】 and open intentions with evidence notes. Team origin is a flag. Each reviewed goal belongs to Features, Exploration or Engineering and has its own topic. The board and PDF show its goal and current position. Evidence notes stay in the detail view. Older title-only entries can receive a classification on refresh.
+
+Team reviews accept the same five suggested outcomes as personal proposals. Send the English name in `team.outcome` with the review. Both `intention list` and `intention show` (under `current`) expose the active `suggestedOutcome`. A new team review replaces the previous suggestion. Omission clears it. Renaming, adding a note or making a personal decision leaves the review intact. An unreviewed team goal can still show Open. No outcome implies a release or personal approval.
 
 For a team-only goal use `intention edit ID` with the current revision, a private evidence note and a `team` object containing `label`, `area`, `category`, `goal` and `summary`. Include `requirementDates`, one `YYYY-MM-DD` or `null` per distinct cited requirement. Use the original date or its dated archive folder, preserving repeated days and unknowns. Existing reviews without dates still open. The last team review survives subsequent notes and title changes. A later personal proposal takes precedence. Existing personal goals keep their IDs and can also cite requirements. Only human messages establish personal intentions and acceptance. Checking a requirement or requesting DD or GC does not prove approval.
 

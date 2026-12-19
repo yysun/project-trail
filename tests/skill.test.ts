@@ -127,14 +127,24 @@ test('team requirements survive a refresh without chat citations or personal dec
   const requirement = 'Client .docs/reqs/attendance.md';
   const initial = run(['intention', 'edit', id], { revision: created.revision, note: requirement });
   const note = '仅含已完成课节。\n\n' + requirement;
-  run(['intention', 'edit', id], { revision: initial.revision, note });
+  const team = {
+    label: '【团队】',
+    area: 'Features',
+    category: '考勤',
+    summary: '本地核对',
+    goal: '核对出勤',
+    outcome: 'Survived',
+  };
+  run(['intention', 'edit', id], { revision: initial.revision, note, team });
   const { intentions } = run(['intention', 'list', group]);
   assert.equal(intentions.length, 1);
   assert.equal(intentions[0].id, id);
   assert.equal(intentions[0].action, null);
+  assert.equal(intentions[0].suggestedOutcome, 'Survived');
   const { intention, sources } = run(['intention', 'show', id]);
   assert.equal(intention.title, title);
   assert.equal(intention.edits.at(-1).note, note);
+  assert.deepEqual(intention.edits.at(-1).team, team);
   assert.deepEqual(intention.ids, []);
   assert.deepEqual(sources, []);
 });

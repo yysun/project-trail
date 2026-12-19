@@ -1,4 +1,5 @@
 // Render saved intentions and their dated citations within the selected library scope.
+import { chineseScope, localLabel } from './intention-labels.ts';
 import { areas } from './analysis.ts';
 import {
   teamOf,
@@ -72,7 +73,7 @@ const dated = (messages: Overview['messages']) =>
   messages.flatMap((m) => (m.at === null ? [] : [m.at]));
 const sessions = (messages: Overview['messages']) => new Set(messages.map((m) => m.session)).size;
 // A requirement names a local calendar day. Parsing it as UTC shifts the day west of UTC.
-export function requirementActivity(item: Intention) {
+export function requirementActivity(item: Intention, zh = false) {
   const team = teamOf(item);
   if (!team) return;
   const days = team.requirementDates ?? [];
@@ -82,7 +83,7 @@ export function requirementActivity(item: Intention) {
   return {
     times,
     unit: 'requirement',
-    counts: days.length ? amount(days.length, 'requirement') : 'Requirements',
+    counts: days.length ? amount(days.length, 'requirement', zh) : zh ? '需求' : 'Requirements',
     undated: days.length - times.length,
   };
 }
@@ -91,50 +92,59 @@ function scopeDates(messages: Overview['messages'], items: Intention[]) {
   return dated(messages).concat(items.flatMap((i) => requirementActivity(i)?.times ?? []));
 }
 
-export function coverage(messages: Overview['messages'], items: Intention[] = []) {
+export function coverage(
+  messages: Overview['messages'],
+  items: Intention[] = [],
+  zh = chineseScope(items),
+) {
   const dates = scopeDates(messages, items);
-  if (!messages.length) return dateRange(dates);
+  if (!messages.length) return dateRange(dates, zh);
   const unknown = messages.filter((m) => m.at === null).length;
   return [
-    dateRange(dates),
-    amount(sessions(messages), 'session'),
-    amount(messages.length, 'prompt'),
-    unknown ? unknown + ' undated' : '',
+    dateRange(dates, zh),
+    amount(sessions(messages), 'session', zh),
+    amount(messages.length, 'prompt', zh),
+    unknown ? unknown + ' ' + localLabel('undated', zh) : '',
   ]
     .filter(Boolean)
     .join(' · ');
 }
 
-function activity(item: Intention, { messages, citations }: Overview) {
-  const requirements = requirementActivity(item);
+function activity(item: Intention, { messages, citations }: Overview, zh: boolean) {
+  const requirements = requirementActivity(item, zh);
   if (requirements) return requirements;
   const refs = citations[item.id].map((n) => messages[n]);
   const times = dated(refs);
   const counts = refs.length
-    ? amount(refs.length, 'prompt') + ' · ' + amount(sessions(refs), 'session')
-    : 'No linked prompts';
+    ? amount(refs.length, 'prompt', zh) + ' · ' + amount(sessions(refs), 'session', zh)
+    : zh
+      ? '无关联提问'
+      : 'No linked prompts';
   return { times, unit: 'prompt', counts, undated: refs.length - times.length };
 }
 
 export function activityStamp(
   { times, undated, unit }: ReturnType<typeof activity>,
   daily = false,
+  zh = false,
 ) {
   const range =
     unit === 'requirement'
-      ? dateRange(times) || (undated ? '' : 'Undated')
+      ? dateRange(times, zh) || (undated ? '' : zh ? '日期不详' : 'Undated')
       : daily
         ? ''
-        : dateRange(times);
-  return [range, undated ? undated + ' undated' : ''].filter(Boolean).join(' · ');
+        : dateRange(times, zh);
+  return [range, undated ? undated + ' ' + localLabel('undated', zh) : '']
+    .filter(Boolean)
+    .join(' · ');
 }
 
 // Compute the same bounds and activity for the board, comparisons and print.
-export function promptOrder(items: Intention[], data: Overview) {
+export function promptOrder(items: Intention[], data: Overview, zh = chineseScope(items)) {
   const rows = new Map<Intention, ReturnType<typeof activity>>();
   const bounds = new Map<Intention, { first: number; last: number }>();
   for (const item of items) {
-    const row = activity(item, data);
+    const row = activity(item, data, zh);
     rows.set(item, row);
     let first = Number.MAX_VALUE,
       last = -Number.MAX_VALUE;
@@ -145,7 +155,7 @@ export function promptOrder(items: Intention[], data: Overview) {
     bounds.set(item, { first, last });
   }
   return {
-    axis: timeline(scopeDates(data.messages, items)),
+    axis: timeline(scopeDates(data.messages, items), zh),
     hasRequirements: items.some((i) => teamOf(i)),
     row: (item: Intention) => rows.get(item)!,
     byFirst(a: Intention, b: Intention) {
@@ -173,7 +183,12 @@ export function viewSettings() {
   };
 }
 
-function ending(i: Intention, action: ReturnType<typeof decisionOf>, outcome: BoardStatus) {
+function ending(
+  i: Intention,
+  action: ReturnType<typeof decisionOf>,
+  outcome: BoardStatus,
+  zh: boolean,
+) {
   const track = i.history?.track;
   const narrative = track
     ? track.outcome.conclusion
@@ -181,7 +196,11 @@ function ending(i: Intention, action: ReturnType<typeof decisionOf>, outcome: Bo
       ? i.proposal.decision
       : '';
   const text = teamOf(i)?.goal ?? outcomeText(narrative ?? '').text;
-  const label = action ? decisions[action] + ' by you' : track && decisionLabel(track);
+  const label = action
+    ? zh
+      ? '本人决定 · ' + localLabel(decisions[action], zh)
+      : decisions[action] + ' by you'
+    : track && decisionLabel(track);
   const successors = track?.successors?.map((s) => s.title).join(' · ');
   const open = track?.outcome.open;
   const body = [
@@ -190,13 +209,19 @@ function ending(i: Intention, action: ReturnType<typeof decisionOf>, outcome: Bo
     open && `<span><strong>Still open</strong> ${esc(open)}</span>`,
     label
       ? `<span class="decision">${esc(label)}</span>`
-      : outcome.attribution && `<span class="attribution">${esc(outcome.attribution)}</span>`,
+      : outcome.attribution &&
+        `<span class="attribution">${esc(localLabel(outcome.attribution, zh))}</span>`,
   ].join('');
   return body ? `<span class="ending">${body}</span>` : '';
 }
 
 // The board and print report show the same status, summary and decision evidence.
-export function rowDetails(i: Intention, members: string[], projectName: (id: string) => string) {
+export function rowDetails(
+  i: Intention,
+  members: string[],
+  projectName: (id: string) => string,
+  zh = false,
+) {
   const owners = ownersOf(i);
   const action = decisionOf(i);
   const outcome = outcomeInfo(i);
@@ -204,7 +229,7 @@ export function rowDetails(i: Intention, members: string[], projectName: (id: st
     status: outcome.status,
     summary: i.proposal?.summary ?? i.history?.track.summary ?? teamOf(i)?.summary ?? '',
     projects: members.length > 1 || owners.length > 1 ? owners.map(projectName).join(' · ') : '',
-    endingHtml: ending(i, action, outcome),
+    endingHtml: ending(i, action, outcome, zh),
   };
 }
 
@@ -222,7 +247,8 @@ export function renderBoard(
   if (!separate) state.drafts = false;
   const list = items.filter((i) => !separate || !!i.draft === state.drafts);
   const projects = members.length > 1 ? members : [];
-  const order = promptOrder(list, data);
+  const zh = chineseScope(items);
+  const order = promptOrder(list, data, zh);
   const { axis } = order;
   // Preserve the single-project category sequence, then order the rows inside each category.
   if (members.length === 1) list.sort(order.newestFirst);
@@ -270,19 +296,22 @@ export function renderBoard(
     const { times, counts, unit } = activity;
     const n = areas.findIndex((a) => a === area(i));
     const label = area(i);
-    const details = rowDetails(i, members, projectName);
-    const stamp = activityStamp(activity);
+    const details = rowDetails(i, members, projectName, zh);
+    const stamp = activityStamp(activity, false, zh);
     const href = trailLink(i.id);
     if (compare)
-      return `<a class="goal" href="${href}"><strong>${esc(displayTitle(i))}${icon('chev')}</strong><span class="sub">${stamp}</span>${projectNames(details.projects)}${summaryCell(details)}${details.endingHtml}</a>`;
-    const cells = rowCells({
-      title: displayTitle(i),
-      aspect: state.aspect === 'All' ? label : '',
-      counts,
-      range: stamp,
-      activityHtml: axis.labels.length ? chart(axis.counts(times), axis.labels, unit) : '',
-      ...details,
-    });
+      return `<a class="goal" href="${href}"><strong>${esc(displayTitle(i))}${icon('chev')}</strong><span class="sub">${stamp}</span>${projectNames(details.projects)}${summaryCell(details, zh)}${details.endingHtml}</a>`;
+    const cells = rowCells(
+      {
+        title: displayTitle(i),
+        aspect: state.aspect === 'All' ? label : '',
+        counts,
+        range: stamp,
+        activityHtml: axis.labels.length ? chart(axis.counts(times), axis.labels, unit, zh) : '',
+        ...details,
+      },
+      zh,
+    );
     return `<a class="gridrow item" href="${href}" data-track="${n}">${cells}</a>`;
   }
   function draw() {
@@ -296,7 +325,7 @@ export function renderBoard(
         <div class="branches" style="--cols:${branches.length}">${branches
           .map((a) => {
             const n = areas.indexOf(a);
-            return `<section class="branch" data-track="${n}"><h3 class="category">${icon(symbols[n])}${a}</h3><div class="branchGoals">${full
+            return `<section class="branch" data-track="${n}"><h3 class="category">${icon(symbols[n])}${localLabel(a, zh)}</h3><div class="branchGoals">${full
               .filter((i) => area(i) === a)
               .map((i) => row(i, true))
               .join('')}</div></section>`;
@@ -317,8 +346,11 @@ export function renderBoard(
           ownerNames(i),
           category(i),
           area(i),
+          localLabel(area(i), zh),
           statusLabel(i),
+          localLabel(statusLabel(i), zh),
           statusInfo(i).status,
+          localLabel(statusInfo(i).status, zh),
         ]
           .join(' ')
           .toLowerCase()
@@ -333,9 +365,12 @@ export function renderBoard(
     if (state.outcome && !entries.some(([label]) => label === state.outcome))
       entries.push([state.outcome, 0]);
     outcomeSelect.innerHTML =
-      `<option value="">All outcomes (${scoped.length - unlabeled})${unlabeled ? ' + ' + unlabeled + ' unlabeled' : ''}</option>` +
+      `<option value="">${zh ? '全部结果' : 'All outcomes'} (${scoped.length - unlabeled})${unlabeled ? ' + ' + unlabeled + (zh ? ' 项未标注' : ' unlabeled') : ''}</option>` +
       entries
-        .map(([label, count]) => `<option value="${esc(label)}">${esc(label)} (${count})</option>`)
+        .map(
+          ([label, count]) =>
+            `<option value="${esc(label)}">${esc(localLabel(label, zh))} (${count})</option>`,
+        )
         .join('');
     outcomeSelect.value = state.outcome;
     const shown = visible.filter(inAspect);
@@ -358,19 +393,20 @@ export function renderBoard(
         aspects(list.filter((i) => category(i) === name)),
         group.sort(order.byFirst).map((i) => row(i)),
         closed,
+        zh,
       );
     });
     const close = [...groups.keys()].some((name) => !state.folded.get(name));
-    const fold = close ? 'Collapse all' : 'Expand all';
+    const fold = zh ? (close ? '全部收起' : '全部展开') : close ? 'Collapse all' : 'Expand all';
     rows.innerHTML =
       `<div class="aspectFilters" role="group" aria-label="Intention groups">
-      ${filters(visible.map(area), state.aspect)}
+      ${filters(visible.map(area), state.aspect, zh)}
       ${shown.length ? `<button class="foldAll" title="${fold}" data-close="${close ? 'yes' : 'no'}">${icon('fold')}${fold}</button>` : ''}</div>` +
       (shown.length
         ? `<div class="intentionBoard pt-board ${axis.labels.length > 8 ? 'pt-dense pt-months' : axis.labels.length > 5 ? 'pt-dense' : axis.labels.length ? '' : 'pt-no-axis'}">
-        <div class="gridrow pt-columns-head"><span>${timelineHeading(axis.unit, order.hasRequirements)}</span>
+        <div class="gridrow pt-columns-head"><span>${timelineHeading(axis.unit, order.hasRequirements, zh)}</span>
         ${axis.labels.length ? `<span class="dates">${timelineHeaders(axis.labels)}</span>` : ''}
-        <span>Where it stands</span><span>How it evolved</span></div>
+        <span>${localLabel('Where it stands', zh)}</span><span>${zh && order.hasRequirements ? '演变过程或团队目标' : localLabel('How it evolved', zh)}</span></div>
         ${blocks.join('')}</div>`
         : '<p>No matching intentions.</p>');
   }

@@ -397,17 +397,19 @@ test('team origin survives a rename and changes area without publishing notes or
   assert.throws(() => change(s, { ...edit, team: { ...team, area: 'Team' } }), /area/);
   change(s, edit);
   assert.match(render(), /【团队】查班/);
-  assert.match(render(), /Features/);
+  assert.match(render(), /功能/);
   change(s, { ...edit, team: { ...team, area: 'Engineering', outcome: 'Survived' } });
   change(s, { type: 'edit', id, title: '查课', note: 'private-rename' });
   validate(s);
   const html = render();
-  assert.match(html, /Engineering/);
+  assert.match(html, /工程/);
+  assert.match(html, /保留/);
+  assert.match(html, /当前进展/);
   assert.match(html, /【团队】查课/);
   assert.match(html, /已在测试环境核对/);
   assert.match(html, /查看老师的班级 #123/);
   assert.match(html, /核对 &lt;课次&gt;/);
-  assert.doesNotMatch(html, /Features|Other|private-|【团队】【团队】/);
+  assert.doesNotMatch(html, /功能|其他|Engineering|Features|Other|private-|【团队】【团队】/);
   p.sources.push({ id: 'm', chat: 'c', text: 'Check my class', kind: 'request', at: null });
   propose(s, p, [
     {
@@ -425,7 +427,7 @@ test('team origin survives a rename and changes area without publishing notes or
   assert.match(render(), /个人试用/);
   assert.equal(statusLabel(s.intentions[0]), 'Proposed');
   assert.match(render(), /查课/);
-  assert.doesNotMatch(render(), /Engineering|已在测试环境核对|【团队】/);
+  assert.doesNotMatch(render(), /工程|Engineering|已在测试环境核对|【团队】/);
   assert.throws(() => change(s, edit), /existing analysis/);
   // The original title edit still contains the old flag when no user rename occurred.
   s.intentions[0].edits.pop();
@@ -551,4 +553,44 @@ test('only twelve monthly columns select landscape', () => {
     });
   for (const last of [0, 1, 10, 12]) assert.doesNotMatch(render(last), /r-landscape/);
   assert.match(render(11), /r-landscape/);
+});
+
+test('language follows active titles, excluding team markers, hidden drafts and merged goals', () => {
+  const goal = (title: string, id: string): Intention => ({
+    title,
+    id,
+    project: 'p',
+    ids: [],
+    edits: [
+      {
+        at: 'today',
+        note: 'private',
+        team: {
+          label: '【团队】',
+          area: 'Exploration',
+          category: '专题',
+          goal: 'Goal',
+          summary: '<safe>',
+          outcome: 'Superseded',
+          requirementDates: ['2025-10-02', '2026-09-30'],
+        },
+      },
+    ],
+  });
+  const items = [goal('Check records', 'a'), goal('【团队】核对课表', 'b')];
+  const render = () =>
+    reportHtml('Web', ['p'], () => 'Web', items, { messages: [], citations: {} });
+  assert.match(render(), /Exploration/);
+  assert.match(render(), /Superseded/);
+  items.push(goal('第三项', 'c'));
+  items.push({ ...goal('Draft', 'd'), draft: {} as NonNullable<Intention['draft']> });
+  items.push({ ...goal('Merged', 'e'), mergedInto: 'a' });
+  const html = render();
+  assert.match(html, /探索/);
+  assert.match(html, /Check records/);
+  assert.match(html, /3<\/strong> 已被取代/);
+  assert.match(html, /status replaced">已被取代/);
+  assert.match(html, /10月<small>2025<\/small>.*1月<small>2026<\/small>/);
+  assert.match(html, /&lt;safe&gt;/);
+  assert.doesNotMatch(html, /Exploration|Superseded|private|Draft|Merged/);
 });
