@@ -199,3 +199,22 @@ test('the PDF sorts each category by first then last dated prompt, with undated 
     Object.keys(citations),
   );
 });
+
+test('weekly report keeps the full scope, inactive weeks and the latest dated citation', () => {
+  const item = { id: 'i', title: 'Launch', project: 'p', edits: [], ids: [] };
+  const html = reportHtml('One', ['p'], () => 'One', [item], {
+    messages: [
+      new Date(2026, 9, 27).getTime(),
+      new Date(2026, 10, 9).getTime(),
+      new Date(2026, 11, 16).getTime(),
+      null,
+    ].map((at) => ({ at, project: 'p', session: 1 })),
+    citations: { i: [0, 1, 3] },
+  });
+  assert.match(html, /Prompts by week \(Mon\)/);
+  assert.match(html, /Oct<br>26.*Nov<br>2.*Dec<br>14/);
+  assert.equal(html.match(/class="cell"/g)?.length, 8);
+  assert.match(html, /class="latest" title="Nov 9 · 1 prompt"/);
+  assert.match(html, /1 undated/);
+  assert.match(html, /Oct 27.*Nov 9, 2026/);
+});

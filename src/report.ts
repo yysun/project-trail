@@ -3,7 +3,16 @@
 import { areas } from './analysis.ts';
 import { decisionOf, ownersOf, titleOf, type Intention } from './core/trail.ts';
 import { icon } from './icons.ts';
-import { amount, chart, dateRange, esc, symbols, timeline } from './intention-board.ts';
+import {
+  amount,
+  chart,
+  dateRange,
+  esc,
+  symbols,
+  timeline,
+  timelineHeaders,
+  timelineHeading,
+} from './intention-board.ts';
 import { coverage, decisions, promptOrder } from './library-board.ts';
 import type { Overview } from './server/overview.ts';
 
@@ -113,7 +122,7 @@ export function reportHtml(
     ${matrix('Category', connected)}`
         : ''
     }
-    ${list.length && axis.labels.length ? '<p class="r-legend">Timeline circles count prompts per ' + axis.unit + '. A filled circle marks the last active ' + axis.unit + '.</p>' : ''}
+    ${list.length && axis.labels.length ? '<p class="r-legend">Timeline circles count prompts per ' + axis.unit + '. ' + (axis.unit === 'week' ? 'Each week starts on the Monday shown. ' : '') + 'A filled circle marks the last active ' + axis.unit + '.</p>' : ''}
     </div>`;
   function entry(i: Intention) {
     const refs = data.citations[i.id].map((index) => data.messages[index]);
@@ -145,10 +154,10 @@ export function reportHtml(
         (
           a,
           j,
-        ) => `<table class="r-section" style="--columns:${axis.labels.length}" data-track="${aspectIndex(a)}">
-    <colgroup><col style="width:26%"><col style="width:25%"><col></colgroup><thead><tr><th colspan="3"><div class="r-kicker">${esc(name)} &nbsp; / &nbsp; ${amount(sections[j].length, 'intention')}</div>
+        ) => `<table class="r-section" data-dense="${axis.labels.length > 5}" style="--columns:${axis.labels.length}" data-track="${aspectIndex(a)}">
+    <colgroup><col><col><col></colgroup><thead><tr><th colspan="3"><div class="r-kicker">${esc(name)} &nbsp; / &nbsp; ${amount(sections[j].length, 'intention')}</div>
     <h2>${icon(symbols[aspectIndex(a)] ?? 'path')}${esc(a)}</h2></th></tr>
-    <tr><th>Intention${axis.unit ? ' · Prompts by ' + axis.unit : ''}</th><th>${axis.labels.length ? `<div class="r-axis">${axis.labels.map((label) => '<span>' + esc(label).replace(/ (\d{4})$/, '<br>$1') + '</span>').join('')}</div>` : 'Dates'}</th><th>Where it stands</th></tr></thead>
+    <tr><th>${timelineHeading(axis.unit)}</th><th>${axis.labels.length ? `<div class="r-axis">${timelineHeaders(axis.labels)}</div>` : 'Dates'}</th><th>Where it stands</th></tr></thead>
     <tbody>${[...grouped(sections[j], topicOf).values()].map(categoryRows).join('')}</tbody></table>`,
       )
       .join('')

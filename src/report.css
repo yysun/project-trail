@@ -173,6 +173,23 @@
   align-items: center;
   text-align: center;
 }
+.r-section col:first-child {
+  width: 26%;
+}
+.r-section col:nth-child(2) {
+  width: 25%;
+}
+.r-axis small {
+  display: block;
+  font-size: inherit;
+}
+.r-section[data-dense='true'] col:nth-child(2) {
+  width: 30%;
+}
+.r-section[data-dense='true'] .r-axis {
+  font-size: 7.5pt;
+  line-height: 1.2;
+}
 .r-axis span {
   flex: 1;
   font-weight: 600;
@@ -238,6 +255,17 @@
   height: 15pt;
   border-radius: 10pt;
   padding: 0 2pt;
+}
+.r-section[data-dense='true'] .cell em:not(.empty) {
+  font-size: 7.4pt;
+  min-width: 13.5pt;
+  height: 13.5pt;
+  padding-inline: 1pt;
+  box-shadow: 0 0 0 1pt white;
+}
+.r-section[data-dense='true'] .cell em[data-wide]:not(.empty) {
+  font-size: 6.5pt;
+  padding-inline: 0;
 }
 .r-stamp {
   margin-top: 5pt;

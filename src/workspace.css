@@ -545,3 +545,40 @@
     font-size: 10px;
   }
 }
+
+/* Keep adjacent counts separate. On phones a long timeline gets its own row. */
+.pt-dense .pt-columns-head {
+  padding-block: 5px;
+}
+.pt-dense .dates {
+  font-size: 11px;
+}
+.pt-dense .cell em:not(.empty) {
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 2px;
+  box-shadow: 0 0 0 1px var(--paper);
+  font-size: 11px;
+}
+.pt-board .cell em[data-wide]:not(.empty) {
+  font-size: 10px;
+  padding-inline: 1px;
+}
+@media (min-width: 801px) {
+  .pt-dense .gridrow {
+    grid-template-columns: minmax(0, 1.15fr) max(26%, 264px) minmax(0, 1.2fr) minmax(0, 1fr) 16px;
+  }
+}
+@media (min-width: 650px) and (max-width: 800px) {
+  .pt-dense .gridrow {
+    grid-template-columns: minmax(0, 1fr) max(42%, 264px);
+  }
+}
+@media (max-width: 649px) {
+  .pt-dense .gridrow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pt-dense .chart {
+    min-height: 26px;
+  }
+}

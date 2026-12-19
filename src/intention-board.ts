@@ -75,7 +75,7 @@ export function chart(counts: number[], labels: string[]) {
     counts
       .map((n, i) => {
         const label = esc(labels[i]) + ' · ' + amount(n, 'prompt');
-        return `<span class="cell"><em class="${!n ? 'empty' : i === last ? 'latest' : ''}" title="${label}" aria-label="${label}">${n || ''}</em></span>`;
+        return `<span class="cell"><em class="${!n ? 'empty' : i === last ? 'latest' : ''}"${n >= 1000 ? ' data-wide' : ''} title="${label}" aria-label="${label}">${n || ''}</em></span>`;
       })
       .join('') +
     '</span>'
@@ -98,35 +98,70 @@ export function dateRange(dates: number[]) {
   return calendar.formatRange(first, last);
 }
 
-// Keep one axis for the entire selection, even while searching or filtering aspects.
-// Group by calendar periods in the same local time zone as source message details.
+// Calendar boundaries use local dates, including across clock changes. Only build
+// enough boundaries to decide whether a scale fits, even for very long histories.
 export function timeline(dates: number[]) {
-  const month = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
-  const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
-  const sorted = [...new Set(dates)].sort((a, b) => a - b).map((at) => new Date(at));
-  const sameYear = sorted[0]?.getFullYear() === sorted.at(-1)?.getFullYear();
-  const units = {
-    day: (d: Date) => (sameYear ? day : calendar).format(d),
-    month: (d: Date) => month.format(d),
-    quarter: (d: Date) => 'Q' + (Math.floor(d.getMonth() / 3) + 1) + ' ' + d.getFullYear(),
-    year: (d: Date) => String(d.getFullYear()),
-  };
-  for (const [unit, label] of Object.entries(units)) {
-    const labels = [...new Set(sorted.map(label))];
-    if (!labels.length || labels.length > 5) continue;
+  if (!dates.length) return { unit: '', labels: [] as string[], counts: () => [] as number[] };
+  const limit = 8;
+  const first = new Date(dates.reduce((a, b) => Math.min(a, b)));
+  const last = new Date(dates.reduce((a, b) => Math.max(a, b)));
+  const y = first.getFullYear(),
+    m = first.getMonth(),
+    day = first.getDate();
+  const monday = day - ((first.getDay() + 6) % 7);
+  const years = Math.ceil((last.getFullYear() - y + 1) / limit);
+  const scales: [string, (n: number) => Date][] = [
+    ['day', (n) => new Date(y, m, day + n)],
+    ['week', (n) => new Date(y, m, monday + 7 * n)],
+    ['month', (n) => new Date(y, m + n, 1)],
+    ['quarter', (n) => new Date(y, m - (m % 3) + 3 * n, 1)],
+    [years === 1 ? 'year' : 'year range', (n) => new Date(y + n * years, 0, 1)],
+  ];
+  for (const [unit, start] of scales) {
+    if (start(limit) <= last) continue;
+    const starts: Date[] = [];
+    for (let n = 0; n < limit; n++) {
+      const boundary = start(n);
+      if (boundary > last) break;
+      starts.push(boundary);
+    }
+    const crossYear = starts[0].getFullYear() !== last.getFullYear();
+    const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+    const month = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
+    const labels = starts.map((d) => {
+      const year = d.getFullYear();
+      if (unit === 'day' || unit === 'week') return (crossYear ? calendar : shortDate).format(d);
+      if (unit === 'month') return month.format(d);
+      if (unit === 'quarter') return 'Q' + (Math.floor(d.getMonth() / 3) + 1) + ' ' + year;
+      const end = Math.min(year + years - 1, last.getFullYear());
+      return year === end ? String(year) : year + '–' + end;
+    });
     return {
       unit,
       labels,
       counts: (times: number[]) => {
-        const bins = labels.map(() => 0);
-        for (const at of times) bins[labels.indexOf(label(new Date(at)))]++;
+        const bins = starts.map(() => 0);
+        for (const at of times) bins[starts.findLastIndex((d) => d.getTime() <= at)]++;
         return bins;
       },
     };
   }
-  // Very long histories keep their exact row ranges instead of crowding the axis.
-  return { unit: '', labels: [], counts: () => [] };
+  throw Error('Could not determine timeline scale');
 }
+
+export function timelineHeaders(labels: string[]) {
+  return labels
+    .map((label) => {
+      const text = esc(label)
+        .replace(/,? (\d{4})$/, '<small>$1</small>')
+        .replace(/–(\d{4})$/, '–<small>$1</small>');
+      return '<span>' + (labels.length > 5 ? text.replace(' ', '<br>') : text) + '</span>';
+    })
+    .join('');
+}
+
+export const timelineHeading = (unit: string) =>
+  unit ? 'Intention · Prompts by ' + unit + (unit === 'week' ? ' (Mon)' : '') : 'Intention';
 
 export function rowCells(row: {
   title: string;

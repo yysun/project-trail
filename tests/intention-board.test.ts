@@ -169,3 +169,67 @@ test('project category priority survives chronological sorting of the intentions
     ['tie', 'early', 'late', 'undated'],
   );
 });
+
+test('Auto selects the finest complete calendar span that fits eight columns', () => {
+  const start = new Date(2024, 0, 1).getTime(); // Monday
+  for (const [year, month, day, unit, size] of [
+    [2024, 0, 8, 'day', 8],
+    [2024, 0, 9, 'week', 2],
+    [2024, 1, 25, 'week', 8],
+    [2024, 1, 26, 'month', 2],
+    [2024, 7, 31, 'month', 8],
+    [2024, 8, 1, 'quarter', 3],
+    [2025, 11, 31, 'quarter', 8],
+    [2026, 0, 1, 'year', 3],
+    [2031, 11, 31, 'year', 8],
+    [2032, 0, 1, 'year range', 5],
+  ] as const) {
+    const end = new Date(year, month, day, 23, 59).getTime();
+    const axis = timeline([end, start, end]);
+    assert.equal(axis.unit, unit);
+    assert.equal(axis.labels.length, size);
+    assert.deepEqual(axis.counts([end, start, end]), [1, ...Array(size - 2).fill(0), 2]);
+  }
+  assert.deepEqual(timeline([start, new Date(2032, 0, 1).getTime()]).labels, [
+    '2024–2025',
+    '2026–2027',
+    '2028–2029',
+    '2030–2031',
+    '2032',
+  ]);
+});
+
+test('weekly periods start Monday, cross New Year and keep inactive weeks', () => {
+  const times = [
+    new Date(2027, 0, 1),
+    new Date(2027, 0, 3, 23, 59),
+    new Date(2027, 0, 4),
+    new Date(2027, 0, 18),
+  ].map((d) => d.getTime());
+  const axis = timeline(times);
+  assert.equal(axis.unit, 'week');
+  assert.deepEqual(axis.labels, ['Dec 28, 2026', 'Jan 4, 2027', 'Jan 11, 2027', 'Jan 18, 2027']);
+  assert.deepEqual(axis.counts(times), [2, 1, 0, 1]);
+  const fall = [
+    new Date(2026, 9, 27),
+    new Date(2026, 10, 1, 23, 59),
+    new Date(2026, 10, 2),
+    new Date(2026, 11, 16),
+  ].map((d) => d.getTime());
+  assert.deepEqual(timeline(fall).counts(fall), [2, 1, 0, 0, 0, 0, 0, 1]);
+});
+
+test('local midnights stay aligned over leap day and daylight saving changes', () => {
+  for (const [month, day] of [
+    [1, 28],
+    [2, 9],
+    [10, 2],
+  ]) {
+    const times = [0, 1, 2].flatMap((offset) =>
+      [0, 23].map((hour) => new Date(2024, month, day + offset, hour, 59).getTime()),
+    );
+    const axis = timeline(times);
+    assert.deepEqual(axis.counts(times), [2, 2, 2]);
+    if (month === 1) assert.equal(axis.labels[1], 'Feb 29');
+  }
+});

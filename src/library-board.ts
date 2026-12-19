@@ -14,6 +14,8 @@ import {
   rowCells,
   symbols,
   timeline,
+  timelineHeaders,
+  timelineHeading,
   topicBlock,
 } from './intention-board.ts';
 import type { Overview } from './server/overview.ts';
@@ -249,9 +251,9 @@ export function renderBoard(
       ${filters(visible.map(area), state.aspect)}
       ${shown.length ? `<button class="foldAll" title="${fold}" data-close="${close ? 'yes' : 'no'}">${icon('fold')}${fold}</button>` : ''}</div>` +
       (shown.length
-        ? `<div class="intentionBoard pt-board ${axis.labels.length ? '' : 'pt-no-axis'}">
-        <div class="gridrow pt-columns-head"><span>Intention ${axis.unit ? ' · Prompts by ' + axis.unit : ''}</span>
-        ${axis.labels.length ? `<span class="dates">${axis.labels.map((label) => `<span>${label.replace(/ (\d{4})$/, '<small>$1</small>')}</span>`).join('')}</span>` : ''}
+        ? `<div class="intentionBoard pt-board ${axis.labels.length > 5 ? 'pt-dense' : axis.labels.length ? '' : 'pt-no-axis'}">
+        <div class="gridrow pt-columns-head"><span>${timelineHeading(axis.unit)}</span>
+        ${axis.labels.length ? `<span class="dates">${timelineHeaders(axis.labels)}</span>` : ''}
         <span>Where it stands</span><span>Your decision &amp; remaining gaps</span></div>
         ${blocks.join('')}</div>`
         : '<p>No matching intentions.</p>');
