@@ -101,4 +101,4 @@ PeekPal 加入了网格视图，方便同时查看多个会话。副屏显示功
 
 **隐私提醒**　Studio 默认将导入的消息以明文保存在 `~/.project-trail/`。请求分析项目时，你使用的智能体会收到选中的消息。
 
-[历史记录与缺失日期](docs/reference.md#import-history) · [存储与锁定恢复](docs/reference.md#storage-and-recovery) · [完整参考文档](docs/reference.md) · [设计稿 PDF](docs/design/Project-Intentions.pdf)
+[历史记录与缺失日期](docs/reference.md#import-history) · [项目记忆提取研究](docs/memory-extraction.md) · [存储与锁定恢复](docs/reference.md#storage-and-recovery) · [完整参考文档](docs/reference.md) · [设计稿 PDF](docs/design/Project-Intentions.pdf)

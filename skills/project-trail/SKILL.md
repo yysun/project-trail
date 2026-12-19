@@ -34,7 +34,7 @@ The default library and server record live under `~/.project-trail`. Keep any ex
 
 ## Analyze only when requested
 
-For an explicit LKB Memory request, follow [Reconstruct and review Memory](references/lkb-memory.md). Reuse the supplied evidence packet when available. Otherwise collect evidence as described below. For Memory alone, stop after returning the history and review findings.
+For an explicit LKB Memory request, follow [Reconstruct and review Memory](references/lkb-memory.md). Method D is the leading candidate for evidence-verified extraction. Method A remains the baseline. Reuse the supplied evidence packet when available. Otherwise collect evidence as described below. For Memory alone, stop after returning the history and review findings.
 
 For read-only analysis, use the supplied evidence or `history list`. Skip `history read` because it imports records. For a requested intention analysis or refresh, draft in three passes, then run the correction loop below before returning or submitting proposals. Lookups and manual edits do not start this analysis.
 

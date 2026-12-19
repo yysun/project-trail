@@ -41,6 +41,12 @@ The board and PDF calculate layout and counts from saved records. Restart a runn
 
 **How it evolved** displays the curated conclusion or analyzed decision up to the first blank line, with inline prompt references removed. A single line break separates paragraphs on the board and in the PDF. Open the intention to see supporting evidence and edit history. If an older analysis repeats the current summary or leaves the turning point in the supporting evidence, refresh just that intention using its saved messages and existing ID. A curated conclusion continues to take precedence over a new proposal.
 
+### Reconstruct a project history
+
+Ask for LKB Memory to follow a goal through dated requests, decisions, attempts and results. **Method D is the leading candidate** for this work. It adds evidence verification, author correction and a regression review to Method A’s reviewed timeline. A remains the two-call baseline while D is evaluated. A Memory request leaves saved intentions unchanged.
+
+For example, ask “Use Method D to reconstruct the history of refresh failures from these records. Show what each test verified and what remains unknown.” See [Memory extraction](memory-extraction.md) for the worked example, four-method comparison and limits.
+
 ## Work from any repository
 
 ProjectTrail is an agent skill. Keep [SKILL.md](../skills/project-trail/SKILL.md) with `scripts/` and `references/` together in `skills/project-trail/`. On macOS or Linux, run the following once from the repository root. Skip the link step if `~/.agents/skills/project-trail` already points here. Check any other existing destination before changing it.

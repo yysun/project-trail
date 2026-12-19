@@ -101,4 +101,4 @@ You can ask follow-up questions without importing more chats.
 
 **Privacy.** Studio saves imported messages in plain text under `~/.project-trail/` by default. When you request an analysis, your agent receives the selected messages.
 
-[History and missing dates](docs/reference.md#import-history) · [Storage and lock recovery](docs/reference.md#storage-and-recovery) · [Full reference](docs/reference.md) · [Design PDF](docs/design/Project-Intentions.pdf)
+[History and missing dates](docs/reference.md#import-history) · [Memory extraction research](docs/memory-extraction.md) · [Storage and lock recovery](docs/reference.md#storage-and-recovery) · [Full reference](docs/reference.md) · [Design PDF](docs/design/Project-Intentions.pdf)
