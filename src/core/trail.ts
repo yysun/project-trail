@@ -1,6 +1,6 @@
 // Local facts shared by the CLI and browser. Human decisions never come from the analyzer.
 import type { Track } from '../history.ts';
-import type { DraftIntention } from '../analysis.ts';
+import { areas, type DraftIntention } from '../analysis.ts';
 export const actions = ['accept', 'pause', 'abandon', 'reopen'] as const;
 export type Action = (typeof actions)[number];
 export const outcomes = [
@@ -41,7 +41,16 @@ export type Proposal = {
   area: string;
   category: string;
 };
+// Only these reviewed fields are displayable. Evidence and personal notes stay private.
+export type TeamReview = {
+  area: (typeof areas)[number];
+  category: string;
+  label: string;
+  goal: string;
+  summary: string;
+};
 export type Edit = {
+  team?: TeamReview;
   at: string;
   title?: string;
   action?: Action;
@@ -110,6 +119,16 @@ export function byId<T extends { id: string }>(list: T[], id: unknown): T {
 }
 export function titleOf(item: Intention) {
   return item.edits.findLast((e) => e.title)?.title ?? item.proposal?.title ?? item.title;
+}
+export function teamOf(item: Intention) {
+  if (item.proposal || item.history || item.draft) return;
+  return item.edits.findLast((edit) => edit.team)?.team;
+}
+export function displayTitle(item: Intention) {
+  const title = titleOf(item);
+  const label = teamOf(item)?.label;
+  if (!label || title.startsWith(label)) return title;
+  return label + (label.endsWith('】') ? '' : ' ') + title;
 }
 export function decisionOf(item: Intention) {
   return item.edits.findLast((e) => e.action)?.action;
@@ -200,6 +219,23 @@ function editFields(input: Record<string, unknown>) {
   const edit: Edit = { at: new Date().toISOString() };
   if (input.title !== undefined) edit.title = text(input.title);
   if (input.note !== undefined) edit.note = text(input.note, 2000);
+  if (input.team !== undefined) {
+    // A valid note keeps this edit readable by existing v1 clients.
+    requireThat(
+      edit.note && input.action === undefined,
+      'Team reviews need evidence and no decision',
+    );
+    const team = record(input.team);
+    const area = areas.find((a) => a === team.area);
+    requireThat(area, 'Invalid team area');
+    edit.team = {
+      area,
+      category: text(team.category),
+      label: text(team.label, 40),
+      goal: text(team.goal, 2000),
+      summary: text(team.summary, 4000),
+    };
+  }
   if (input.action !== undefined) {
     const action = actions.find((a) => a === input.action);
     requireThat(action, 'Unsupported decision');
@@ -294,6 +330,11 @@ export function change(s: Workspace, value: unknown): string {
   switch (op.type) {
     case 'edit': {
       const edit = editFields(op);
+      if (edit.team)
+        requireThat(
+          !target.proposal && !target.history && !target.draft,
+          'Use the existing analysis',
+        );
       if (edit.action) {
         edit.title ??= titleOf(target);
         if (target.proposal) edit.reviewed = target.proposal;

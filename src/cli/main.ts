@@ -13,7 +13,7 @@ import {
   requireThat,
   scoped,
   select,
-  titleOf,
+  displayTitle,
   TrailError,
   type Intention,
   type Source,
@@ -73,7 +73,7 @@ function brief(i: Intention) {
   return {
     id: i.id,
     project: i.project,
-    title: titleOf(i),
+    title: displayTitle(i),
     action: decisionOf(i) ?? null,
     ...(i.suggestedOutcome ? { suggestedOutcome: i.suggestedOutcome } : {}),
     sources: citationIds(i).size,
@@ -224,6 +224,7 @@ export async function run(args: string[]) {
         title: data.title,
         action: data.action,
         note: data.note,
+        team: data.team,
       });
     }
     case 'intention rename':

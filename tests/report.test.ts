@@ -2,7 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { reportHtml } from '../src/report.ts';
-import { emptyWorkspace, register, scoped, type Intention } from '../src/core/trail.ts';
+import {
+  change,
+  propose,
+  validate,
+  emptyWorkspace,
+  register,
+  scoped,
+  type Intention,
+} from '../src/core/trail.ts';
 import { overview } from '../src/server/overview.ts';
 import type { Track } from '../src/history.ts';
 
@@ -333,4 +341,53 @@ test('weekly report keeps the full scope, inactive weeks and the latest dated ci
   assert.match(html, /class="latest" title="Nov 9 · 1 prompt"/);
   assert.match(html, /1 undated/);
   assert.match(html, /Oct 27.*Nov 9, 2026/);
+});
+
+test('team origin survives a rename and changes area without publishing notes or adding a fourth section', () => {
+  const s = emptyWorkspace();
+  const p = register(s, 'Library', '/library');
+  const id = change(s, { type: 'create', project: p.id, title: '【团队】查班' });
+  const team = {
+    label: '【团队】',
+    area: 'Features',
+    category: '排课',
+    summary: '已在测试环境核对',
+    goal: '查看老师的班级',
+  };
+  const edit = { type: 'edit', id, note: 'private-proof', team };
+  const render = () =>
+    reportHtml(p.name, [p.id], () => p.name, s.intentions, overview(s, p.id, false)!);
+  assert.throws(() => change(s, { ...edit, note: undefined }), /evidence/);
+  assert.throws(() => change(s, { ...edit, action: 'accept' }), /decision/);
+  assert.throws(() => change(s, { ...edit, team: { ...team, area: 'Team' } }), /area/);
+  change(s, edit);
+  assert.match(render(), /【团队】查班/);
+  assert.match(render(), /Features/);
+  change(s, { ...edit, team: { ...team, area: 'Engineering' } });
+  change(s, { type: 'edit', id, title: '查课', note: 'private-rename' });
+  validate(s);
+  const html = render();
+  assert.match(html, /Engineering/);
+  assert.match(html, /【团队】查课/);
+  assert.match(html, /已在测试环境核对/);
+  assert.match(html, /查看老师的班级/);
+  assert.doesNotMatch(html, /Features|Other|private-|【团队】【团队】/);
+  p.sources.push({ id: 'm', chat: 'c', text: 'Check my class', kind: 'request', at: null });
+  propose(s, p, [
+    {
+      id,
+      title: '查班',
+      area: 'Exploration',
+      category: '分析',
+      summary: '个人试用',
+      ids: ['m'],
+      source: 'm',
+      decision: '试用',
+    },
+  ]);
+  validate(s);
+  assert.match(render(), /个人试用/);
+  assert.match(render(), /查课/);
+  assert.doesNotMatch(render(), /Engineering|已在测试环境核对/);
+  assert.throws(() => change(s, edit), /existing analysis/);
 });

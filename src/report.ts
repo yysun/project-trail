@@ -1,7 +1,7 @@
 // Build a read-only snapshot from the board's full scope. Explicitly select display fields:
 // the overview can also carry private messages when opened from Source prompts.
 import { areas } from './analysis.ts';
-import { ownersOf, titleOf, type Intention } from './core/trail.ts';
+import { ownersOf, displayTitle, type Intention } from './core/trail.ts';
 import { icon } from './icons.ts';
 import {
   amount,
@@ -15,11 +15,17 @@ import {
   timelineHeaders,
   timelineHeading,
 } from './intention-board.ts';
-import { coverage, outcomeCounts, promptOrder, rowDetails } from './library-board.ts';
+import {
+  area,
+  category as topicOf,
+  coverage,
+  outcomeCounts,
+  promptOrder,
+  rowDetails,
+} from './library-board.ts';
 import type { Overview } from './server/overview.ts';
 
-const areaOf = (i: Intention) =>
-  areas.find((a) => a === (i.proposal?.area ?? i.history?.track.area)) ?? 'Other';
+const areaOf = (i: Intention) => areas.find((a) => a === area(i)) ?? 'Other';
 function grouped(items: Intention[], label: (i: Intention) => string) {
   const map = new Map<string, Intention[]>();
   for (const item of items) {
@@ -29,8 +35,6 @@ function grouped(items: Intention[], label: (i: Intention) => string) {
   }
   return map;
 }
-const topicOf = (i: Intention) =>
-  i.proposal?.category ?? i.history?.track.category ?? 'Uncategorized';
 const dates = (messages: Overview['messages']) =>
   messages.flatMap((m) => (m.at === null ? [] : [m.at]));
 const ownerCount = (items: Intention[]) => new Set(items.flatMap(ownersOf)).size;
@@ -102,7 +106,7 @@ export function reportHtml(
     const stamp = [range, undated ? undated + ' undated' : ''].filter(Boolean).join(' · ');
     return `<tr><td><div class="intention-info">
       <div class="r-topic">${esc(topicOf(i))}</div>
-      <h3>${esc(titleOf(i))}</h3>
+      <h3>${esc(displayTitle(i))}</h3>
       <div class="r-meta">${counts}</div>
       ${projectNames(details.projects)}
       </div></td><td class="r-activity">

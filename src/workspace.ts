@@ -18,6 +18,8 @@ import {
   decisionOf,
   ownersOf,
   titleOf,
+  teamOf,
+  displayTitle,
   type Group,
   type Intention,
   type Project,
@@ -123,6 +125,7 @@ function totals(items: Intention[]) {
 }
 function detail(i: Intention, s: View) {
   const v = i.proposal;
+  const team = teamOf(i);
   const sources = s.sources
     .map(
       (src) => `<article>
@@ -150,7 +153,7 @@ function detail(i: Intention, s: View) {
   return `<div class="pt-detail">
  ${relations.map((other) => `<a href="${trailLink(other.id)}">${i.mergedInto === other.id ? 'Merged into' : other.mergedInto === i.id ? 'Merged from' : i.splitFrom === other.id ? 'Split from' : 'Split out'} · ${esc(titleOf(other))}</a>`).join('')}
  <div class="pt-columns">
- <div>${historyDetail(i, s)}${
+ <div>${team ? `<article><small>${esc(team.area)} · ${esc(team.category)}</small><p>${esc(team.goal)}</p><h2>Where it stands</h2><p>${esc(team.summary)}</p></article>` : historyDetail(i, s)}${
    v &&
    (!i.history ||
      v.decision !== i.history.track.outcome.conclusion ||
@@ -509,7 +512,7 @@ export function mountWorkspace(root: HTMLElement, key: string, navigate: (path: 
           ? lastBoard
           : { key: item.project, name };
       content.innerHTML = `<a class="pt-link" href="${link(back.key)}">${icon('back')}${esc(back.name)}</a>
-       <div class="pt-top"><h1>${esc(titleOf(item))}</h1>${item.mergedInto ? '' : '<button class="primary" id="pt-edit">Edit intention</button>'}</div>${status(item)}${detail(item, s)}`;
+       <div class="pt-top"><h1>${esc(displayTitle(item))}</h1>${item.mergedInto ? '' : '<button class="primary" id="pt-edit">Edit intention</button>'}</div>${status(item)}${detail(item, s)}`;
       button('edit', () => editor(s, 'edit', undefined, item));
       return;
     }

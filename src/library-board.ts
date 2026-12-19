@@ -1,6 +1,6 @@
 // Render saved intentions and their dated citations within the selected library scope.
 import { areas } from './analysis.ts';
-import { decisionOf, ownersOf, titleOf, type Intention } from './core/trail.ts';
+import { teamOf, decisionOf, ownersOf, displayTitle, type Intention } from './core/trail.ts';
 import { trailLink } from './core/routes.ts';
 import { decisionLabel } from './history.ts';
 import { icon } from './icons.ts';
@@ -55,9 +55,10 @@ export function outcomeCounts(items: Intention[]) {
   const entries = [...counts].sort(([a, n], [b, m]) => m - n || a.localeCompare(b));
   return { entries, unlabeled };
 }
-const area = (i: Intention) => i.proposal?.area ?? i.history?.track.area ?? '';
-const category = (i: Intention) =>
-  i.proposal?.category ?? i.history?.track.category ?? 'Uncategorized';
+export const area = (i: Intention) =>
+  i.proposal?.area ?? i.history?.track.area ?? teamOf(i)?.area ?? '';
+export const category = (i: Intention) =>
+  i.proposal?.category ?? i.history?.track.category ?? teamOf(i)?.category ?? 'Uncategorized';
 const aspects = (items: Intention[]) => areas.filter((a) => items.some((i) => area(i) === a));
 const dated = (messages: Overview['messages']) =>
   messages.flatMap((m) => (m.at === null ? [] : [m.at]));
@@ -122,7 +123,7 @@ function ending(i: Intention, action: ReturnType<typeof decisionOf>, outcome: Bo
     ? track.outcome.conclusion
     : !i.draft && i.suggestedOutcome && i.proposal
       ? i.proposal.decision
-      : '';
+      : (teamOf(i)?.goal ?? '');
   const { text } = outcomeText(narrative ?? '');
   const label = action ? decisions[action] + ' by you' : track && decisionLabel(track);
   const successors = track?.successors?.map((s) => s.title).join(' · ');
@@ -145,7 +146,7 @@ export function rowDetails(i: Intention, members: string[], projectName: (id: st
   const outcome = outcomeInfo(i);
   return {
     status: outcome.status,
-    summary: i.proposal?.summary ?? i.history?.track.summary ?? '',
+    summary: i.proposal?.summary ?? i.history?.track.summary ?? teamOf(i)?.summary ?? '',
     projects: members.length > 1 || owners.length > 1 ? owners.map(projectName).join(' · ') : '',
     endingHtml: ending(i, action, outcome),
   };
@@ -219,9 +220,9 @@ export function renderBoard(
     const stamp = [range, undated ? undated + ' undated' : ''].filter(Boolean).join(' · ');
     const href = trailLink(i.id);
     if (compare)
-      return `<a class="goal" href="${href}"><strong>${esc(titleOf(i))}${icon('chev')}</strong><span class="sub">${stamp}</span>${projectNames(details.projects)}${summaryCell(details)}${details.endingHtml}</a>`;
+      return `<a class="goal" href="${href}"><strong>${esc(displayTitle(i))}${icon('chev')}</strong><span class="sub">${stamp}</span>${projectNames(details.projects)}${summaryCell(details)}${details.endingHtml}</a>`;
     const cells = rowCells({
-      title: titleOf(i),
+      title: displayTitle(i),
       aspect: state.aspect === 'All' ? label : '',
       counts: refs.length
         ? amount(refs.length, 'prompt') + ' · ' + amount(sessions(refs), 'session')
@@ -257,8 +258,10 @@ export function renderBoard(
       (i) =>
         !query ||
         [
-          titleOf(i),
+          displayTitle(i),
           i.proposal?.summary,
+          teamOf(i)?.summary,
+          teamOf(i)?.goal,
           ownerNames(i),
           category(i),
           area(i),
@@ -376,7 +379,7 @@ export function renderPrompts(
       if (!source) return [];
       const name = [project, ...alsoIn].map(projectName).join(' · ');
       if (
-        ![name, source.text, source.chat, ...related[n].map(titleOf)]
+        ![name, source.text, source.chat, ...related[n].map(displayTitle)]
           .join(' ')
           .toLowerCase()
           .includes(query)
@@ -384,7 +387,7 @@ export function renderPrompts(
         return [];
       return [
         `<article class="chat"><div class="caption">${source.at === null ? 'Undated' : new Date(source.at).toLocaleString()} · ${esc(name)} · ${source.kind === 'reply' ? 'Reply' : 'Request'} · ${esc(source.chat)}</div>
-      <blockquote>${esc(source.text)}</blockquote><div class="routes">${related[n].map((i) => `<a class="pt-link" href="${trailLink(i.id)}">${i.draft ? 'Draft · ' : ''}${esc(titleOf(i))}${icon('arrow')}</a>`).join('')}</div></article>`,
+      <blockquote>${esc(source.text)}</blockquote><div class="routes">${related[n].map((i) => `<a class="pt-link" href="${trailLink(i.id)}">${i.draft ? 'Draft · ' : ''}${esc(displayTitle(i))}${icon('arrow')}</a>`).join('')}</div></article>`,
       ];
     });
     root.querySelector('.pt-prompts')!.innerHTML =
