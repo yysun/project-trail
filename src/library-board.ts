@@ -359,7 +359,7 @@ export function renderBoard(
       ${filters(visible.map(area), state.aspect)}
       ${shown.length ? `<button class="foldAll" title="${fold}" data-close="${close ? 'yes' : 'no'}">${icon('fold')}${fold}</button>` : ''}</div>` +
       (shown.length
-        ? `<div class="intentionBoard pt-board ${axis.labels.length > 5 ? 'pt-dense' : axis.labels.length ? '' : 'pt-no-axis'}">
+        ? `<div class="intentionBoard pt-board ${axis.labels.length > 8 ? 'pt-dense pt-months' : axis.labels.length > 5 ? 'pt-dense' : axis.labels.length ? '' : 'pt-no-axis'}">
         <div class="gridrow pt-columns-head"><span>${timelineHeading(axis.unit, order.hasRequirements)}</span>
         ${axis.labels.length ? `<span class="dates">${timelineHeaders(axis.labels)}</span>` : ''}
         <span>Where it stands</span><span>How it evolved</span></div>

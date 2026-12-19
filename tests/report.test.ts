@@ -477,3 +477,23 @@ test('each topic orders requirements with prompts on one local calendar without 
   assert.match(only, /Feb 29, 2024/);
   assert.doesNotMatch(only, /No saved prompts|\d+ prompts?/);
 });
+
+test('a rolling year keeps all twelve calendar months and marks the year change', () => {
+  const item = { id: 'i', title: 'Launch', project: 'p', edits: [], ids: [] };
+  const html = reportHtml('One', ['p'], () => 'One', [item], {
+    messages: [new Date(2025, 8, 30), new Date(2026, 0, 1), new Date(2026, 7, 31)].map((date) => ({
+      at: date.getTime(),
+      project: 'p',
+      session: 1,
+    })),
+    citations: { i: [0, 1] },
+  });
+  assert.match(html, /Prompts by month/);
+  assert.match(
+    html,
+    /Sep<small>2025<\/small>.*Dec<\/span><span>Jan<small>2026<\/small>.*Aug<\/span>/,
+  );
+  assert.equal(html.match(/class="cell"/g)?.length, 12);
+  assert.match(html, /class="latest" title="Jan 2026 · 1 prompt"/);
+  assert.match(html, /title="Aug 2026 · 0 prompts"/);
+});

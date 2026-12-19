@@ -228,7 +228,7 @@ test('project category priority survives chronological sorting of the intentions
   );
 });
 
-test('Auto selects the finest complete calendar span that fits eight columns', () => {
+test('Auto fits twelve months and keeps the eight-column limit for other scales', () => {
   const start = new Date(2024, 0, 1).getTime(); // Monday
   for (const [year, month, day, unit, size] of [
     [2024, 0, 8, 'day', 8],
@@ -236,7 +236,9 @@ test('Auto selects the finest complete calendar span that fits eight columns', (
     [2024, 1, 25, 'week', 8],
     [2024, 1, 26, 'month', 2],
     [2024, 7, 31, 'month', 8],
-    [2024, 8, 1, 'quarter', 3],
+    [2024, 8, 1, 'month', 9],
+    [2024, 11, 31, 'month', 12],
+    [2025, 0, 1, 'quarter', 5],
     [2025, 11, 31, 'quarter', 8],
     [2026, 0, 1, 'year', 3],
     [2031, 11, 31, 'year', 8],

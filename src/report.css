@@ -196,7 +196,25 @@
   font-size: 7.5pt;
   line-height: 1.2;
 }
+/* Leave room for twelve evenly spaced month labels and adjacent counts on A4. */
+.r-section[data-months='true'] col:first-child {
+  width: 21%;
+}
+.r-section[data-months='true'] col:nth-child(2) {
+  width: 36%;
+}
+.r-section[data-months='true'] col:nth-child(3) {
+  width: 22%;
+}
+.r-section[data-months='true'] .r-axis {
+  align-items: flex-start;
+  font-size: 7pt;
+}
+.r-section[data-months='true'] .r-axis small {
+  font-size: 6.5pt;
+}
 .r-axis span {
+  min-width: 0;
   flex: 1;
   font-weight: 600;
 }
@@ -287,6 +305,13 @@
 .r-section[data-dense='true'] .cell em[data-wide]:not(.empty) {
   font-size: 6.5pt;
   padding-inline: 0;
+}
+.r-section[data-months='true'] .cell em:not(.empty) {
+  padding-inline: 0;
+  font-size: 7pt;
+}
+.r-section[data-months='true'] .cell em[data-wide]:not(.empty) {
+  font-size: 6pt;
 }
 .r-stamp {
   margin-top: 5pt;

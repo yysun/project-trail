@@ -115,7 +115,7 @@ export function reportHtml(
         (
           a,
           j,
-        ) => `<table class="r-section" data-dense="${axis.labels.length > 5}" style="--columns:${axis.labels.length}" data-track="${aspectIndex(a)}">
+        ) => `<table class="r-section" data-months="${axis.labels.length > 8}" data-dense="${axis.labels.length > 5}" style="--columns:${axis.labels.length}" data-track="${aspectIndex(a)}">
     <colgroup><col><col><col><col></colgroup><thead><tr><th colspan="4"><div class="r-kicker">${esc(name)} &nbsp; / &nbsp; ${amount(sections[j].length, 'intention')}</div>
     <h2>${icon(symbols[aspectIndex(a)] ?? 'path')}${esc(a)}</h2></th></tr>
     <tr><th>${timelineHeading(axis.unit, order.hasRequirements)}</th><th>${axis.labels.length ? `<div class="r-axis">${timelineHeaders(axis.labels)}</div>` : 'Dates'}</th><th>Where it stands</th><th>How it evolved</th></tr></thead>

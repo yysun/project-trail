@@ -106,14 +106,14 @@ export function dateRange(dates: number[]) {
 // enough boundaries to decide whether a scale fits, even for very long histories.
 export function timeline(dates: number[]) {
   if (!dates.length) return { unit: '', labels: [] as string[], counts: () => [] as number[] };
-  const limit = 8;
+  const defaultLimit = 8;
   const first = new Date(dates.reduce((a, b) => Math.min(a, b)));
   const last = new Date(dates.reduce((a, b) => Math.max(a, b)));
   const y = first.getFullYear(),
     m = first.getMonth(),
     day = first.getDate();
   const monday = day - ((first.getDay() + 6) % 7);
-  const years = Math.ceil((last.getFullYear() - y + 1) / limit);
+  const years = Math.ceil((last.getFullYear() - y + 1) / defaultLimit);
   // The numeric Date constructor silently adds 1900 to years below 100.
   function boundary(year: number, month: number, date: number) {
     const start = new Date(first);
@@ -129,6 +129,8 @@ export function timeline(dates: number[]) {
     [years === 1 ? 'year' : 'year range', (n) => boundary(y + n * years, 0, 1)],
   ];
   for (const [unit, start] of scales) {
+    // Keep a full year readable month by month without changing the other scales.
+    const limit = unit === 'month' ? 12 : defaultLimit;
     if (start(limit) <= last) continue;
     const starts: Date[] = [];
     for (let n = 0; n < limit; n++) {
@@ -162,7 +164,10 @@ export function timeline(dates: number[]) {
 
 export function timelineHeaders(labels: string[]) {
   return labels
-    .map((label) => {
+    .map((label, index) => {
+      // Long monthly axes repeat the year only at January. Tooltips keep the full date.
+      if (labels.length > 8 && index && !label.startsWith('Jan '))
+        return '<span>' + esc(label.split(' ')[0]) + '</span>';
       const text = esc(label)
         .replace(/,? (\d{4})$/, '<small>$1</small>')
         .replace(/–(\d{4})$/, '–<small>$1</small>');
