@@ -82,7 +82,7 @@ ProjectTrail can [import history](docs/reference.md#import-history) from either 
 
 If one source is unavailable, ProjectTrail imports from the other and reports the gap. If neither is available, your saved history stays unchanged.
 
-When you request an [intention analysis](docs/reference.md#what-an-intention-analysis-reads), your agent finds goals in chats and available `.docs/reqs/` requirements. A documented team goal needs no personal chat. Team-only titles carry a label in their own language, such as [Team] or 【团队】. Only human messages establish what you personally wanted or accepted. For every personal and team **Where it stands** summary, the agent checks matching `.docs/done/` reports and local Git commit messages by default. Discovery alone skips both. Within each topic, the timeline orders personal prompts and team requirements by first date. Ask for chat only to exclude repository evidence.
+When you request an [intention analysis](docs/reference.md#what-an-intention-analysis-reads), your agent finds goals in chats and available `.docs/reqs/` requirements. A documented team goal needs no personal chat. Team-only titles carry a label in their own language, such as [Team] or 【团队】. Only human messages establish what you personally wanted or accepted. After discovery, the agent checks each personal and team intention against the same available chats, requirements, matching `.docs/done/` reports and local Git commit messages. It uses that evidence for the title, current position and history. Discovery alone skips Done and Git. Within each topic, the timeline orders personal prompts and team requirements by first date. Ask for chat only to exclude repository evidence.
 
 **One project**
 
