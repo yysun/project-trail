@@ -225,6 +225,9 @@
 .r-section .intention-info {
   height: 100%;
 }
+.r-section .r-meta {
+  margin-top: auto;
+}
 .r-section :is(.now, .ending) {
   display: flex;
   height: 100%;
