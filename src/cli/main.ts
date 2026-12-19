@@ -42,7 +42,8 @@ trail intention rename ID TITLE | intention accept|pause|abandon|reopen ID [NOTE
 trail intention merge KEEP OTHER | intention split ID TITLE SOURCE...
 trail intention apply PROJECT < proposals.json
 trail open [PROJECT|GROUP|INTENTION]
-History read imports local Codex and Claude Code user text. Keep output private.
+History read imports available local Codex and Claude Code user text independently.
+Check providers for unavailable sources. Keep output private.
 Open reuses the library's local server or starts it. Other commands work offline.
 Use exact project/group names or IDs. JSON writes require revision.`;
 

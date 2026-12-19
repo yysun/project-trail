@@ -1,8 +1,13 @@
-// Read indexed conversations through Codex's local stdio protocol. Never start or resume a turn.
+// Read indexed conversations through the local App Server. Never start or resume a turn.
 // Only the selected checkout and its registered worktrees are in scope.
 import { spawn, execFileSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { on, once } from 'node:events';
+import { realpathSync, statSync } from 'node:fs';
+import { createConnection } from 'node:net';
+import { homedir } from 'node:os';
+import { dirname, isAbsolute, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import WebSocket from 'ws';
 
 type Rpc = (method: string, params: object) => Promise<unknown>;
 type RecordValue = Record<string, unknown>;
@@ -42,46 +47,108 @@ export function rootsFor(dir: string) {
   return [...roots];
 }
 
-export async function readCodex(roots: string[]) {
-  const child = spawn('codex', ['app-server'], {
-    stdio: ['pipe', 'pipe', 'ignore'],
-    timeout: 120000,
-    killSignal: 'SIGKILL',
-  });
-  let failed = false;
-  child.on('error', () => {
-    failed = true;
-  });
-  child.stdin.on('error', () => {
-    failed = true;
-    child.kill();
-  });
-  const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
-  const iterator = lines[Symbol.asyncIterator]();
+// Both transports use the same scoped requests. Ignore unrelated notifications,
+// including those from other clients of an already running server.
+async function collect(
+  roots: string[],
+  send: (text: string) => void,
+  replies: AsyncIterator<unknown[]>,
+) {
   let id = 0;
-  const send = (message: object) => child.stdin.write(JSON.stringify(message) + '\n');
   const rpc: Rpc = async (method, params) => {
-    send({ id: ++id, method, params });
+    send(JSON.stringify({ id: ++id, method, params }));
     for (;;) {
-      const line = await iterator.next();
-      if (line.done || failed) throw Error('Codex unavailable');
-      const message = JSON.parse(line.value);
+      const reply = await replies.next();
+      if (reply.done) throw Error('Codex unavailable');
+      const message = JSON.parse(String(reply.value[0]));
       if (message.method || message.id !== id) continue;
       if (message.error) throw Error('Codex rejected ' + method);
       return message.result;
     }
   };
+  await rpc('initialize', {
+    clientInfo: { name: 'project_trail', version: '0.1.0' },
+    capabilities: { experimentalApi: true },
+  });
+  send(JSON.stringify({ method: 'initialized' }));
+  return inventory(roots, rpc);
+}
+
+async function fromSocket(roots: string[], deadline: number) {
+  const home = process.env.CODEX_HOME || join(homedir(), '.codex');
+  if (!isAbsolute(home) || !process.getuid) throw Error('No local Codex socket');
+  // Codex can link the control socket into a private temporary directory.
+  const path = realpathSync(join(home, 'app-server-control', 'app-server-control.sock'));
+  const endpoint = statSync(path);
+  const parent = statSync(dirname(path));
+  if (
+    !endpoint.isSocket() ||
+    endpoint.uid !== process.getuid() ||
+    parent.uid !== process.getuid() ||
+    parent.mode & 0o022
+  )
+    throw Error('Unsafe Codex socket');
+
+  // Supply the Unix path directly so spaces and colons cannot change the destination.
+  const socket = new WebSocket('ws://localhost/', {
+    createConnection: () => createConnection({ path }),
+    perMessageDeflate: false,
+    handshakeTimeout: 1500,
+  });
+  let timer: NodeJS.Timeout | undefined;
   try {
-    await rpc('initialize', {
-      clientInfo: { name: 'project_trail', version: '0.1.0' },
-      capabilities: { experimentalApi: true },
-    });
-    send({ method: 'initialized' });
-    return await inventory(roots, rpc);
+    await once(socket, 'open');
+    const replies = on(socket, 'message', { close: ['close'] });
+    return await collect(
+      roots,
+      (text) => {
+        // Bound each response as well as the full read, leaving time for CLI fallback.
+        if (socket.readyState !== WebSocket.OPEN) throw Error('Codex disconnected');
+        const wait = Math.min(timer ? 15000 : 3000, deadline - Date.now());
+        if (wait <= 0) throw Error('Codex read timed out');
+        clearTimeout(timer);
+        timer = setTimeout(() => socket.terminate(), wait);
+        socket.send(text);
+      },
+      replies,
+    );
   } finally {
+    clearTimeout(timer);
+    socket.terminate();
+  }
+}
+
+async function fromCli(roots: string[], timeout: number) {
+  const child = spawn('codex', ['app-server'], { stdio: ['pipe', 'pipe', 'ignore'] });
+  // A missing CLI emits error without exit. Node's spawn timeout would keep a
+  // transcript-only import alive for two minutes after it had finished.
+  const timer = setTimeout(() => child.kill('SIGKILL'), timeout);
+  const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
+  child.on('error', () => lines.close());
+  child.stdin.on('error', () => lines.close());
+  try {
+    return await collect(
+      roots,
+      (text) => child.stdin.write(text + '\n'),
+      on(lines, 'line', { close: ['close'] }),
+    );
+  } finally {
+    clearTimeout(timer);
     lines.close();
     child.stdin.end();
     child.kill();
+  }
+}
+
+export async function readCodex(roots: string[]) {
+  const deadline = Date.now() + 120000;
+  try {
+    return { ...(await fromSocket(roots, deadline)), transport: 'socket' };
+  } catch {
+    // Start over with a fresh inventory. Never mix pages from two transports.
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw Error('Codex read timed out');
+    return { ...(await fromCli(roots, remaining)), transport: 'cli' };
   }
 }
 

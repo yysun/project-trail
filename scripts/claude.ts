@@ -95,6 +95,11 @@ export async function readClaude(
   roots: string[],
   base = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects'),
 ) {
+  // Distinguish an absent transcript store from a valid store with no matching sessions.
+  requireThat(
+    lstatSync(base, { throwIfNoEntry: false })?.isDirectory(),
+    'Claude Code history unavailable',
+  );
   const result = { sessions: 0, skipped: 0, gaps: 0, messages: [] as Evidence[] };
   const seen = new Map<string, Evidence>();
   const folderFor = (root: string) => join(base, root.replace(/[^a-zA-Z0-9]/g, '-'));

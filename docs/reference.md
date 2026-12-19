@@ -62,7 +62,7 @@ To uninstall, verify the two symlinks with `ls -ld` and remove just those links 
 
 If you skipped the optional installation above, replace `trail` with `npm run trail --` in commands run from the ProjectTrail folder.
 
-**These commands can print private messages.** Keep the output local. Use a registered Git checkout and a signed-in Codex CLI for a fresh read.
+**These commands can print private messages.** Keep the output local. A fresh read requires a registered Git checkout and at least one accessible history source. Either Codex or local Claude Code transcripts are sufficient.
 
 | Command | Effect |
 | --- | --- |
@@ -70,7 +70,7 @@ If you skipped the optional installation above, replace `trail` with `npm run tr
 | `trail history read Client` | Import human requests and replies, fill missing Codex dates where possible and return saved evidence. |
 | `trail history list Client` | Read the saved evidence without scanning local chats again. |
 
-A read collects evidence for later analysis. It never runs inference. Check `providers`, `skipped` and `gaps` before relying on coverage. The counts describe this scan. The `sources` list also includes earlier evidence, even if a chat has disappeared.
+A read collects evidence for later analysis. It never runs inference. Check `providers.codex.status` and `providers.claude.status` before interpreting counts. An `ok` scan can have zero matching chats, skipped records or gaps. An `unavailable` source contributes no new records. The other source can still import successfully. If neither source is available, the command fails before writing. The `sources` list includes earlier evidence even if a chat has disappeared.
 
 ### Recover history after a move
 
@@ -86,7 +86,7 @@ For a reviewed batch, use `trail project link-history < links.json`. Supply the 
 <summary>Coverage, citations and missing dates</summary>
 
 - **Discovery.** Studio reads local provider metadata and shows activity totals. A separate `TRAIL_HOME` changes the library but still uses the process’s provider directories. Counts can differ from an import, which checks registered worktrees and the active Codex account.
-- **Codex.** The [reader](../scripts/codex.ts) uses the signed-in App Server and indexed local threads, including archives. Deleted, unindexed, cloud-only or differently scoped chats may be absent. The process has a two-minute limit. The import rejects more than 20,000 collected messages before filtering.
+- **Codex.** The [reader](../scripts/codex.ts) first connects to the running App Server over the local Unix socket at `$CODEX_HOME/app-server-control/app-server-control.sock` (default home `~/.codex`). If unavailable or interrupted, it discards that attempt and retries via `codex app-server` over standard input and output within the same two-minute limit. A successful scan reports `providers.codex.transport` as `socket` or `cli`. Both read the current account’s indexed local threads, including archives. Deleted, unindexed, cloud-only or differently scoped chats may be absent. The import rejects more than 20,000 collected messages before filtering.
 - **Claude Code files.** The [local reader](../scripts/claude.ts) reads top-level transcripts under `~/.claude/projects/`. They may span accounts. It checks working directories and excludes subagents, shell actions, tool output and attachment bytes. Missing origin metadata and image-only prompts can leave gaps. No Claude executable or API key is needed.
 - **Citations.** The library retains provider, chat, turn and item identities. Older numeric snapshot citations match live Codex evidence only when kind, normalized text and minute identify a unique pair in the same project. Ambiguous records stay separate.
 - **Dates.** The [timestamp reader](../scripts/codex-time.ts) checks `thread_history_1.sqlite` read-only under `CODEX_HOME`. Missing or conflicting matches stay undated. Repeating a read preserves known dates and citation IDs. `providers.codex.timestamps.recovered` counts recovered timestamps in this scan. `backfilled` counts previously saved gaps filled by this write. `added` counts new sources.
