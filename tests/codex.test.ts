@@ -1,9 +1,9 @@
 // Synthetic transcripts exercise the protocol without access to a Codex installation.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractCodexItem, inventory, rootsFor } from '../scripts/codex.ts';
+import { extractCodexItem, inventory, rootsFor, scopeFor } from '../scripts/codex.ts';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, renameSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { coverage, macMessages } from '../scripts/sample.ts';
@@ -52,6 +52,20 @@ test('reused worktree paths cannot include unrelated checkouts', (t) => {
   renameSync(other, join(base, 'removed'));
   git('init', other);
   assert.deepEqual(rootsFor(root), [root]);
+});
+test('a folder outside Git is its own root, but a folder inside a checkout must be its root', (t) => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'trail-scope-')));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const plain = join(base, 'plain'),
+    repo = join(plain, 'repo');
+  mkdirSync(plain);
+  execFileSync('git', ['init', '-q', repo], {
+    env: { PATH: process.env.PATH, HOME: base, GIT_CONFIG_NOSYSTEM: '1' },
+  });
+  mkdirSync(join(repo, 'src'));
+  assert.deepEqual(scopeFor(plain), [plain]);
+  assert.deepEqual(scopeFor(repo), [repo]);
+  assert.throws(() => scopeFor(join(repo, 'src')), /Expected checkout root/);
 });
 test('reads only scoped interactive history, paginates and attributes evidence', async () => {
   const second = { ...row, id: 'a', cwd: '/worktree' };

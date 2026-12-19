@@ -20,7 +20,7 @@ import test, { type TestContext } from 'node:test';
 import { promisify } from 'node:util';
 import { WebSocketServer } from 'ws';
 
-async function fixture(t: TestContext) {
+async function fixture(t: TestContext, { git = true } = {}) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'pt-src-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const cwd = join(root, 'client');
@@ -33,7 +33,8 @@ async function fixture(t: TestContext) {
   };
   symlinkSync(execFileSync('which', ['git'], { encoding: 'utf8' }).trim(), join(root, 'git'));
   symlinkSync(process.execPath, join(root, 'node'));
-  execFileSync('git', ['init', '-q', cwd], { env });
+  if (git) execFileSync('git', ['init', '-q', cwd], { env });
+  else mkdirSync(cwd);
   const cli = join(root, 'trail.mjs');
   copyFileSync(new URL('../skills/project-trail/scripts/trail.mjs', import.meta.url), cli);
   const run = async (...args: string[]) => {
@@ -145,7 +146,7 @@ async function fixture(t: TestContext) {
     symlinkSync(path, join(dir, 'app-server-control.sock'));
     return methods;
   }
-  return { read, list, transcript, installCli, marker, daemon };
+  return { read, list, transcript, installCli, marker, daemon, cwd, env, transcripts };
 }
 
 test('running server wins over CLI, and conflicting Claude records do not block Codex', async (t) => {
@@ -213,4 +214,34 @@ test('no available readers leaves the saved library untouched', async (t) => {
   assert.equal(empty.providers.codex.transport, 'cli');
   assert.equal(empty.providers.claude.status, 'unavailable');
   assert.equal(empty.added, 0);
+});
+
+test('a folder outside Git is its own root and excludes prompts typed in nested repositories', async (t) => {
+  const f = await fixture(t, { git: false });
+  const nested = join(f.cwd, 'api');
+  execFileSync('git', ['init', '-q', nested], { env: f.env });
+  mkdirSync(f.transcripts, { recursive: true });
+  const row = (uuid: string, cwd: string, content: string) =>
+    JSON.stringify({
+      type: 'user',
+      origin: { kind: 'human' },
+      sessionId: 'session',
+      uuid,
+      cwd,
+      timestamp: '2026-01-01T00:00:00Z',
+      message: { content },
+    });
+  writeFileSync(
+    join(f.transcripts, 'session.jsonl'),
+    [row('u1', f.cwd, 'At the root'), row('u2', nested, 'Inside the nested repository')].join('\n'),
+  );
+  await f.daemon();
+  const result = await f.read();
+  assert.equal(result.providers.codex.status, 'ok');
+  assert.equal(result.providers.codex.worktrees, 1);
+  assert.equal(result.providers.claude.status, 'ok');
+  assert.deepEqual(result.sources.map((m: { text: string }) => m.text).sort(), [
+    'At the root',
+    'From socket',
+  ]);
 });

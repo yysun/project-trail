@@ -1,5 +1,5 @@
 // Collect once per explicit request. Preserve Codex identity and separate provider diagnostics.
-import { readCodex, rootsFor, type Evidence } from './codex.ts';
+import { readCodex, scopeFor, type Evidence } from './codex.ts';
 import { recoverCodexTimes } from './codex-time.ts';
 import { readClaude } from './claude.ts';
 import { requireThat } from '../src/core/trail.ts';
@@ -14,7 +14,7 @@ function counts(messages: Evidence[]) {
 }
 
 export async function readProject(dir: string, historical: string[] = []) {
-  const active = rootsFor(dir);
+  const active = scopeFor(dir);
   const roots = [...new Set([...active, ...historical])];
   // Discard an incomplete scan as a unit. Only a completed reader contributes
   // evidence. Git scope checks and the final, atomic import still fail closed.

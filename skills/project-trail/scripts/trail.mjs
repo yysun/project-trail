@@ -4414,6 +4414,13 @@ function rootsFor(dir) {
 	if (!roots.has(path)) throw Error("Checkout not registered");
 	return [...roots];
 }
+function scopeFor(dir) {
+	const path = realpathSync(dir);
+	for (let d = path;; d = dirname(d)) {
+		if (lstatSync(join(d, ".git"), { throwIfNoEntry: false })) return rootsFor(path);
+		if (dirname(d) === d) return [path];
+	}
+}
 async function collect(roots, send, replies) {
 	let id = 0;
 	const rpc = async (method, params) => {
@@ -5660,7 +5667,7 @@ function counts(messages) {
 	return totals;
 }
 async function readProject(dir, historical = []) {
-	const active = rootsFor(dir);
+	const active = scopeFor(dir);
 	const roots = [.../* @__PURE__ */ new Set([...active, ...historical])];
 	const [remote, files] = await Promise.all([readCodex(roots).catch(() => null), readClaude(roots).catch(() => null)]);
 	requireThat(remote || files, "Neither Codex nor Claude Code history is available. Check local access.");
@@ -5883,7 +5890,7 @@ async function run(args) {
 				project: p.id,
 				sources: timeline(uniqueSources(p.sources))
 			};
-			requireThat(p.path && folder(p.path) === p.path, "Select a registered Git checkout");
+			requireThat(p.path && folder(p.path) === p.path, "Select a registered project folder");
 			const linked = linkedFolders(s, p.path);
 			const result = await readProject(p.path, linked);
 			requireThat(JSON.stringify(linked) === JSON.stringify(linkedFolders(s, p.path)), "Historical folders changed. Refresh and retry.");

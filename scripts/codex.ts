@@ -2,7 +2,7 @@
 // Only the selected checkout and its registered worktrees are in scope.
 import { spawn, execFileSync } from 'node:child_process';
 import { on, once } from 'node:events';
-import { realpathSync, statSync } from 'node:fs';
+import { lstatSync, realpathSync, statSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
@@ -45,6 +45,16 @@ export function rootsFor(dir: string) {
   }
   if (!roots.has(path)) throw Error('Checkout not registered');
   return [...roots];
+}
+
+// A folder outside every Git repository is its own only root. Inside a repository
+// the folder must be a checkout root, so the worktree scope checks still fail closed.
+export function scopeFor(dir: string) {
+  const path = realpathSync(dir);
+  for (let d = path; ; d = dirname(d)) {
+    if (lstatSync(join(d, '.git'), { throwIfNoEntry: false })) return rootsFor(path);
+    if (dirname(d) === d) return [path];
+  }
 }
 
 // Both transports use the same scoped requests. Ignore unrelated notifications,

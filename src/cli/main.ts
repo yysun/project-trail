@@ -163,7 +163,7 @@ export async function run(args: string[]) {
       const p = project(first);
       if (verb === 'list')
         return { revision, project: p.id, sources: timeline(uniqueSources(p.sources)) };
-      requireThat(p.path && folder(p.path) === p.path, 'Select a registered Git checkout');
+      requireThat(p.path && folder(p.path) === p.path, 'Select a registered project folder');
       const linked = linkedFolders(s, p.path);
       const result = await readProject(p.path, linked);
       requireThat(

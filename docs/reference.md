@@ -92,7 +92,7 @@ To disable the global skill, inspect the links with `ls -ld`. If you created the
 
 If you skipped the optional shorthand, replace `trail` with `node "$HOME/.agents/skills/project-trail/scripts/trail.mjs"`.
 
-**These commands can print private messages.** Keep the output local. A fresh read requires a registered Git checkout and at least one accessible history source. Either Codex or local Claude Code transcripts are sufficient.
+**These commands can print private messages.** Keep the output local. A fresh read requires a registered project folder and at least one accessible history source. A folder outside any Git repository is read as its own root; a folder inside one must be its checkout root. Either Codex or local Claude Code transcripts are sufficient.
 
 | Command | Effect |
 | --- | --- |
