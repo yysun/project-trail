@@ -2,6 +2,8 @@
 
 English · [简体中文](README.zh-CN.md)
 
+![A trail connects three chats about playback to a decision to save progress and an open question about automatic resume.](docs/images/project-trail.webp)
+
 **ProjectTrail is an agent skill that reads your local Codex and Claude Code chat histories.** It follows each goal across conversations and repositories so you can see what you decided, what’s still open and which messages led to each decision.
 
 ProjectTrail calls each goal an **intention**. For example, you might have agreed to save the playback position but left one question open. Should the app resume automatically when you reopen it?
@@ -42,6 +44,12 @@ Follow the local link. On **Projects**, search by project name. Green cards have
 1. **Find a goal.** Open a project and search for a phrase like “resume playback”. Use **Add group** to see related projects together.
 2. **Review what changed.** The filled circle on the timeline marks the latest activity. Open an intention for its history. When messages are available, **Source prompts** lets you search the original wording.
 3. **Save your decision.** Choose **Edit intention** to accept, pause, abandon or reopen the goal. Add a note about what to do next and select **Save**.
+
+### Three intentions from the PeekPal report
+
+PeekPal gained a grid for watching several sessions at once. The second-monitor display became a separate project. The third row shows how a question about tracking individual requests across chats led to ProjectTrail itself.
+
+[![PeekPal PDF excerpt showing the timeline, current status and history of three goals. The first two have no recorded acceptance. The third is marked “Survived · AI inferred”.](docs/images/peekpal-intentions.png)](docs/images/peekpal-intentions.png)
 
 ## Why do I see chats but no intentions?
 
