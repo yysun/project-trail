@@ -33,6 +33,8 @@ Keep three judgments separate. A working implementation can survive a move, lack
 | What was delivered? | The artifact, test or report and its limits. Distinguish a prototype, a reported result and a verified release. |
 | Did the user accept it? | A response about the delivered result. Silence, permission to proceed and approval of a design choice leave acceptance unconfirmed. |
 
+For team intentions, the original requirement states the goal. The evolution explains what changed or held steady across revisions. The current position describes what a reader can rely on today. Keep the three distinct even when the record is brief.
+
 Personal and team reviews use the same five outcomes to describe the direction of the goal. A missing deployment check can limit delivery evidence while the direction remains clear. Only an explicit personal decision establishes acceptance. PeekPal also shows explicit user decisions such as putting an idea on hold.
 
 | Outcome | Use it when |

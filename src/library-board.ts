@@ -195,7 +195,8 @@ function ending(
     : !i.draft && i.suggestedOutcome && i.proposal
       ? i.proposal.decision
       : '';
-  const text = teamOf(i)?.goal ?? outcomeText(narrative ?? '').text;
+  const team = teamOf(i);
+  const text = team?.evolution ?? team?.goal ?? outcomeText(narrative ?? '').text;
   const label = action
     ? zh
       ? '本人决定 · ' + localLabel(decisions[action], zh)
@@ -343,6 +344,7 @@ export function renderBoard(
           i.proposal?.summary,
           teamOf(i)?.summary,
           teamOf(i)?.goal,
+          teamOf(i)?.evolution,
           ownerNames(i),
           category(i),
           area(i),
@@ -406,7 +408,7 @@ export function renderBoard(
         ? `<div class="intentionBoard pt-board ${axis.labels.length > 8 ? 'pt-dense pt-months' : axis.labels.length > 5 ? 'pt-dense' : axis.labels.length ? '' : 'pt-no-axis'}">
         <div class="gridrow pt-columns-head"><span>${timelineHeading(axis.unit, order.hasRequirements, zh)}</span>
         ${axis.labels.length ? `<span class="dates">${timelineHeaders(axis.labels)}</span>` : ''}
-        <span>${localLabel('Where it stands', zh)}</span><span>${zh && order.hasRequirements ? '演变过程或团队目标' : localLabel('How it evolved', zh)}</span></div>
+        <span>${localLabel('Where it stands', zh)}</span><span>${localLabel('How it evolved', zh)}</span></div>
         ${blocks.join('')}</div>`
         : '<p>No matching intentions.</p>');
   }

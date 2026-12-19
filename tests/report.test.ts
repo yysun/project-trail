@@ -398,7 +398,19 @@ test('team origin survives a rename and changes area without publishing notes or
   change(s, edit);
   assert.match(render(), /【团队】查班/);
   assert.match(render(), /功能/);
-  change(s, { ...edit, team: { ...team, area: 'Engineering', outcome: 'Survived' } });
+  assert.match(render(), /查看老师的班级 #123/);
+  assert.match(render(), /核对 &lt;课次&gt;/);
+  for (const evolution of [null, 12, '  ', 'x'.repeat(4001)])
+    assert.throws(() => change(s, { ...edit, team: { ...team, evolution } }), /Invalid/);
+  change(s, {
+    ...edit,
+    team: {
+      ...team,
+      area: 'Engineering',
+      outcome: 'Survived',
+      evolution: '先查班级。\n再核对 <课次> & 老师。',
+    },
+  });
   change(s, { type: 'edit', id, title: '查课', note: 'private-rename' });
   validate(s);
   const html = render();
@@ -407,8 +419,10 @@ test('team origin survives a rename and changes area without publishing notes or
   assert.match(html, /当前进展/);
   assert.match(html, /【团队】查课/);
   assert.match(html, /已在测试环境核对/);
-  assert.match(html, /查看老师的班级 #123/);
-  assert.match(html, /核对 &lt;课次&gt;/);
+  assert.match(html, /演变过程<\/th>/);
+  assert.match(html, /先查班级。<\/span><span>再核对 &lt;课次&gt; &amp; 老师。/);
+  assert.doesNotMatch(html, /查看老师的班级|演变过程或团队目标/);
+  assert.equal(s.intentions[0].edits.at(-2)?.team?.goal, team.goal);
   assert.doesNotMatch(html, /功能|其他|Engineering|Features|Other|private-|【团队】【团队】/);
   p.sources.push({ id: 'm', chat: 'c', text: 'Check my class', kind: 'request', at: null });
   propose(s, p, [
@@ -427,7 +441,7 @@ test('team origin survives a rename and changes area without publishing notes or
   assert.match(render(), /个人试用/);
   assert.equal(statusLabel(s.intentions[0]), 'Proposed');
   assert.match(render(), /查课/);
-  assert.doesNotMatch(render(), /工程|Engineering|已在测试环境核对|【团队】/);
+  assert.doesNotMatch(render(), /工程|Engineering|已在测试环境核对|先查班级|【团队】/);
   assert.throws(() => change(s, edit), /existing analysis/);
   // The original title edit still contains the old flag when no user rename occurred.
   s.intentions[0].edits.pop();

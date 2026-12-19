@@ -133,6 +133,7 @@ test('team requirements survive a refresh without chat citations or personal dec
     category: '考勤',
     summary: '本地核对',
     goal: '核对出勤',
+    evolution: '按点名人数统计。\n后来区分已完成和未完成的课节。',
     outcome: 'Survived',
   };
   run(['intention', 'edit', id], { revision: initial.revision, note, team });

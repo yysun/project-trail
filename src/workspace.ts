@@ -163,7 +163,7 @@ function detail(i: Intention, s: View) {
   return `<div class="pt-detail">
  ${relations.map((other) => `<a href="${trailLink(other.id)}">${i.mergedInto === other.id ? 'Merged into' : other.mergedInto === i.id ? 'Merged from' : i.splitFrom === other.id ? 'Split from' : 'Split out'} · ${esc(titleOf(other))}</a>`).join('')}
  <div class="pt-columns">
- <div>${team ? `<article><small>${esc(localLabel(team.area, zh))} · ${esc(team.category)} · ${activity!.counts} · ${activityStamp(activity!, false, zh)}</small><p>${esc(team.goal)}</p><h2>${localLabel('Where it stands', zh)}</h2>${team.outcome && decisionOf(i) ? inferredOutcome(team.outcome, zh) : ''}<p>${esc(team.summary)}</p></article>` : historyDetail(i, s)}${
+ <div>${team ? `<article><small>${esc(localLabel(team.area, zh))} · ${esc(team.category)} · ${activity!.counts} · ${activityStamp(activity!, false, zh)}</small><p>${esc(team.goal)}</p><h2>${localLabel('Where it stands', zh)}</h2>${team.outcome && decisionOf(i) ? inferredOutcome(team.outcome, zh) : ''}<p>${esc(team.summary)}</p>${team.evolution ? `<h2>${localLabel('How it evolved', zh)}</h2><p>${esc(team.evolution)}</p>` : ''}</article>` : historyDetail(i, s)}${
    v &&
    (!i.history ||
      v.decision !== i.history.track.outcome.conclusion ||

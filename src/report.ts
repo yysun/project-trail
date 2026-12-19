@@ -127,7 +127,7 @@ export function reportHtml(
         ) => `<table class="r-section" data-months="${axis.labels.length > 8}" data-dense="${axis.labels.length > 5}" style="--columns:${axis.labels.length}" data-track="${aspectIndex(a)}">
     <colgroup><col><col><col><col></colgroup><thead><tr><th colspan="4"><div class="r-kicker">${esc(name)} &nbsp; / &nbsp; ${amount(sections[j].length, 'intention', zh)}</div>
     <h2>${icon(symbols[aspectIndex(a)] ?? 'path')}${label(a)}</h2></th></tr>
-    <tr><th>${timelineHeading(axis.unit, order.hasRequirements, zh)}</th><th>${axis.labels.length ? `<div class="r-axis">${timelineHeaders(axis.labels)}</div>` : zh ? '日期' : 'Dates'}</th><th>${label('Where it stands')}</th><th>${zh && order.hasRequirements ? '演变过程或团队目标' : label('How it evolved')}</th></tr></thead>
+    <tr><th>${timelineHeading(axis.unit, order.hasRequirements, zh)}</th><th>${axis.labels.length ? `<div class="r-axis">${timelineHeaders(axis.labels)}</div>` : zh ? '日期' : 'Dates'}</th><th>${label('Where it stands')}</th><th>${label('How it evolved')}</th></tr></thead>
     <tbody>${[...grouped(sections[j], topicOf).values()].map(categoryRows).join('')}</tbody></table>`,
       )
       .join('') +

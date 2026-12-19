@@ -43,6 +43,7 @@ export type Proposal = {
 };
 // Only these reviewed fields are displayable. Evidence and personal notes stay private.
 export type TeamReview = {
+  evolution?: string;
   outcome?: Outcome;
   // One calendar day per cited requirement, including unknowns and repeated days.
   requirementDates?: (string | null)[];
@@ -243,6 +244,7 @@ function editFields(input: Record<string, unknown>) {
       goal: text(team.goal, 2000),
       summary: text(team.summary, 4000),
     };
+    if (team.evolution !== undefined) edit.team.evolution = text(team.evolution, 4000);
     if (team.outcome !== undefined) edit.team.outcome = readOutcome(team.outcome);
     if (team.requirementDates !== undefined) {
       requireThat(Array.isArray(team.requirementDates), 'Expected requirement dates');
