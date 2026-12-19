@@ -1,0 +1,133 @@
+// Exercise the printable projection with private data already present in the browser.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { reportHtml } from '../src/report.ts';
+import { emptyWorkspace, register, scoped, type Intention } from '../src/core/trail.ts';
+import { overview } from '../src/server/overview.ts';
+import type { Track } from '../src/history.ts';
+
+test('group report counts a shared goal once, attributes owners and excludes private fields', () => {
+  const s = emptyWorkspace();
+  const a = register(s, 'Client & Co', '/private/client');
+  const b = register(s, 'Server', '/private/server');
+  const c = register(s, 'Outside', '/private/outside');
+  a.sources.push({
+    id: '1',
+    at: null,
+    chat: 'private-chat',
+    context: 'private-context',
+    text: 'private-source',
+    kind: 'reply',
+  });
+  b.sources.push({
+    id: '2',
+    at: 0,
+    chat: 'private-other',
+    text: 'private-request',
+    kind: 'request',
+  });
+  const g = { id: 'g-1', name: '<Group>', members: [a.id, b.id] };
+  s.groups.push(g);
+  const track = {
+    title: 'Original',
+    area: 'Features',
+    category: 'Sharing',
+    status: 'Prototype',
+    steps: [{ text: 'Plan', ids: [1, 2] }],
+    ids: [1, 2],
+    outcome: { conclusion: 'Testing' },
+  } as Track;
+  const goal: Intention = {
+    id: 'i-1',
+    title: 'Original',
+    project: a.id,
+    ids: ['1'],
+    edits: [{ at: '2026-12-16', action: 'pause', title: 'Edited <title>', note: 'private-note' }],
+    suggestedOutcome: 'Survived',
+    history: { owners: g.members, track },
+    proposal: {
+      title: 'Suggested',
+      ids: ['1'],
+      decision: 'Run <script>',
+      summary: 'Example & goal',
+      area: 'Features',
+      category: 'Sharing',
+      source: '1',
+      accepted: '1',
+    },
+  };
+  s.intentions.push(
+    goal,
+    { ...goal, id: 'i-2', title: 'private-merged', mergedInto: goal.id },
+    { id: 'i-3', project: c.id, title: 'private-outside', ids: [], edits: [] },
+  );
+  const html = reportHtml(
+    g.name,
+    g.members,
+    (id) => s.projects.find((p) => p.id === id)!.name,
+    scoped(s, g.id),
+    overview(s, g.id, true)!,
+  );
+  assert.equal(html.match(/<h3>/g)?.length, 1);
+  for (const expected of [
+    '&lt;Group&gt;',
+    'Client &amp; Co · Server',
+    '2 prompts',
+    '1 undated',
+    'latest',
+    'Edited &lt;title&gt;',
+    'Your decision · Paused',
+    'Run &lt;script&gt;',
+    'Curated · Prototype',
+    'Connections',
+  ])
+    assert.ok(html.includes(expected), expected);
+  assert.doesNotMatch(html, /private|<script>|Suggested · Survived/);
+});
+
+test('manual, alternate and empty scopes stay distinct even without dates', () => {
+  const item = { id: 'i-1', project: 'p', title: 'Unclassified', ids: [], edits: [] };
+  const render = (items: Intention[]) =>
+    reportHtml('One', ['p'], () => 'One', items, { messages: [], citations: { 'i-1': [] } });
+  const d = { ...item, title: 'private draft', draft: {} as NonNullable<Intention['draft']> };
+  assert.match(render([]), /No saved intentions/);
+  assert.match(render([d]), /1 alternate draft excluded/);
+  assert.doesNotMatch(render([d]), /private draft|<h3>/);
+  const html = render([item]);
+  for (const expected of [
+    'Other',
+    'Unclassified',
+    'No linked prompts',
+    'No decision history saved',
+  ])
+    assert.ok(html.includes(expected));
+});
+
+test('analyzed intentions retain full text and suggestions without inferring acceptance', () => {
+  const item: Intention = {
+    id: 'i',
+    project: 'p',
+    title: 'Test',
+    edits: [],
+    ids: ['1'],
+    suggestedOutcome: 'Unresolved',
+    proposal: {
+      title: 'Check',
+      summary: 'Long'.repeat(1000),
+      decision: 'Still open',
+      category: 'Test',
+      area: 'Exploration',
+      source: '1',
+      ids: ['1'],
+      accepted: '1',
+    },
+  };
+  const html = reportHtml('Test', ['p'], () => 'One', [item], {
+    messages: [{ project: 'p', session: 0, at: null }],
+    citations: { i: [0] },
+  });
+  assert.ok(html.includes(item.proposal!.summary));
+  assert.match(html, /Suggested · Unresolved/);
+  assert.match(html, /1 undated/);
+  assert.doesNotMatch(html, /Accepted|Your decision ·/);
+});

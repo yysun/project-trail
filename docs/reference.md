@@ -18,6 +18,14 @@ A generated proposal can suggest what you accepted. Only your edits record a per
 
 For `trail intention apply`, keep the three English area names and use `category` for a localized topic. The optional `outcome` uses the [five outcome names](product.md#how-to-read-an-ending). The CLI returns this as `suggestedOutcome` on the intention. A refresh without an outcome clears that suggestion. Curated histories and imported drafts keep their own labels.
 
+### Export a project or group
+
+Open a saved project or group and choose **Export PDF**. The preview includes every active intention in that scope, even if you started in a filtered view or **Source prompts**. Choose **Print / Save as PDF**, use the browser’s PDF destination, select A4 and turn off browser headers and footers. Use a desktop browser with printing support. **Back to board** restores the previous view. Reopen the preview to include later changes.
+
+The report counts each shared intention once overall and lists all its owners. Project totals can overlap. Alternate drafts are counted separately and their content is omitted. Coverage includes all saved prompts in the scope. The timeline uses dated citations only. Suggested outcomes can differ from older curated results. Manual decisions take precedence.
+
+The export runs locally. It excludes raw messages, chat metadata and edit notes. Saved names, titles, summaries and decision text may still contain sensitive details or references. Review them before sharing.
+
 ## Work from any repository
 
 The checkout already supports `npm run trail -- help`. For a shorter command and the [Codex skill](../skills/project-trail/SKILL.md) across repositories, run the following once from the checkout on macOS. Keep the checkout in place and put `~/.local/bin` on your `PATH`. Check existing destinations before linking.

@@ -1,0 +1,283 @@
+/* Preview only the report, even when the underlying board is displaying private prompts. */
+#localWorkspace:has(> #pt-report) > :not(#pt-report) {
+  display: none;
+}
+.r-tools {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--edge);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 4%;
+  gap: 12px;
+  font-size: 14px;
+}
+.r-tools span {
+  color: var(--soft);
+  font-size: 13px;
+}
+.r-paper {
+  --paper: white;
+  --edge: #dce1e6;
+  --accent: #394253;
+  --wash: #edf0f5;
+  --rail: #bac1cc;
+  color: #20252d;
+  background: white;
+  margin: 18px auto;
+  padding: 14mm;
+  width: 210mm;
+  font:
+    9.5pt/1.35 Arial,
+    sans-serif;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.r-paper [data-track='0'] {
+  --accent: #6e46bd;
+  --wash: #f1ecfd;
+  --rail: #b39ae7;
+}
+.r-paper [data-track='1'] {
+  --accent: #087663;
+  --wash: #e0f5ef;
+  --rail: #70c3b2;
+}
+.r-paper [data-track='2'] {
+  --accent: #ad520b;
+  --wash: #fff0de;
+  --rail: #e6ae70;
+}
+.r-kicker,
+.r-topic {
+  font-size: 8pt;
+  letter-spacing: 0.065em;
+  font-weight: bold;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.r-overview .r-kicker {
+  color: #087663;
+}
+.r-overview h1 {
+  font-size: 29pt;
+  margin: 4pt 0;
+}
+.r-overview p {
+  font-size: 9pt;
+  color: #56616e;
+  margin: 5pt 0;
+}
+.r-overview h2 {
+  font-size: 15pt;
+  margin: 17pt 0 6pt;
+  break-after: avoid;
+}
+.r-overview .r-legend {
+  margin-top: 14pt;
+  border-left: 2pt solid #70c3b2;
+  padding-left: 7pt;
+}
+.r-counts,
+.r-breakdown {
+  display: flex;
+  gap: 7pt;
+  flex-wrap: wrap;
+}
+.r-counts {
+  margin: 15pt 0;
+}
+.r-counts div {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 6pt;
+  font-size: 11pt;
+  color: var(--accent);
+  background: var(--wash);
+  border-radius: 6pt;
+  padding: 10pt;
+  font-weight: bold;
+}
+.r-counts strong {
+  margin-left: auto;
+  font-size: 17pt;
+}
+.r-breakdown {
+  gap: 4pt 14pt;
+  font-size: 9pt;
+}
+.r-breakdown strong {
+  font-size: 12pt;
+}
+.r-paper table {
+  border-spacing: 0;
+  table-layout: fixed;
+  width: 100%;
+  text-align: left;
+}
+.r-paper tr {
+  break-inside: avoid;
+}
+.r-paper td {
+  border-bottom: 0.65pt solid var(--edge);
+  vertical-align: top;
+}
+.r-matrix {
+  font-size: 9pt;
+}
+.r-matrix :is(th, td) {
+  padding: 4pt;
+  text-align: center;
+}
+.r-matrix :is(th, td):first-child {
+  width: 36%;
+  text-align: left;
+}
+.r-matrix :is(th, td):last-child {
+  width: 11%;
+  font-weight: bold;
+}
+.r-matrix th {
+  background: #f2f4f7;
+  color: var(--accent);
+}
+.r-matrix td[data-track] {
+  color: var(--accent);
+}
+.r-section {
+  margin-top: 26pt;
+  break-before: page;
+}
+.r-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 6pt;
+  font-size: 20pt;
+  margin: 4pt 0 10pt;
+}
+.r-section h2 svg {
+  color: var(--accent);
+  width: 20pt;
+  height: 20pt;
+}
+.r-section thead tr:last-child th {
+  background: var(--wash);
+  color: var(--accent);
+  padding: 5pt 0;
+  font-size: 8pt;
+}
+.r-axis {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  margin-right: 13pt;
+}
+.r-axis span {
+  flex: 1;
+  font-weight: 600;
+}
+.r-section td {
+  padding: 8pt 0;
+}
+.r-section td:first-child {
+  padding-right: 13pt;
+}
+.r-section h3 {
+  font-size: 11pt;
+  margin: 3pt 0;
+  letter-spacing: -0.015em;
+}
+.r-outcome {
+  font-size: 9pt;
+  color: var(--accent);
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  gap: 5pt;
+  margin-bottom: 3pt;
+}
+.r-outcome span,
+.r-history {
+  font-weight: 400;
+  color: #445263;
+}
+.r-history {
+  margin-top: 4pt;
+}
+.r-owners,
+.r-stamp {
+  color: #56616e;
+  font-size: 8pt;
+}
+.r-section .chart {
+  margin: 6pt 0;
+}
+.r-section .cell:before {
+  display: none;
+}
+.r-section .cell em:not(.empty) {
+  font-size: 8pt;
+  min-width: 15pt;
+  width: auto;
+  height: 15pt;
+  border-radius: 10pt;
+  padding: 0 2pt;
+}
+.r-stamp {
+  margin-top: 3pt;
+}
+@media screen and (max-width: 810px) {
+  .r-paper {
+    margin: 0;
+    padding: 16px;
+    width: 100%;
+  }
+  .r-tools span {
+    display: none;
+  }
+  .r-axis,
+  .r-section .chart {
+    display: none;
+  }
+  .r-matrix :is(th, td) {
+    font-size: 8pt;
+    padding: 2pt;
+  }
+}
+@media print {
+  @page report {
+    size: A4;
+    margin: 15mm 14mm 16mm;
+    @bottom-left {
+      content: 'PROJECTTRAIL     /     PROJECT INTENTIONS';
+      font: bold 7.5pt Arial;
+      color: #647182;
+    }
+    @bottom-right {
+      content: counter(page) '   /   ' counter(pages);
+      font: bold 8pt Arial;
+      color: #3b4755;
+    }
+  }
+  body:has(#pt-report) {
+    background: white;
+  }
+  #pt-report {
+    page: report;
+  }
+  .r-tools {
+    display: none;
+  }
+  .r-paper {
+    width: auto;
+    padding: 0;
+    margin: 0;
+  }
+  .r-section {
+    margin: 0;
+  }
+}

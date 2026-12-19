@@ -24,7 +24,9 @@ import {
   type Source,
 } from './core/trail.ts';
 import type { Activity } from './server/activity.ts';
+import { reportHtml } from './report.ts';
 import './workspace.css';
+import './report.css';
 
 type HistoryFolder = {
   id: string;
@@ -151,7 +153,7 @@ function detail(i: Intention, s: View) {
 }
 
 const discovered = (id: string) => id.startsWith('found-');
-function distinguish(data: View) {
+function distinguish(data: View, showFolder = true) {
   const counts = new Map<string, number>();
   for (const { name } of data.projects) {
     const k = name.toLowerCase();
@@ -162,7 +164,11 @@ function distinguish(data: View) {
     projects: data.projects.map((p) =>
       counts.get(p.name.toLowerCase()) === 1
         ? p
-        : { ...p, name: p.name + ' · ' + (p.parent ? p.parent + ' · ' : '') + p.id.slice(-6) },
+        : {
+            ...p,
+            name:
+              p.name + ' · ' + (showFolder && p.parent ? p.parent + ' · ' : '') + p.id.slice(-6),
+          },
     ),
   };
 }
@@ -509,10 +515,34 @@ export function mountWorkspace(root: HTMLElement, key: string, navigate: (path: 
     const prompts = promptsLoaded && settings.prompts && !!s.overview.messages.length;
     content.innerHTML = `<div class="pt-top"><h1>${esc(name)}</h1>
       ${summary ? `<div class="switch"><button id="pt-goals" aria-pressed="${!prompts}">${icon('path')}Intentions</button><button id="pt-prompts" aria-pressed="${prompts}">${icon('message')}Source prompts</button></div>` : ''}
+      ${scope ? '<button id="pt-export">Export PDF</button>' : ''}
       ${group ? '<button id="pt-edit-group">Edit group</button>' : ''}
       ${count ? `<button class="primary" id="pt-add">${icon('plus')}New intention</button>` : ''}</div>
       <p class="pt-meta">${[amount(count, 'project'), totals(items), summary].filter(Boolean).join(' · ')}</p>
       <div id="pt-browser"></div>`;
+    button('export', () => {
+      const projects = distinguish(data, false).projects;
+      const label = (id: string) => projects.find((p) => p.id === id)!.name;
+      const title = group?.name ?? label(key);
+      const preview = document.createElement('section');
+      preview.id = 'pt-report';
+      const scroll = window.scrollY;
+      const previous = document.title;
+      preview.innerHTML = `<div class="r-tools"><button id="pt-return">${icon('back')}Back to board</button><span>Full scope · Source prompts excluded</span><button class="primary" id="pt-print">Print / Save as PDF</button></div>
+        <div class="r-paper">${reportHtml(title, members, label, items, s.overview!)}</div>`;
+      root.append(preview);
+      document.title = title + ' - Project intentions';
+      button('print', () => window.print());
+      button('return', () => {
+        preview.remove();
+        document.title = previous;
+        root.querySelector<HTMLElement>('#pt-export')?.focus({ preventScroll: true });
+        window.scrollTo(0, scroll);
+        void refresh();
+      });
+      window.scrollTo(0, 0);
+      preview.querySelector<HTMLElement>('#pt-print')!.focus();
+    });
     button('edit-group', () => void editGroup(s, group));
     button('add', () => editor(s, 'create', group));
     button('goals', () => {
@@ -533,7 +563,7 @@ export function mountWorkspace(root: HTMLElement, key: string, navigate: (path: 
     if (focused) content.querySelector<HTMLInputElement>('#pt-search')?.focus();
   }
   async function refresh() {
-    if (loading || disposed) return;
+    if (loading || disposed || root.querySelector('#pt-report')) return;
     loading = true;
     try {
       const includeText = settings.prompts || promptsLoaded;
@@ -547,7 +577,7 @@ export function mountWorkspace(root: HTMLElement, key: string, navigate: (path: 
         if (includeText) params.set('prompts', '1');
       }
       const data = await api('?' + params);
-      if (disposed) return;
+      if (disposed || root.querySelector('#pt-report')) return;
       notice.textContent = '';
       if (data.revision === revision && !data.discovery && !data.overview) return;
       if (dialog.open) {
