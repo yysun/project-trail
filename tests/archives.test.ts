@@ -125,7 +125,7 @@ test('manual link checks opaque selections, coalesces identities, suspends retur
 test('CLI imports linked human evidence once and keeps the original numeric citation and decision', (t) => {
   const { home, root, live, old, env } = fixture(t);
   execFileSync('git', ['init', '-q', live]);
-  const cli = resolve('bin/trail.mjs');
+  const cli = resolve('skills/project-trail/scripts/trail.mjs');
   function run(args: string[], input?: unknown) {
     return JSON.parse(
       execFileSync(process.execPath, [cli, ...args], {

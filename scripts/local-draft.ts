@@ -1,14 +1,18 @@
 // Drafts reference an independently supplied, pinned snapshot by digest and source IDs.
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, rename, writeFile, unlink } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { resolveDraft, type MacDraft } from '../src/analysis.ts';
 import { macMessages, sampleDigest } from './sample.ts';
 import { readSnapshot } from './snapshot.ts';
 
-export const draftPath = fileURLToPath(new URL('../.local/peekpal-mac.json', import.meta.url));
+// Legacy imports run from the original checkout. Private drafts never travel with the skill.
+export const draftPath =
+  import.meta.env?.MODE === 'skill'
+    ? resolve('.local/peekpal-mac.json')
+    : fileURLToPath(new URL('../.local/peekpal-mac.json', import.meta.url));
 
 function validate(draft: MacDraft, snapshot = readSnapshot()) {
   if (

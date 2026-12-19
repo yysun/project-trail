@@ -3,7 +3,7 @@ import { workspaceKey } from './core/routes.ts';
 import { mountWorkspace } from './workspace.ts';
 
 const root = document.getElementById('localWorkspace')!;
-if (import.meta.env.DEV) {
+if (import.meta.env.DEV || import.meta.env.MODE === 'skill') {
   let unmount: (() => void) | undefined;
   function route() {
     unmount?.();

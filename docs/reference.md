@@ -32,12 +32,23 @@ The export runs locally. It excludes raw messages, chat metadata and edit notes.
 
 ## Work from any repository
 
-The checkout already supports `npm run trail -- help`. For a shorter command and the [Codex skill](../skills/project-trail/SKILL.md) across repositories, run the following once from the checkout on macOS. Keep the checkout in place and put `~/.local/bin` on your `PATH`. Check existing destinations before linking.
+ProjectTrail is an agent skill. Keep [SKILL.md](../skills/project-trail/SKILL.md) with `scripts/` and `references/` together in `skills/project-trail/`. On macOS or Linux, run the following once from the repository root. Skip the link step if `~/.agents/skills/project-trail` already points here. Check any other existing destination before changing it.
 
 ```sh
-mkdir -p "$HOME/.local/bin" "$HOME/.agents/skills"
-ln -sh "$PWD/bin/trail.mjs" "$HOME/.local/bin/trail"
-ln -sh "$PWD/skills/project-trail" "$HOME/.agents/skills/project-trail"
+mkdir -p "$HOME/.agents/skills"
+ln -s "$PWD/skills/project-trail" "$HOME/.agents/skills/"
+node "$HOME/.agents/skills/project-trail/scripts/trail.mjs" help
+```
+
+The global symlink uses the project's copy. Keep the checkout in place. The bundled JavaScript runs on Node.js 22.x from 22.18 or 24+ and includes the local Studio server, browser interface and PDF preview. Only development requires npm. Start a new Codex session and ask “Use $project-trail to open this project in Studio.”
+
+### Optional terminal commands
+
+The examples below use `trail` as shorthand for the JavaScript entry point. If you want this command and it isn't installed, put `~/.local/bin` on your `PATH` and create a second link.
+
+```sh
+mkdir -p "$HOME/.local/bin"
+ln -s "$HOME/.agents/skills/project-trail/scripts/trail.mjs" "$HOME/.local/bin/trail"
 trail help
 ```
 
@@ -56,11 +67,11 @@ Use exact names or IDs. `trail project list` shows registered projects only. Cop
 
 In a new Codex session, try “Use $project-trail to tell me where Playback stands. Show the evidence for the latest decision.” Ask explicitly for analysis when you want proposals. Codex sees the selected evidence and submits cited suggestions through the CLI. Later suggestions preserve your decisions and title corrections.
 
-To uninstall, verify the two symlinks with `ls -ld` and remove just those links with `unlink`. Your library stays in place.
+To disable the global skill, inspect the links with `ls -ld`. If you created the optional command above, remove its link first with `unlink "$HOME/.local/bin/trail"`. Then run `unlink "$HOME/.agents/skills/project-trail"`. Your library stays in place.
 
 ## Import history
 
-If you skipped the optional installation above, replace `trail` with `npm run trail --` in commands run from the ProjectTrail folder.
+If you skipped the optional shorthand, replace `trail` with `node "$HOME/.agents/skills/project-trail/scripts/trail.mjs"`.
 
 **These commands can print private messages.** Keep the output local. A fresh read requires a registered Git checkout and at least one accessible history source. Either Codex or local Claude Code transcripts are sufficient.
 
@@ -103,18 +114,24 @@ Use Studio on a trusted single-user machine. The first library write creates `~/
 | --- | --- |
 | Separate library | Set `TRAIL_HOME` to an absolute private directory. On macOS and Linux use mode `0700` for the directory and `0600` for files. |
 | Port occupied | Try `TRAIL_PORT=43200 trail open`. The CLI checks the recorded listener first and reuses it when its library identity matches. |
-| Stop the server | Check the actual port with `lsof -nP -iTCP:43173 -sTCP:LISTEN` and confirm the process belongs to this checkout. A PID in `server.json` can be stale. |
+| Stop the server | Check the actual port with `lsof -nP -iTCP:43173 -sTCP:LISTEN` and verify the process is the skill's Studio server or your development server. A PID in `server.json` can be stale. |
 | Concurrent edit | Copy pending edits, refresh and retry against the latest revision. JSON writes require the revision you read. |
 | Stale `write.lock` | Stop all writers and verify the recorded process has exited before removing the lock. |
 | Invalid workspace | Preserve the damaged file and restore a known good backup with the same permissions. Writes replace the complete file atomically. There is no automatic migration. |
 
 ## Development
 
+Run `npm ci` in the source checkout for development. The build starts at `src/cli/entry.ts`. The skill, terminal command and npm use the same executable at `skills/project-trail/scripts/trail.mjs`. Rebuild and include it with changes to the CLI, server or Studio. A running Studio keeps its loaded code until restarted.
+
 | Command | Purpose |
 | --- | --- |
+| `npm run trail -- help` | Show the bundled CLI commands. |
+| `npm start` | Run `trail open` and print the local URL. Studio runs in the background and is reused on subsequent calls. |
+| `npm run build:skill` | Compile the interactive Studio and embed its assets in the skill's standalone JavaScript entry point. |
+| `npm run build` | Build the static preview in `dist/` and refresh the bundled skill. |
 | `npm run dev` | Run Studio in the foreground. Stop with Ctrl+C. |
-| `npm run check` | Type-check, run tests with synthetic inputs and build into `dist/`. No model or private snapshot required. |
-| `npm test` | Run the Node test suite. |
+| `npm run check` | Type-check, build both outputs and run tests with synthetic inputs. No model or private snapshot required. |
+| `npm test` | Rebuild the skill, then run the Node test suite against the current code. |
 | `npm run preview` | Serve the static build after stopping the dev server. Preview shows startup guidance only. |
 | `npm run format` | Format source, tests and configuration. |
 
@@ -125,7 +142,7 @@ See the [product brief](product.md), [design notes](design/README.md) and [desig
 <details>
 <summary>Optional commands for the original study</summary>
 
-These tools require `TRAIL_SNAPSHOT` set to the absolute path of the original HTML. The [snapshot reader](../scripts/snapshot.ts) checks the Mac sample digest. No command substitutes your live library for missing inputs.
+Run legacy imports from the original ProjectTrail checkout so the bundled skill can locate the private draft there. These tools require `TRAIL_SNAPSHOT` set to the absolute path of the original HTML. The [snapshot reader](../scripts/snapshot.ts) checks the Mac sample digest. No command substitutes your live library for missing inputs.
 
 Both imports also require a private `.local/peekpal-mac.json` draft, excluded from Git. `trail project import-peekpal` copies the Mac history and proposals once. `trail project import-analysis ..` requires an empty library, all eight original sibling checkouts and the original 66-proposal draft. It preserves 375 messages, 62 curated histories and 66 separate drafts. Never clear an existing library to rerun it.
 

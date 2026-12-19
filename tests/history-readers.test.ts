@@ -1,9 +1,10 @@
-// Drive the CLI against synthetic providers. PATH and both history
+// Drive the standalone bundle against synthetic providers. PATH and both history
 // roots are isolated so these tests cannot read account data or launch a real CLI.
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -16,7 +17,6 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { WebSocketServer } from 'ws';
 
@@ -34,7 +34,8 @@ async function fixture(t: TestContext) {
   symlinkSync(execFileSync('which', ['git'], { encoding: 'utf8' }).trim(), join(root, 'git'));
   symlinkSync(process.execPath, join(root, 'node'));
   execFileSync('git', ['init', '-q', cwd], { env });
-  const cli = fileURLToPath(new URL('../bin/trail.mjs', import.meta.url));
+  const cli = join(root, 'trail.mjs');
+  copyFileSync(new URL('../skills/project-trail/scripts/trail.mjs', import.meta.url), cli);
   const run = async (...args: string[]) => {
     const { stdout } = await promisify(execFile)(process.execPath, [cli, ...args], {
       cwd,

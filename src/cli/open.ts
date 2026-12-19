@@ -1,6 +1,5 @@
-// Start the existing local Studio on demand. Return a verified link for the host browser.
+// Reuse a verified Studio listener or start the same executable in server mode.
 import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { setTimeout as wait } from 'node:timers/promises';
 import { discover } from '../server/runtime.ts';
 import { TrailError } from '../core/trail.ts';
@@ -8,9 +7,8 @@ import { TrailError } from '../core/trail.ts';
 export async function openStudio(path: string) {
   const running = await discover();
   if (running) return running.url + path;
-  const cwd = fileURLToPath(new URL('../../', import.meta.url));
-  const child = spawn(process.execPath, ['node_modules/vite/bin/vite.js'], {
-    cwd,
+  const child = spawn(process.execPath, [import.meta.filename, '--studio'], {
+    cwd: import.meta.dirname,
     detached: true,
     stdio: 'ignore',
     env: {
@@ -28,10 +26,8 @@ export async function openStudio(path: string) {
     await wait(150);
     const server = await discover();
     if (server) return server.url + path;
-    // A simultaneous launch can lose Vite's lock before the winner starts listening.
+    // A simultaneous launch can lose the port before the winner starts listening.
     if (child.exitCode !== null && Date.now() - started >= 3000) break;
   }
-  throw new TrailError(
-    'Cannot start Studio. Run npm ci and npm run dev in the ProjectTrail checkout for diagnostics.',
-  );
+  throw new TrailError('Cannot start Studio. Check the library permissions and TRAIL_PORT.');
 }

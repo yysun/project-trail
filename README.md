@@ -1,8 +1,10 @@
 # ProjectTrail
 
-**Where did I leave off?** ProjectTrail helps you find the last decision about a coding project, even when the discussion spans several chats and repositories.
+English · [简体中文](README.zh-CN.md)
 
-Studio organizes work by goal. Each goal is called an **intention**. For example, “Save my playback position” might be finished while “Resume playback when I reopen the app” is still open.
+**ProjectTrail is an agent skill that reads your local Codex and Claude Code chat histories.** It follows each goal across conversations and repositories so you can see what you decided, what’s still open and which messages led to each decision.
+
+ProjectTrail calls each goal an **intention**. For example, you might have agreed to save the playback position but left one question open. Should the app resume automatically when you reopen it?
 
 ## Prerequisites
 
@@ -15,18 +17,27 @@ To import project history, use **at least one** of these tools for your Git proj
 
 ProjectTrail reads local Codex and Claude Code sessions. Regular ChatGPT and Claude chats are outside its scope.
 
-## Open Studio
+## Install the skill
 
-Use npm with Node.js 22.18 or later in the 22.x series, or Node.js 24+. Run these commands in the ProjectTrail folder.
+Give this prompt to an agent that supports Agent Skills and can run local Node.js scripts.
 
-```sh
-npm ci
-npm run trail -- open
-```
-
-Open the link printed in your terminal. Next time, just run `npm run trail -- open`. On **Projects**, search by project name. Green cards have saved intentions.
+> Install project-trail from GitHub yysun/project-trail.
 
 ## Pick up a project
+
+Start a new session with your agent in the project you want to review.
+
+> Use ProjectTrail to show me where we left off in this project. What did I decide, and which messages support it?
+
+If you’re using ProjectTrail here for the first time, [ask your agent to analyze past chats](#analyze-past-chats).
+
+## Open Studio
+
+Studio is the skill’s local view for browsing timelines, recording decisions and printing reports.
+
+> Use ProjectTrail to open this project in Studio. If it’s missing, register this folder first.
+
+Follow the local link. On **Projects**, search by project name. Green cards have saved intentions.
 
 1. **Find a goal.** Open a project and search for a phrase like “resume playback”. Use **Add group** to see related projects together.
 2. **Review what changed.** The filled circle on the timeline marks the latest activity. Open an intention for its history. When messages are available, **Source prompts** lets you search the original wording.
@@ -36,22 +47,23 @@ Open the link printed in your terminal. Next time, just run `npm run trail -- op
 
 Studio can show chat counts before you’ve saved any goals. Browsing alone doesn’t import messages or run AI analysis.
 
-Choose **New intention** to add a goal yourself, or [ask Codex to find goals in past chats](#analyze-past-chats).
+Choose **New intention** to add a goal yourself, or [ask your agent to find goals in past chats](#analyze-past-chats).
 
-If your project is missing or the button isn’t available, add the project from the ProjectTrail folder. Replace the path and the name `Client` below.
+## Try these prompts
 
-```sh
-npm run trail -- project add "/path/to/your/project" Client
-npm run trail -- open Client
-```
-
-## Try it in Codex
-
-With the [ProjectTrail skill](docs/reference.md#work-from-any-repository) installed, try these prompts. Replace **Client** and **Server** with your project names.
+Replace **Client** and **Server** with your project names.
 
 ### Create a group
 
-> Use $project-trail to group Client and Server under Playback and open it in Studio.
+> Use ProjectTrail to group Client and Server under Playback and open it in Studio.
+
+### Print or export a PDF
+
+> Use ProjectTrail to export the PeekPal group as a PDF.
+
+Replace **PeekPal** with your saved group name. To [print from Studio](docs/reference.md#export-a-project-or-group), open a project or group and choose **Export PDF** → **Print / Save as PDF**. Select A4 and turn off browser headers and footers.
+
+The report includes all active intentions, even when the board is filtered. Studio chooses the timeline scale automatically. Raw source prompts are excluded.
 
 ### Analyze past chats
 
@@ -64,11 +76,11 @@ If one source is unavailable, ProjectTrail imports from the other and reports th
 
 **One project**
 
-> Use $project-trail to read Client’s chat history and suggest intentions. Show the messages behind each suggestion.
+> Use ProjectTrail to read Client’s chat history and suggest intentions. Show the messages behind each suggestion.
 
 **A whole group**
 
-> Use $project-trail to analyze each project in Playback, then summarize the group. What does Server save, what does Client restore, and what still needs checking?
+> Use ProjectTrail to analyze each project in Playback, then summarize the group. What does Server save, what does Client restore, and what still needs checking?
 
 ### Ask about saved work
 
@@ -79,6 +91,6 @@ You can ask follow-up questions without importing more chats.
 - Did I accept resume on launch or just approve the design? Show me the evidence.
 - Which goals did I pause in Server, and why?
 
-**Privacy.** Studio saves imported messages in plain text under `~/.project-trail/` by default. When you ask Codex to analyze a project, Codex receives the selected messages.
+**Privacy.** Studio saves imported messages in plain text under `~/.project-trail/` by default. When you request an analysis, your agent receives the selected messages.
 
 [History and missing dates](docs/reference.md#import-history) · [Storage and lock recovery](docs/reference.md#storage-and-recovery) · [Full reference](docs/reference.md) · [Design PDF](docs/design/Project-Intentions.pdf)

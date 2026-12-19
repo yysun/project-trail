@@ -81,7 +81,7 @@ test('CLI combines scoped Codex and Claude evidence, preserves human edits on re
   const cwd = temp(t),
     home = join(cwd, 'private'),
     root = join(cwd, 'Mac');
-  const cli = fileURLToPath(new URL('../bin/trail.mjs', import.meta.url));
+  const cli = fileURLToPath(new URL('../skills/project-trail/scripts/trail.mjs', import.meta.url));
   const env = { HOME: cwd, TRAIL_HOME: home, PATH: cwd + ':' + process.env.PATH };
   execFileSync('git', ['init', '-q', root], { cwd, env });
   writeFileSync(
