@@ -1,4 +1,6 @@
-# LKB Memory · Reconstruct and review a project history
+# Archived LKB Memory study prompts
+
+These prompts document the [Memory study](memory-extraction.md). The [installed skill](../skills/project-trail/SKILL.md) uses a single intention analysis workflow.
 
 Use for an explicit request to build or verify the Memory layer. A returning reader should be able to follow a goal through time, see where it ended and trace every claim to its source. For review alone, start with the supplied draft and its original evidence.
 

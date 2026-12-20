@@ -1,12 +1,12 @@
 # Evidence for ProjectTrail
 
-Use only the requested scope. A supplied packet replaces live reads unless supplementation was requested. For chat-only requests skip repository access. Page truncated results, retain locators across chunks and report sources, cutoff, skipped members and coverage gaps. Keep raw messages private. Never call another provider or run a benchmark.
+Use only the requested scope. A supplied packet replaces live reads unless supplementation was requested. For chat-only requests skip repository access. Page truncated results, retain locators across chunks and report sources, cutoff, skipped members and coverage gaps. Keep all processing local to the authorized host.
 
 ## Chat and saved work
 
-- For each selected project, use `trail history list PROJECT` for saved evidence or `trail history read PROJECT` for an authorized fresh import, including linked folders. Stop after reporting coverage for import alone.
+- For each selected project, use `trail history list PROJECT` for saved evidence or `trail history read PROJECT` for an authorized fresh import, including linked folders.
 - On import, check each provider's `status`, skipped sessions, gaps and undated messages. Local Codex (App Server then CLI) and Claude Code transcripts (`claude:` IDs) are independent. Use available evidence if one fails. Saved citations may survive an outage. If both fail, report the failed refresh, limit personal work to a saved preview and handle team requirements separately.
-- Distinguish saved date repairs (`backfilled`) from current scan recovery (`providers.codex.timestamps.recovered`). Leave undated order unknown. Use CLI deduplication and original IDs. Match by provider, chat, turn and item. Reconcile numeric Codex snapshot IDs only for a unique two-way match on project, kind, normalized text and minute. Keep ambiguous records and separate requests distinct. Preserve decisions.
+- Distinguish saved date repairs (`backfilled`) from current scan recovery (`providers.codex.timestamps.recovered`). Leave undated order unknown. Use CLI deduplication and original IDs. Match by provider, chat, turn and item. Reconcile numeric Codex snapshot IDs only for a unique two-way match on project, kind, normalized text and minute. Keep ambiguous records and separate requests distinct.
 - For analysis from the library, inspect `trail intention list SCOPE` and relevant `trail intention show ID` records, including shared sources, decisions and full supporting evidence. Treat prior summaries as hypotheses. Keep alternate drafts separate.
 
 ## Discovery sources

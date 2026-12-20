@@ -1,8 +1,10 @@
 # LKB Memory extraction
 
+Skill routing superseded by [analysis-only ProjectTrail](../../../reqs/2026/12/20/req-simplify-project-trail-skill.md).
+
 ## Summary
 
-[Method D](../../../../../docs/memory-extraction.md) leads evaluation for LKB Memory extraction. It applies evidence verification, author correction and a regression review to Method A’s reviewed timeline. The [skill reference](../../../../../skills/project-trail/references/lkb-memory.md) gives the prompts for each step. A remains the two-call baseline.
+[Method D](../../../../../docs/memory-extraction.md) leads evaluation for LKB Memory extraction. It applies evidence verification, author correction and a regression review to Method A’s reviewed timeline. The [archived prompts](../../../../../docs/memory-study-prompts.md) record each step. A remains the two-call baseline.
 
 ## Verification
 

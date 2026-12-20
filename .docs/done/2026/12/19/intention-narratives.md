@@ -2,7 +2,7 @@
 
 ## Summary
 
-A returning reader could see the latest decision without knowing why it mattered. ProjectTrail now asks what someone wanted, what challenged that aim and how the definition of success changed or held steady. The [examples](../../../../../skills/project-trail/references/narrative-examples.md) show how the amount of evidence shapes the telling. A simple choice can take one sentence.
+A returning reader could see the latest decision without knowing why it mattered. ProjectTrail now asks what someone wanted, what challenged that aim and how the definition of success changed or held steady. The [examples](../../../../../docs/narrative-examples.md) show how the amount of evidence shapes the telling. A simple choice can take one sentence.
 
 Studio and the PDF keep paragraph breaks in the narrative. A blank line separates supporting evidence, which stays in the detail view.
 

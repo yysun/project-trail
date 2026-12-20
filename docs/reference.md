@@ -47,11 +47,11 @@ The board and PDF calculate layout and counts from saved records. Restart a runn
 
 **How it evolved** displays the curated conclusion or analyzed decision up to the first blank line, with inline prompt references removed. A single line break separates paragraphs on the board and in the PDF. Open the intention to see supporting evidence and edit history. If an older analysis repeats the current summary or leaves the turning point in the supporting evidence, refresh just that intention using its saved messages and existing ID. A curated conclusion continues to take precedence over a new proposal.
 
-### Reconstruct a project history
+### Trace a decision
 
-Ask for LKB Memory to follow a goal through dated requests, decisions, attempts and results. **Method D is the leading candidate** for this work. It adds evidence verification, author correction and a regression review to Method A’s reviewed timeline. A remains the two-call baseline while D is evaluated. A Memory request leaves saved intentions unchanged.
+Ask “Use ProjectTrail to trace the refresh problem. What did we ask for, what did the team change and what did the last test prove?” For a saved answer alone, ask where the work stopped. For a fresh evidence check, name the result to verify.
 
-For example, ask “Use Method D to reconstruct the history of refresh failures from these records. Show what each test verified and what remains unknown.” See [Memory extraction](memory-extraction.md) for the worked example, four-method comparison and limits.
+The [Memory study](memory-extraction.md) documents earlier research separately.
 
 ## Work from any repository
 
@@ -63,7 +63,7 @@ ln -s "$PWD/skills/project-trail" "$HOME/.agents/skills/"
 node "$HOME/.agents/skills/project-trail/scripts/trail.mjs" help
 ```
 
-The global symlink uses the project's copy. Keep the checkout in place. The bundled JavaScript runs on Node.js 22.x from 22.18 or 24+ and includes the local Studio server, browser interface and PDF preview. Only development requires npm. Start a new Codex session and ask “Use $project-trail to open this project in Studio.”
+The global symlink uses the project's copy. Keep the checkout in place. The bundled JavaScript runs on Node.js 22.x from 22.18 or 24+ and includes the local Studio server, browser interface and PDF preview. Only development requires npm. Start a new Codex session and ask “Use $project-trail to show the last decision in this project and its evidence.”
 
 ### Optional terminal commands
 

@@ -77,4 +77,4 @@ Hide the status and supporting notes. Read the three fields in order, including 
 
 Repair the smallest passage that changes the reader’s understanding. Recheck all three fields together after every edit. Keep simple decisions brief, even when this means a little overlap.
 
-The [skill](../skills/project-trail/SKILL.md) and [reviewer](../skills/project-trail/references/intention-review.md) apply these questions. [Examples in several languages](../skills/project-trail/references/narrative-examples.md) show how voice and length vary.
+The [skill](../skills/project-trail/SKILL.md) and [reviewer](../skills/project-trail/references/intention-review.md) apply these questions. [Examples in several languages](narrative-examples.md) show how voice and length vary.

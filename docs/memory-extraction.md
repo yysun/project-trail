@@ -6,7 +6,7 @@ Why did AI Usage Monitor’s widget still show old data after a successful refre
 
 In the [paired trial](#study-3-verifying-method-a), D kept all 166 statements that A retained, recovered five more and corrected a misleading comparison. It took three extra calls and produced a 34% longer history. **A remains the two-call baseline.** Before making D the default, check whether the gains repeat and help someone decide where to resume.
 
-The [Memory skill reference](../skills/project-trail/references/lkb-memory.md) contains the working prompts for this layer of the Layered Knowledge Base (LKB). Requesting Memory produces a history and review findings. It leaves the library, Studio rows and personal decisions unchanged.
+The [archived study prompts](memory-study-prompts.md) document how the Layered Knowledge Base (LKB) histories were produced. The installed ProjectTrail skill uses [intention analysis](reference.md#what-an-intention-analysis-reads) and offers no choice of research method.
 
 ## How Method D works
 
