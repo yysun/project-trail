@@ -5827,7 +5827,8 @@ function scanTrees(root, members, previous) {
 	const trees = {
 		requirements: {},
 		done: {},
-		git: Object.create(null)
+		git: Object.create(null),
+		boundaries: Object.create(null)
 	};
 	const requirements = [], done = [];
 	const repositories = [];
@@ -5836,7 +5837,7 @@ function scanTrees(root, members, previous) {
 		for (const entry of readdirSync(dir, { withFileTypes: true })) {
 			const path = join(dir, entry.name);
 			if (entry.isDirectory()) {
-				if (!ignored.has(entry.name) && !lstatSync(join(path, ".git"), { throwIfNoEntry: false })) documents(path, key);
+				if (entry.name !== ".git" && !members.has(path) && !lstatSync(join(path, ".git"), { throwIfNoEntry: false })) documents(path, key);
 			} else if (entry.isFile() && /\.md$/i.test(entry.name)) {
 				const name = relative(root, path);
 				const st = lstatSync(path, { bigint: true });
@@ -5865,15 +5866,26 @@ function scanTrees(root, members, previous) {
 				const name = relative(root, dir) || ".";
 				const head = pin(dir);
 				trees.git[name] = head;
-				if (git(dir, "rev-parse", "--is-shallow-repository") === "true") shallow.push(name);
+				if (git(dir, "rev-parse", "--is-shallow-repository") === "true") {
+					const file = git(dir, "rev-parse", "--path-format=absolute", "--git-path", "shallow");
+					requireThat(lstatSync(file).isFile(), "Cannot read shallow boundary");
+					trees.boundaries[name] = createHash("sha256").update(readFileSync(file)).digest("hex");
+					shallow.push(name);
+				}
 				const prior = previous && Object.hasOwn(previous.git, name) ? previous.git[name] : void 0;
-				if (prior !== head) repositories.push({
+				if (prior !== void 0 && previous?.boundaries?.[name] !== trees.boundaries[name]) repositories.push({
+					path: name,
+					kind: "recheck",
+					prior,
+					head
+				});
+				else if (prior !== head) repositories.push({
 					path: name,
 					...changes(dir, prior, head)
 				});
-			} else if (entry.name === ".docs" && entry.isDirectory()) for (const folder of dir === root ? ["reqs", "done"] : ["done"]) {
+			} else if (entry.name === ".docs" && entry.isDirectory() && !members.has(path)) for (const folder of dir === root ? ["reqs", "done"] : ["done"]) {
 				const target = join(path, folder);
-				if (lstatSync(target, { throwIfNoEntry: false })?.isDirectory()) documents(target, folder === "done" ? "done" : "requirements");
+				if (!members.has(target) && lstatSync(target, { throwIfNoEntry: false })?.isDirectory()) documents(target, folder === "done" ? "done" : "requirements");
 			}
 			else if (entry.isDirectory() && !ignored.has(entry.name) && !members.has(path)) visit(path);
 		}
@@ -6087,7 +6099,7 @@ async function analysisDelta(s, id, args) {
 	const prior = load(file);
 	const old = prior.analyzed?.scope === scope ? prior.analyzed : void 0;
 	const members = projects(s, id);
-	const roots = new Set(members.flatMap((p) => p.path ? [p.path] : []));
+	const roots = new Set(s.projects.flatMap((p) => p.path ? [p.path] : []));
 	const snapshot = {
 		scope,
 		readAt: (/* @__PURE__ */ new Date()).toISOString(),

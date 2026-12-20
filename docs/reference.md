@@ -116,7 +116,7 @@ The [incremental workflow](../skills/project-trail/references/incremental.md) co
 | --- | --- |
 | Chats | New, edited, reordered or missing messages, including assistant replies. Local readers rescan to detect corrections and late arrivals. Only the delta goes to the analyst, with history available by chat. |
 | Requirements and Done | New, changed or removed Markdown paths. Unchanged file identities, sizes and nanosecond change and modification times reuse the previous content hash. Other files are hashed again. |
-| Git | Each selected checkout has a pinned HEAD. A normal advance supplies only the new commit messages. A new, missing or rewritten history requires targeted reconciliation. |
+| Git | Each selected checkout has a pinned HEAD. A normal advance supplies only the new commit messages. A new, missing, deepened or rewritten history requires targeted reconciliation. Registered child folders belong to their own projects. |
 | Saved work | Changed intentions, manual decisions, newly available citations and changes in source coverage. Membership, paths or active folder links changing require a fresh baseline. |
 
 The CLI keeps a private, disposable `analysis-*.json` file per scope beside the library. It contains local paths, IDs, timestamps and fingerprints. It keeps no conversation bodies, document contents or commit messages. A preview writes nothing. A staged read has its own token. Only after review, authorized saves and readback can the skill promote that exact scan. Failed runs leave the previous completed baseline available. A new staged read replaces the previous pending token. If a message conflicts with an immutable citation, the skill reports it and withholds completion. The library remains usable without the cache.

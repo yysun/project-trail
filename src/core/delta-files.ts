@@ -6,7 +6,12 @@ import { join, relative } from 'node:path';
 import { requireThat } from './trail.ts';
 
 type Files = Record<string, { stamp: string; hash: string }>;
-export type Trees = { requirements: Files; done: Files; git: Record<string, string> };
+export type Trees = {
+  requirements: Files;
+  done: Files;
+  git: Record<string, string>;
+  boundaries: Record<string, string>;
+};
 const ignored = new Set([
   '.git',
   'node_modules',
@@ -81,7 +86,12 @@ function changes(root: string, prior: string | undefined, head: string) {
 }
 
 export function scanTrees(root: string, members: Set<string>, previous?: Trees) {
-  const trees: Trees = { requirements: {}, done: {}, git: Object.create(null) };
+  const trees: Trees = {
+    requirements: {},
+    done: {},
+    git: Object.create(null),
+    boundaries: Object.create(null),
+  };
   const requirements: string[] = [],
     done: string[] = [];
   const repositories: {
@@ -97,7 +107,11 @@ export function scanTrees(root: string, members: Set<string>, previous?: Trees) 
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (!ignored.has(entry.name) && !lstatSync(join(path, '.git'), { throwIfNoEntry: false }))
+        if (
+          entry.name !== '.git' &&
+          !members.has(path) &&
+          !lstatSync(join(path, '.git'), { throwIfNoEntry: false })
+        )
           documents(path, key);
       } else if (entry.isFile() && /\.md$/i.test(entry.name)) {
         const name = relative(root, path);
@@ -121,14 +135,21 @@ export function scanTrees(root: string, members: Set<string>, previous?: Trees) 
         const name = relative(root, dir) || '.';
         const head = pin(dir);
         trees.git[name] = head;
-        if (git(dir, 'rev-parse', '--is-shallow-repository') === 'true') shallow.push(name);
+        if (git(dir, 'rev-parse', '--is-shallow-repository') === 'true') {
+          const file = git(dir, 'rev-parse', '--path-format=absolute', '--git-path', 'shallow');
+          requireThat(lstatSync(file).isFile(), 'Cannot read shallow boundary');
+          trees.boundaries[name] = createHash('sha256').update(readFileSync(file)).digest('hex');
+          shallow.push(name);
+        }
         const prior =
           previous && Object.hasOwn(previous.git, name) ? previous.git[name] : undefined;
-        if (prior !== head) repositories.push({ path: name, ...changes(dir, prior, head) });
-      } else if (entry.name === '.docs' && entry.isDirectory()) {
+        if (prior !== undefined && previous?.boundaries?.[name] !== trees.boundaries[name])
+          repositories.push({ path: name, kind: 'recheck', prior, head });
+        else if (prior !== head) repositories.push({ path: name, ...changes(dir, prior, head) });
+      } else if (entry.name === '.docs' && entry.isDirectory() && !members.has(path)) {
         for (const folder of dir === root ? ['reqs', 'done'] : ['done']) {
           const target = join(path, folder);
-          if (lstatSync(target, { throwIfNoEntry: false })?.isDirectory())
+          if (!members.has(target) && lstatSync(target, { throwIfNoEntry: false })?.isDirectory())
             documents(target, folder === 'done' ? 'done' : 'requirements');
         }
       } else if (entry.isDirectory() && !ignored.has(entry.name) && !members.has(path)) visit(path);

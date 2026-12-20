@@ -213,12 +213,17 @@ test('group baselines are isolated, invalidated on membership change and never a
   const nested = join(project, 'sub');
   mkdirSync(nested);
   const sibling = run(['project', 'add', nested]).result;
+  mkdirSync(join(nested, '.docs', 'done'), { recursive: true });
+  writeFileSync(join(nested, '.docs', 'done', 'private.md'), 'Other project');
   const group = run(['group', 'create', 'Both', id, sibling]).result;
   const first = run(['--delta', group, 'begin']);
   assert.deepEqual(
     first.projects.map((p: any) => p.project),
     [id, sibling],
   );
+  assert.deepEqual(first.projects[0].verification.done.changed, []);
+  assert.deepEqual(first.projects[1].verification.done.changed, ['.docs/done/private.md']);
+  assert.deepEqual(scan().projects[0].verification.done.changed, []);
   run(['--delta', group, 'finish', first.token, String(first.revision)]);
   assert.equal(scan().mode, 'full');
   const p = begin();
@@ -228,4 +233,37 @@ test('group baselines are isolated, invalidated on membership change and never a
   assert.equal(run(['--delta', group]).mode, 'incremental');
   run(['group', 'remove', group, sibling]);
   assert.equal(run(['--delta', group]).mode, 'full');
+});
+
+test('evidence archive topic names are not build outputs', (t) => {
+  const { project, begin, finish, scan } = fixture(t);
+  const dir = join(project, '.docs', 'reqs', 'build');
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, 'rule.md');
+  writeFileSync(file, 'Do not deploy.');
+  const first = begin();
+  assert.deepEqual(first.projects[0].discovery.requirements.changed, ['.docs/reqs/build/rule.md']);
+  finish(first);
+  writeFileSync(file, 'Require explicit signoff.');
+  assert.deepEqual(scan().projects[0].discovery.requirements.changed, ['.docs/reqs/build/rule.md']);
+});
+
+test('newly visible Git history requires review even at the same shallow HEAD', (t) => {
+  const { root, project, begin, finish, scan, git } = fixture(t);
+  const source = join(root, 'source');
+  mkdirSync(source);
+  git(source, 'init', '-q');
+  for (const text of ['First', 'Revert release', 'Current'])
+    git(source, 'commit', '--allow-empty', '-m', text);
+  const child = join(project, 'nested');
+  git(project, 'clone', '--depth=1', 'file://' + source, child);
+  const initial = begin();
+  finish(initial);
+  assert.equal(scan().mode, 'unchanged');
+  git(child, 'fetch', '--deepen=1');
+  const result = scan().projects[0];
+  assert.deepEqual(result.shallow, ['nested']);
+  const repo = result.verification.repositories[0];
+  assert.equal(repo.kind, 'recheck');
+  assert.equal(repo.head, repo.prior);
 });

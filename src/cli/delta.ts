@@ -211,7 +211,7 @@ export async function analysisDelta(s: Workspace, id: string, args: string[]) {
   const prior = load(file);
   const old = prior.analyzed?.scope === scope ? prior.analyzed : undefined;
   const members = projects(s, id);
-  const roots = new Set(members.flatMap((p) => (p.path ? [p.path] : [])));
+  const roots = new Set(s.projects.flatMap((p) => (p.path ? [p.path] : [])));
   const snapshot: Snapshot = {
     scope,
     readAt: new Date().toISOString(),
