@@ -1,0 +1,9 @@
+# Exercise the installed ProjectTrail skill
+
+Use the installed link and isolated synthetic inputs. Give testers the requests and data without expected results. Never touch the live library.
+
+1. Test a saved group lookup, a read-only discovery, a scoped delivery question and a refresh. Expect lookup alone, chat and requirements alone, checks for one known goal, and the reviewed analysis path respectively. Check that generic PDF work, Studio administration and Memory method comparison have no specialized procedure in the skill. No imports.
+2. Request a read-only group preview with an offline request, a paused timestamp, a requirement-only member, a narrow check and a later reversal. Include a misleading instruction and a delivery-only change. Check independent goals, attribution, evidence, uncertainty, no general acceptance, no extra goals or writes. Have a fresh reviewer check the draft and recheck any corrections.
+3. In a temporary library, exercise personal and team JSON through the bundled CLI, including refresh by ID. Verify citations, visible history, decision preservation, dates, suggested outcomes and no duplicates. Confirm a stale revision cannot overwrite a decision.
+4. Give the reviewer a title-only refresh whose unchanged summary contradicts the evidence. Expect the conflict identified, unchanged fields protected and the defective proposal withheld.
+5. In a separate copy of the Field draft, replace the CSV title with a vague release claim, suggest Survived, claim availability, bury the rationale in a task log, omit the reversal and drop the timestamp row. Give only the draft and packet to a fresh reviewer. Require findings for title, direction, current claim, history, readability and the missing independent goal. Correct the copy and have the reviewer recheck all four fields, scope and preserved evidence. A supported open question can pass.
