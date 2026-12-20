@@ -39,7 +39,7 @@ The export runs locally. It excludes raw messages, chat metadata and edit notes.
 
 ### When to refresh an analysis
 
-[Writing an intention](intention-writing.md) explains the questions behind the title, **Where it stands** and **How it evolved**, and how to review the three together.
+[Writing an intention](intention-writing.md) explains the questions behind the title, **Outcome**, **Where it stands** and **How it evolved**, and how to review them together.
 
 Before regenerating a history, check whether the missing decision is already in the supporting evidence. In the [three-group Ollama study](#ollama-and-intention-analysis), PeekPal’s saved proposal named the default story provider and explained which model settings users could change. The visible row omitted both details.
 
@@ -108,7 +108,7 @@ A read collects evidence for later analysis. It never runs inference. Check `pro
 
 ### What an intention analysis reads
 
-After discovery, the agent checks **Title**, **Where it stands** and **How it evolved** together for each personal and team intention. All three use the same available chats, requirements, Done reports and local Git messages by default. The review respects explicit source and field limits, keeps user titles and uses the nested folders described below. Chats establish personal choices. Project records can explain a changed implementation, a trade-off or a reversal. A test or commit cannot establish personal approval. For personal proposals, the visible history ends at the first blank line in `decision`. Supporting references follow it and stay out of the PDF.
+After discovery, the agent checks **Title**, **Outcome**, **Where it stands** and **How it evolved** together for each personal and team intention. All four use the same available chats, requirements, Done reports and local Git messages by default. The review respects explicit source and field limits, keeps user titles and uses the nested folders described below. Chats establish personal choices. Project records can explain a changed implementation, a trade-off or a reversal. A test or commit cannot establish personal approval. For personal proposals, the visible history ends at the first blank line in `decision`. Supporting references follow it and stay out of the PDF.
 
 For a requested analysis or refresh, the agent discovers goals from human messages and relevant Markdown requirements under `.docs/reqs/` in the selected projects. Chat alone works when requirements are absent. A requirement can establish a team goal on its own, even in a project with no chats. The agent combines revisions and cross-project evidence for the same goal. Team-only goals use localized title labels such as [Team] or 【团队】 and open intentions with evidence notes. Team origin is a flag. Each reviewed goal belongs to Features, Exploration or Engineering and has its own topic. Evidence notes stay in the detail view. Older title-only entries can receive a classification on refresh.
 

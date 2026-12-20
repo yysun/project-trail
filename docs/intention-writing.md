@@ -5,12 +5,13 @@ A reader comes back after weeks away. They remember a problem but may have forgo
 | Section | Reader’s question | What earns its place |
 | --- | --- | --- |
 | **Title** | Which intention am I looking for? | The distinctive goal, choice or question. |
+| **Outcome** | What became of the goal? | The direction supported by the latest evidence, separate from delivery and personal approval. |
 | **Where it stands** | What can I rely on now? | The best-supported answer and any limit that changes the next step. |
 | **How it evolved** | How did we get here? | The original concern, what challenged it and what changed or held steady for the people involved. |
 
-## Read the evidence once for all three fields
+## Read the evidence once for all four fields
 
-Discover goals from human messages and requirements. Once a goal is identified, use the same available evidence for all three fields. Respect the requested scope, including chat-only reviews.
+Discover goals from human messages and requirements. Once a goal is identified, use the same available evidence for all four fields. Respect the requested scope, including chat-only reviews.
 
 | Evidence | What it can establish |
 | --- | --- |
@@ -28,6 +29,10 @@ Follow the dates and distinguish parallel versions. If the team changed its appr
 - Does the wording still fit after a reversal? Could a reader mistake a retired plan for a new instruction?
 
 Read the titles as a list. Keep the user's own title if they chose one. Otherwise write an editorial title in the language of the project. The earliest prompt may introduce several intentions or ask for something later withdrawn. Preserve it in the evidence.
+
+## Outcome
+
+Use the [five direction labels](product.md#how-to-read-an-ending). Identify the decision, change of approach or unanswered question that supports the label. A team can choose a direction before verifying that it works. Conversely, a successful test can leave the product decision open.
 
 ## Where it stands
 
@@ -68,13 +73,15 @@ This fictional example separates a choice of edition from a judgment of quality.
 
 ## Review the whole row
 
-Hide the status and supporting notes. Read the three fields in order, including any saved text that will stay in place.
+Hide the status and supporting notes. Read the title, current position and history in order, including any saved text that will stay in place.
 
 1. Does the summary answer the title’s actual question, or explain precisely what remains unknown?
 2. Can a reader follow the same intention from the original need to the present position? Is any change of project, owner or scope explicit?
 3. Does the history explain the choice without simply repeating the summary? Would removing a sentence lose a decision, a reason or a consequential limit?
 4. Do the cited messages and project evidence support that reading? Was a request upgraded to a result, or a later correction missed?
 
-Repair the smallest passage that changes the reader’s understanding. Recheck all three fields together after every edit. Keep simple decisions brief, even when this means a little overlap.
+Restore the outcome and compare it with the prose and the evidence. Then compare the whole set of rows with the original requests. Would a reader miss a decision, a reason or a goal they could verify separately?
+
+Repair the smallest passage that changes the reader’s understanding. Recheck all four fields together after every edit. Keep simple decisions brief, even when this means a little overlap.
 
 The [skill](../skills/project-trail/SKILL.md) and [reviewer](../skills/project-trail/references/intention-review.md) apply these questions. [Examples in several languages](narrative-examples.md) show how voice and length vary.

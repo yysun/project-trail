@@ -7,6 +7,17 @@ description: Analyze ProjectTrail (项目轨迹) intentions across chats and req
 
 Identify what someone wanted, what changed and what they can rely on now. Keep personal decisions, team intent and verified results distinct. Only explicit human approval supports acceptance of a specific result.
 
+## What a finished intention must tell the reader
+
+| Field | Reader’s question |
+| --- | --- |
+| **Title** | Which specific goal or choice is this? |
+| **Outcome** | What became of the goal, and what evidence supports that judgment? |
+| **Where it stands** | What can I rely on now, and what still needs a decision or check? |
+| **How it evolved** | What prompted the goal, what changed or held steady, and why did it matter? |
+
+Prioritize accuracy, readable prose and complete coverage over brevity. Keep separate goals when each needs its own decision or check. Retain the details that change the reader’s understanding. Preserve uncertainty where evidence ends.
+
 ## Scope
 
 Use the supplied evidence packet alone unless asked to supplement it. Otherwise resolve the selected project or group with `trail project list` or `trail group list`. Ask if ambiguous. Register a selected folder with `trail project add PATH [NAME]` only when authorized.
@@ -20,7 +31,7 @@ Respect project, source, date, row and field limits. Keep records private in the
 - **Resume saved work.** Run `trail intention list SCOPE` and `trail intention show ID` for relevant goals. Return the latest decision, change and evidence or gap. Stop here for a lookup.
 - **Discover goals.** Follow [Evidence](references/evidence.md) through consolidation. Use human messages and requirements only. Stop before delivery checks for discovery alone.
 - **Check a claim.** [Verify delivery](references/evidence.md#verify-delivery) for the identified goal. Report what was implemented, tested or left unknown.
-- **Analyze or refresh.** Use [Evidence](references/evidence.md) to discover or match goals and verify each one, then [write and review](references/intention-review.md) the title, current position and history together. Change only requested fields. Return reviewed proposals for a preview.
+- **Analyze or refresh.** Use [Evidence](references/evidence.md) to discover or match goals and verify each one, then [write and review](references/intention-review.md) all four fields together, even for a single-field refresh. Change only requested fields. Return reviewed proposals for a preview.
 
 ### Save and verify
 

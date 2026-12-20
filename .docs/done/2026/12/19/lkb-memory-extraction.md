@@ -1,6 +1,6 @@
 # LKB Memory extraction
 
-Skill routing superseded by [analysis-only ProjectTrail](../../../reqs/2026/12/20/req-simplify-project-trail-skill.md).
+Skill routing superseded by [analysis-only ProjectTrail](../../../../reqs/2026/12/20/req-simplify-project-trail-skill.md).
 
 ## Summary
 
