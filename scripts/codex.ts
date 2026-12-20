@@ -63,6 +63,7 @@ async function collect(
   roots: string[],
   send: (text: string) => void,
   replies: AsyncIterator<unknown[]>,
+  review: boolean,
 ) {
   let id = 0;
   const rpc: Rpc = async (method, params) => {
@@ -81,10 +82,10 @@ async function collect(
     capabilities: { experimentalApi: true },
   });
   send(JSON.stringify({ method: 'initialized' }));
-  return inventory(roots, rpc);
+  return inventory(roots, rpc, review);
 }
 
-async function fromSocket(roots: string[], deadline: number) {
+async function fromSocket(roots: string[], deadline: number, review: boolean) {
   const home = process.env.CODEX_HOME || join(homedir(), '.codex');
   if (!isAbsolute(home) || !process.getuid) throw Error('No local Codex socket');
   // Codex can link the control socket into a private temporary directory.
@@ -121,6 +122,7 @@ async function fromSocket(roots: string[], deadline: number) {
         socket.send(text);
       },
       replies,
+      review,
     );
   } finally {
     clearTimeout(timer);
@@ -128,7 +130,7 @@ async function fromSocket(roots: string[], deadline: number) {
   }
 }
 
-async function fromCli(roots: string[], timeout: number) {
+async function fromCli(roots: string[], timeout: number, review: boolean) {
   const child = spawn('codex', ['app-server'], { stdio: ['pipe', 'pipe', 'ignore'] });
   // A missing CLI emits error without exit. Node's spawn timeout would keep a
   // transcript-only import alive for two minutes after it had finished.
@@ -141,6 +143,7 @@ async function fromCli(roots: string[], timeout: number) {
       roots,
       (text) => child.stdin.write(text + '\n'),
       on(lines, 'line', { close: ['close'] }),
+      review,
     );
   } finally {
     clearTimeout(timer);
@@ -150,15 +153,15 @@ async function fromCli(roots: string[], timeout: number) {
   }
 }
 
-export async function readCodex(roots: string[]) {
+export async function readCodex(roots: string[], review = false) {
   const deadline = Date.now() + 120000;
   try {
-    return { ...(await fromSocket(roots, deadline)), transport: 'socket' };
+    return { ...(await fromSocket(roots, deadline, review)), transport: 'socket' };
   } catch {
     // Start over with a fresh inventory. Never mix pages from two transports.
     const remaining = deadline - Date.now();
     if (remaining <= 0) throw Error('Codex read timed out');
-    return { ...(await fromCli(roots, remaining)), transport: 'cli' };
+    return { ...(await fromCli(roots, remaining, review)), transport: 'cli' };
   }
 }
 
@@ -196,10 +199,14 @@ type ProjectHistory = {
   messages: Evidence[];
 };
 
-export function extractCodexItem(item: RecordValue): Pick<Evidence, 'kind' | 'text'> | null {
+export function extractCodexItem(
+  item: RecordValue,
+  review = false,
+): Pick<Evidence, 'kind' | 'text'> | null {
   if (
     item.type === 'agentMessage' &&
-    item.phase === 'final_answer' &&
+    (item.phase === 'final_answer' ||
+      (review && (item.phase === 'commentary' || item.phase == null))) &&
     typeof item.text === 'string'
   ) {
     return { kind: 'report', text: item.text };
@@ -253,7 +260,11 @@ function eligible(row: RecordValue, roots: string[]) {
   );
 }
 
-export async function inventory(roots: string[], rpc: Rpc): Promise<ProjectHistory> {
+export async function inventory(
+  roots: string[],
+  rpc: Rpc,
+  review = false,
+): Promise<ProjectHistory> {
   if (!roots.length) throw Error('Missing checkout');
   const result: ProjectHistory = {
     active: 0,
@@ -311,7 +322,7 @@ export async function inventory(roots: string[], rpc: Rpc): Promise<ProjectHisto
           if (keys.has(key)) continue;
           keys.add(key);
           try {
-            const value = extractCodexItem(item);
+            const value = extractCodexItem(item, review);
             if (!value) continue;
             const at = typeof item.startedAtMs === 'number' ? item.startedAtMs : null;
             if (at === null) result.gaps++;

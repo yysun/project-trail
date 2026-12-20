@@ -13,14 +13,14 @@ function counts(messages: Evidence[]) {
   return totals;
 }
 
-export async function readProject(dir: string, historical: string[] = []) {
+export async function readProject(dir: string, historical: string[] = [], review = false) {
   const active = scopeFor(dir);
   const roots = [...new Set([...active, ...historical])];
   // Discard an incomplete scan as a unit. Only a completed reader contributes
   // evidence. Git scope checks and the final, atomic import still fail closed.
   const [remote, files] = await Promise.all([
-    readCodex(roots).catch(() => null),
-    readClaude(roots).catch(() => null),
+    readCodex(roots, review).catch(() => null),
+    readClaude(roots, undefined, review).catch(() => null),
   ]);
   requireThat(
     remote || files,

@@ -1,4 +1,4 @@
-// The CLI selects scope. Only explicit history reads collect local Codex and Claude Code evidence.
+// Only explicit history reads and scoped review collect local chats. Review never imports replies.
 import { basename } from 'node:path';
 import { realpathSync, statSync } from 'node:fs';
 import {
@@ -25,7 +25,7 @@ import { importAnalysis } from '../core/import-analysis.ts';
 import { importSample, ingest } from '../core/evidence.ts';
 import { readProject } from '../../scripts/history.ts';
 import { linkedFolders } from '../core/history-links.ts';
-import { uniqueSources } from '../core/deduplicate.ts';
+import { messageId, uniqueSources } from '../core/deduplicate.ts';
 import { discoverProjects, withActivity } from '../server/discovery.ts';
 import { linkHistory } from '../server/history-links.ts';
 import { openStudio } from './open.ts';
@@ -102,6 +102,34 @@ export async function run(args: string[]) {
     count(0);
     const id = !verb ? '' : s.intentions.some((i) => i.id === verb) ? verb : scope(verb);
     return openStudio(workspaceRoutes(s).link(id));
+  }
+  // Internal skill read. Preserve turn order within each chat, including messages without dates.
+  if (noun === '--review-context') {
+    count(0);
+    const p = project(verb);
+    requireThat(p.path && folder(p.path) === p.path, 'Select a registered project folder');
+    const linked = linkedFolders(s, p.path);
+    const { messages, stats } = await readProject(p.path, linked, true);
+    requireThat(
+      readState().revision === revision &&
+        JSON.stringify(linked) === JSON.stringify(linkedFolders(s, p.path)),
+      'Workspace or historical folders changed. Refresh and retry.',
+    );
+    return {
+      revision,
+      project: p.id,
+      providers: stats.providers,
+      messages: messages.map((m) => ({
+        chat: m.thread,
+        turn: m.turn,
+        item: m.item,
+        at: m.at,
+        text: m.text,
+        ...(m.kind === 'report'
+          ? { role: 'assistant' }
+          : { role: 'user', kind: m.kind, id: messageId(m) }),
+      })),
+    };
   }
   switch (noun + ' ' + verb) {
     case 'project list':

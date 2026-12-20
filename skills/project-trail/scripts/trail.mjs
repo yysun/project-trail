@@ -4495,7 +4495,7 @@ function scopeFor(dir) {
 		if (dirname(d) === d) return [path];
 	}
 }
-async function collect(roots, send, replies) {
+async function collect(roots, send, replies, review) {
 	let id = 0;
 	const rpc = async (method, params) => {
 		send(JSON.stringify({
@@ -4520,9 +4520,9 @@ async function collect(roots, send, replies) {
 		capabilities: { experimentalApi: true }
 	});
 	send(JSON.stringify({ method: "initialized" }));
-	return inventory$1(roots, rpc);
+	return inventory$1(roots, rpc, review);
 }
-async function fromSocket(roots, deadline) {
+async function fromSocket(roots, deadline, review) {
 	const home = process.env.CODEX_HOME || join(homedir(), ".codex");
 	if (!isAbsolute(home) || !process.getuid) throw Error("No local Codex socket");
 	const path = realpathSync(join(home, "app-server-control", "app-server-control.sock"));
@@ -4544,13 +4544,13 @@ async function fromSocket(roots, deadline) {
 			clearTimeout(timer);
 			timer = setTimeout(() => socket.terminate(), wait);
 			socket.send(text);
-		}, on(socket, "message", { close: ["close"] }));
+		}, on(socket, "message", { close: ["close"] }), review);
 	} finally {
 		clearTimeout(timer);
 		socket.terminate();
 	}
 }
-async function fromCli(roots, timeout) {
+async function fromCli(roots, timeout, review) {
 	const child = spawn("codex", ["app-server"], { stdio: [
 		"pipe",
 		"pipe",
@@ -4564,7 +4564,7 @@ async function fromCli(roots, timeout) {
 	child.on("error", () => lines.close());
 	child.stdin.on("error", () => lines.close());
 	try {
-		return await collect(roots, (text) => child.stdin.write(text + "\n"), on(lines, "line", { close: ["close"] }));
+		return await collect(roots, (text) => child.stdin.write(text + "\n"), on(lines, "line", { close: ["close"] }), review);
 	} finally {
 		clearTimeout(timer);
 		lines.close();
@@ -4572,18 +4572,18 @@ async function fromCli(roots, timeout) {
 		child.kill();
 	}
 }
-async function readCodex(roots) {
+async function readCodex(roots, review = false) {
 	const deadline = Date.now() + 12e4;
 	try {
 		return {
-			...await fromSocket(roots, deadline),
+			...await fromSocket(roots, deadline, review),
 			transport: "socket"
 		};
 	} catch {
 		const remaining = deadline - Date.now();
 		if (remaining <= 0) throw Error("Codex read timed out");
 		return {
-			...await fromCli(roots, remaining),
+			...await fromCli(roots, remaining, review),
 			transport: "cli"
 		};
 	}
@@ -4606,8 +4606,8 @@ async function* pages(rpc, method, params) {
 		seen.add(cursor = page.nextCursor);
 	} while (cursor);
 }
-function extractCodexItem(item) {
-	if (item.type === "agentMessage" && item.phase === "final_answer" && typeof item.text === "string") return {
+function extractCodexItem(item, review = false) {
+	if (item.type === "agentMessage" && (item.phase === "final_answer" || review && (item.phase === "commentary" || item.phase == null)) && typeof item.text === "string") return {
 		kind: "report",
 		text: item.text
 	};
@@ -4633,7 +4633,7 @@ function extractCodexItem(item) {
 function eligible(row, roots) {
 	return typeof row.id === "string" && !!row.id && typeof row.cwd === "string" && roots.includes(row.cwd) && (row.source === "vscode" || row.source === "cli") && row.parentThreadId === null && row.attachedToThreadId === null && row.ephemeral === false;
 }
-async function inventory$1(roots, rpc) {
+async function inventory$1(roots, rpc, review = false) {
 	if (!roots.length) throw Error("Missing checkout");
 	const result = {
 		active: 0,
@@ -4687,7 +4687,7 @@ async function inventory$1(roots, rpc) {
 					if (keys.has(key)) continue;
 					keys.add(key);
 					try {
-						const value = extractCodexItem(item);
+						const value = extractCodexItem(item, review);
 						if (!value) continue;
 						const at = typeof item.startedAtMs === "number" ? item.startedAtMs : null;
 						if (at === null) result.gaps++;
@@ -4714,7 +4714,7 @@ function inCheckout(root, cwd) {
 	for (let dir = cwd; dir !== root; dir = dirname(dir)) if (!lstatSync(dir, { throwIfNoEntry: false })?.isDirectory() || lstatSync(join(dir, ".git"), { throwIfNoEntry: false })) return false;
 	return true;
 }
-function transcript() {
+function transcript(review) {
 	const commands = /* @__PURE__ */ new Map();
 	const questions = /* @__PURE__ */ new Set();
 	return (r) => {
@@ -4731,6 +4731,12 @@ function transcript() {
 		const blocks = Array.isArray(content) ? content.map(record$1) : [];
 		if (r.type === "assistant") {
 			for (const b of blocks) if (b.type === "tool_use" && b.name === "AskUserQuestion") questions.add(text(b.id));
+			if (!review) return;
+			const reply = typeof content === "string" ? content : blocks.filter((b) => b.type === "text" && typeof b.text === "string").map((b) => b.text).join("\n");
+			if (reply.trim()) return {
+				kind: "report",
+				values: [reply]
+			};
 			return;
 		}
 		const tool = blocks.find((b) => b.type === "tool_result");
@@ -4769,7 +4775,7 @@ function transcript() {
 		};
 	};
 }
-async function readClaude(roots, base = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "projects")) {
+async function readClaude(roots, base = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "projects"), review = false) {
 	requireThat(lstatSync(base, { throwIfNoEntry: false })?.isDirectory(), "Claude Code history unavailable");
 	const result = {
 		sessions: 0,
@@ -4791,7 +4797,7 @@ async function readClaude(roots, base = join(process.env.CLAUDE_CONFIG_DIR || jo
 				continue;
 			}
 			const session = basename(file.name, ".jsonl");
-			const extract = transcript();
+			const extract = transcript(review);
 			let root;
 			const input = createReadStream(join(dir, file.name), { encoding: "utf8" });
 			try {
@@ -5704,10 +5710,10 @@ function counts(messages) {
 	}
 	return totals;
 }
-async function readProject(dir, historical = []) {
+async function readProject(dir, historical = [], review = false) {
 	const active = scopeFor(dir);
 	const roots = [.../* @__PURE__ */ new Set([...active, ...historical])];
-	const [remote, files] = await Promise.all([readCodex(roots).catch(() => null), readClaude(roots).catch(() => null)]);
+	const [remote, files] = await Promise.all([readCodex(roots, review).catch(() => null), readClaude(roots, void 0, review).catch(() => null)]);
 	requireThat(remote || files, "Neither Codex nor Claude Code history is available. Check local access.");
 	const { messages: codex, ...indexed } = remote ?? {
 		messages: [],
@@ -5849,6 +5855,31 @@ async function run(args) {
 		count(0);
 		const id = !verb ? "" : s.intentions.some((i) => i.id === verb) ? verb : scope(verb);
 		return openStudio(workspaceRoutes(s).link(id));
+	}
+	if (noun === "--review-context") {
+		count(0);
+		const p = project(verb);
+		requireThat(p.path && folder(p.path) === p.path, "Select a registered project folder");
+		const linked = linkedFolders(s, p.path);
+		const { messages, stats } = await readProject(p.path, linked, true);
+		requireThat(readState().revision === revision && JSON.stringify(linked) === JSON.stringify(linkedFolders(s, p.path)), "Workspace or historical folders changed. Refresh and retry.");
+		return {
+			revision,
+			project: p.id,
+			providers: stats.providers,
+			messages: messages.map((m) => ({
+				chat: m.thread,
+				turn: m.turn,
+				item: m.item,
+				at: m.at,
+				text: m.text,
+				...m.kind === "report" ? { role: "assistant" } : {
+					role: "user",
+					kind: m.kind,
+					id: messageId(m)
+				}
+			}))
+		};
 	}
 	switch (noun + " " + verb) {
 		case "project list":

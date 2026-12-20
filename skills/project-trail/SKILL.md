@@ -29,9 +29,10 @@ Respect project, source, date, row and field limits. Keep records private in the
 ## Analyze only when requested
 
 - **Resume saved work.** Run `trail intention list SCOPE` and `trail intention show ID` for relevant goals. Return the latest decision, change and evidence or gap. Stop here for a lookup.
-- **Discover goals.** Follow [Evidence](references/evidence.md) through consolidation. Use human messages and requirements only. Stop before delivery checks for discovery alone.
+- **Discover goals.** Follow [Evidence](references/evidence.md) through consolidation. Anchor goals in human messages and requirements. Keep assistant replies as context. Stop before delivery checks for discovery alone.
 - **Check a claim.** [Verify delivery](references/evidence.md#verify-delivery) for the identified goal. Report what was implemented, tested or left unknown.
-- **Analyze or refresh.** Use [Evidence](references/evidence.md) to discover or match goals and verify each one, then [write and review](references/intention-review.md) all four fields together, even for a single-field refresh. Change only requested fields. Return reviewed proposals for a preview.
+- **Review saved work.** [Check each stored outcome](references/intention-review.md#check-the-saved-row-first) against its own text before drafting changes. For conversation review, [retain both speakers](references/evidence.md#conversation-context) to locate drift. Report findings without changing the library.
+- **Analyze or refresh.** Use [Evidence](references/evidence.md) to retain both speakers, discover or match goals and verify each one, then [write and review](references/intention-review.md) all four fields together, even for a single-field refresh. Change only requested fields. Return reviewed proposals for a preview.
 
 ### Save and verify
 

@@ -22,10 +22,10 @@ function inCheckout(root: string, cwd: unknown) {
   return true;
 }
 
-function transcript() {
+function transcript(review: boolean) {
   const commands = new Map<string, number>();
   const questions = new Set<string>();
-  return (r: Row): { kind: 'request' | 'reply'; values: string[] } | undefined => {
+  return (r: Row): { kind: Evidence['kind']; values: string[] } | undefined => {
     if (r.type === 'queue-operation') {
       if (typeof r.content === 'string' && r.content.startsWith('/')) {
         const n = commands.get(r.content) ?? 0;
@@ -40,6 +40,16 @@ function transcript() {
     if (r.type === 'assistant') {
       for (const b of blocks)
         if (b.type === 'tool_use' && b.name === 'AskUserQuestion') questions.add(text(b.id));
+      // Only visible reply text belongs in the transient conversation. Exclude tool and thinking blocks.
+      if (!review) return;
+      const reply =
+        typeof content === 'string'
+          ? content
+          : blocks
+              .filter((b) => b.type === 'text' && typeof b.text === 'string')
+              .map((b) => b.text)
+              .join('\n');
+      if (reply.trim()) return { kind: 'report', values: [reply] };
       return;
     }
     const tool = blocks.find((b) => b.type === 'tool_result');
@@ -94,6 +104,7 @@ function transcript() {
 export async function readClaude(
   roots: string[],
   base = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects'),
+  review = false,
 ) {
   // Distinguish an absent transcript store from a valid store with no matching sessions.
   requireThat(
@@ -118,7 +129,7 @@ export async function readClaude(
         continue;
       }
       const session = basename(file.name, '.jsonl');
-      const extract = transcript();
+      const extract = transcript(review);
       let root: string | undefined;
       const input = createReadStream(join(dir, file.name), { encoding: 'utf8' });
       try {

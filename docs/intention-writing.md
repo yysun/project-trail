@@ -16,6 +16,7 @@ Discover goals from human messages and requirements. Once a goal is identified, 
 | Evidence | What it can establish |
 | --- | --- |
 | Human messages | The person’s request, corrections and explicit acceptance of a particular result. |
+| Assistant replies | How the assistant interpreted the request, what it proposed or reported and where it departed from the user’s constraints. |
 | Requirements (REQ) | What the team intended, which constraints applied and which earlier plans changed. A team goal can stand on its own without a personal request. |
 | Completion reports (Done) | What was checked, on which version, in which setting and with what limits. |
 | Local Git messages | When a change was recorded and whether later work revised or reversed it. A commit alone cannot prove deployment. |
@@ -32,6 +33,8 @@ Read the titles as a list. Keep the user's own title if they chose one. Otherwis
 
 ## Outcome
 
+Read the saved title, summary and visible history without the label first. Compare the direction they imply with the stored label. If they conflict, identify the exact passage and check the evidence before deciding which part needs correction. Repeat on the proposed and saved result.
+
 Use the [five direction labels](product.md#how-to-read-an-ending). Identify the decision, change of approach or unanswered question that supports the label. A team can choose a direction before verifying that it works. Conversely, a successful test can leave the product decision open.
 
 ## Where it stands
@@ -43,6 +46,8 @@ Use the [five direction labels](product.md#how-to-read-an-ending). Identify the 
 Lead with the answer. If a decision specifies which options remain, name them. A request supports saying what someone asked for. A prototype supports saying what happened in that test. A decision to release does not prove that anyone received the release. If the record is silent, distinguish what is unknown from what the user has yet to decide.
 
 ## How it evolved
+
+Read each request alongside the assistant’s response and the next user correction. If the user asked to preview a report and the assistant proposed publishing it, the user’s “preview only” restores the original constraint. Describing this as the user reversing a publishing decision would invent a change of mind.
 
 - Who had the original problem? How did they first try to solve it?
 - Which experience, constraint, correction or failed attempt changed their understanding?

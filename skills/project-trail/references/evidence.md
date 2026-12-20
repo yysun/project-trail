@@ -9,11 +9,17 @@ Use only the requested scope. A supplied packet replaces live reads unless suppl
 - Distinguish saved date repairs (`backfilled`) from current scan recovery (`providers.codex.timestamps.recovered`). Leave undated order unknown. Use CLI deduplication and original IDs. Match by provider, chat, turn and item. Reconcile numeric Codex snapshot IDs only for a unique two-way match on project, kind, normalized text and minute. Keep ambiguous records and separate requests distinct.
 - For analysis from the library, inspect `trail intention list SCOPE` and relevant `trail intention show ID` records, including shared sources, decisions and full supporting evidence. Treat prior summaries as hypotheses. Keep alternate drafts separate.
 
+## Conversation context
+
+For analysis, refresh or review with local chat access, run `trail --review-context PROJECT` per selected member. This read-only scan returns private messages in source order within each chat. Keep the relevant exchanges intact for the independent reviewer, including interim assistant responses, final answers and subsequent user corrections. Match human IDs to saved sources. Only saved human IDs are citable in structured fields.
+
+For packet-only work use both roles as supplied. For saved-only or human-only work skip the scan. Saved `reply` means a **human** answer. If assistant turns are absent, excluded or unavailable, report the coverage limit. Do not infer agreement or a clean conversation from gaps. Check provider status and preserve chat, turn and item locators. Keep tool output and hidden reasoning out.
+
 ## Discovery sources
 
 Gather evidence from **every selected member** before drawing conclusions. During discovery never list, search or read Done reports or Git history. Set delivery records in a mixed packet aside.
 
-1. Anchor personal aims in human requests and replies, including brief answers in context. Exclude generated context, assistant and tool output and unverified messages. Separate quotations from the speaker's position.
+1. Anchor personal aims in human requests and replies, including brief answers in context. Use assistant replies to interpret the exchange. They cannot establish a goal, user decision, acceptance or delivery. Exclude generated context and unverified messages. Separate quotations from the speaker's position.
 2. Unless excluded, use current folders from `trail project list`. Scan regular Markdown filenames and headings under `.docs/reqs/` for each member. Skip missing and historical folders, symlinks anywhere on the path and nested checkouts. Handle selected members separately. Never search parents or unselected neighbors. Read relevant problems, constraints, non-goals, checks and superseding revisions. Without requirements use chat alone.
 3. Use requirements to find overlooked messages across members. Unless restricted to personal goals, include clear requirement-only outcomes as team goals even for members without chats. Identify the beneficiary, owner and defining check. Follow later corrections and explicit removals. A checked criterion or reported quote proves neither delivery nor approval.
 

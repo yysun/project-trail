@@ -81,7 +81,7 @@ async function fixture(t: TestContext, { git = true } = {}) {
       { mode: 0o700 },
     );
   }
-  async function daemon(drop = false) {
+  async function daemon(drop = false, replies: object[] = []) {
     const dir = join(env.CODEX_HOME, 'app-server-control');
     mkdirSync(dir, { recursive: true });
     const path = join(root, 's');
@@ -132,6 +132,7 @@ async function fixture(t: TestContext, { git = true } = {}) {
                     startedAtMs: 10,
                     content: [{ type: 'text', text: 'From socket' }],
                   },
+                  ...replies,
                 ],
               },
             ],
@@ -146,7 +147,8 @@ async function fixture(t: TestContext, { git = true } = {}) {
     symlinkSync(path, join(dir, 'app-server-control.sock'));
     return methods;
   }
-  return { read, list, transcript, installCli, marker, daemon, cwd, env, transcripts };
+  const review = () => run('--review-context', 'Demo');
+  return { read, list, review, transcript, installCli, marker, daemon, cwd, env, transcripts };
 }
 
 test('running server wins over CLI, and conflicting Claude records do not block Codex', async (t) => {
@@ -244,4 +246,99 @@ test('a folder outside Git is its own root and excludes prompts typed in nested 
     'At the root',
     'From socket',
   ]);
+});
+
+test('review keeps both speakers in order without importing or citing assistant text', async (t) => {
+  const f = await fixture(t);
+  f.transcript();
+  const assistant = {
+    type: 'assistant',
+    sessionId: 'session',
+    cwd: f.cwd,
+    uuid: 'a1',
+    message: {
+      content: [
+        { type: 'thinking', thinking: 'private' },
+        { type: 'text', text: 'I will publish automatically.' },
+        { type: 'tool_use', name: 'AskUserQuestion', id: 'q', input: 'hidden' },
+      ],
+    },
+  };
+  const answer = {
+    type: 'user',
+    sessionId: 'session',
+    cwd: f.cwd,
+    uuid: 'u2',
+    message: { content: [{ type: 'tool_result', tool_use_id: 'q', content: 'hidden' }] },
+    toolUseResult: {
+      questions: [{ question: 'Publish?' }],
+      answers: { 'Publish?': 'Only a preview.' },
+    },
+  };
+  writeFileSync(
+    join(f.transcripts, 'session.jsonl'),
+    '\n' +
+      [
+        assistant,
+        { ...assistant, uuid: 'foreign', cwd: join(f.cwd, '..') },
+        { ...assistant, uuid: 'side', isSidechain: true },
+        answer,
+      ]
+        .map((row) => JSON.stringify(row))
+        .join('\n'),
+    { flag: 'a' },
+  );
+  const before = await f.list();
+  const local = await f.review();
+  assert.equal(local.providers.codex.status, 'unavailable');
+  assert.equal(local.providers.claude.report, 1);
+  await f.daemon(false, [
+    {
+      type: 'agentMessage',
+      id: 'plan',
+      phase: 'commentary',
+      text: 'Switch to automatic downloads.',
+    },
+    { type: 'reasoning', id: 'hidden', text: 'private' },
+    { type: 'commandExecution', id: 'tool', text: 'hidden' },
+    { type: 'userMessage', id: 'fix', content: [{ type: 'text', text: 'Keep manual downloads.' }] },
+    { type: 'agentMessage', id: 'final', phase: 'final_answer', text: 'Manual only.' },
+  ]);
+  const context = await f.review();
+  assert.equal(context.revision, before.revision);
+  assert.deepEqual(
+    context.messages.map((m: { role: string; text: string }) => [m.role, m.text]),
+    [
+      ['user', 'From socket'],
+      ['assistant', 'Switch to automatic downloads.'],
+      ['user', 'Keep manual downloads.'],
+      ['assistant', 'Manual only.'],
+      ['user', 'From transcript'],
+      ['assistant', 'I will publish automatically.'],
+      ['user', 'Only a preview.'],
+    ],
+  );
+  assert.equal(context.messages.at(-1).kind, 'reply');
+  assert.equal(context.messages[1].turn, context.messages[2].turn);
+  assert.equal(context.messages[1].at, null);
+  assert.equal(context.messages[1].item, 'plan');
+  assert.deepEqual(await f.list(), before);
+  const imported = await f.read();
+  assert.equal(imported.added, 4);
+  assert.equal(imported.providers.codex.report, 1);
+  assert.equal(imported.providers.claude.report, 0);
+  assert.equal(imported.messages, undefined);
+  for (const m of context.messages) {
+    if (m.role === 'assistant') assert.equal(m.id, undefined);
+    else
+      assert.ok(
+        imported.sources.some(
+          (src: { id: string; text: string }) => src.id === m.id && src.text === m.text,
+        ),
+      );
+  }
+  const saved = await f.list();
+  assert.equal(saved.sources.length, 4);
+  await f.review();
+  assert.deepEqual(await f.list(), saved);
 });

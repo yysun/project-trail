@@ -59,4 +59,4 @@ For each distinct cited requirement in order, use its explicit original date or 
 
 ## Read back
 
-Check every returned ID with `trail intention show ID`. Verify visible text, area, topic, `current.suggestedOutcome`, citations and prior decisions. Check the latest team review, dates, note, label and absence of invented chat citations. Recheck the scoped list for duplicates, lost goals and product direction. Report changes and uncertainty.
+Read back every returned ID with `trail intention show ID`. Have the reviewer [recheck the actual saved label and text](intention-review.md#check-the-saved-row-first) against each other and the reviewed row. Flag discrepancies before declaring success. Verify area, topic, citations and prior decisions. Check the latest team review, dates, note, label and absence of invented chat citations. Recheck the scoped list for duplicates, lost goals and product direction. Report changes and uncertainty.
