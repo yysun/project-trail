@@ -78,8 +78,8 @@ test('group report counts a shared goal once, attributes owners and excludes pri
     overview(s, g.id, true)!,
   );
   assert.equal(html.match(/<h3>/g)?.length, 1);
-  assert.match(html, /<strong>1<\/strong> Prototype/);
-  assert.doesNotMatch(html, /<strong>1<\/strong> Paused/);
+  assert.match(html, /<strong>1<\/strong> Survived/);
+  assert.doesNotMatch(html, /<strong>1<\/strong> (Paused|Prototype)/);
   const section = html.slice(html.indexOf('<table class="r-section"'));
   const [identity, , summary] = section.split('<tbody>')[1].split('</td>');
   assert.match(
@@ -93,19 +93,19 @@ test('group report counts a shared goal once, attributes owners and excludes pri
     '1 undated',
     'latest',
     'Edited &lt;title&gt;',
-    'class="status testing">Prototype<',
+    '>Survived<',
     'Paused by you',
     'Example &amp; goal',
-    'Can the reader find it?',
+    'Continue immediately &lt;script&gt;',
     'Connections',
   ])
     assert.ok(html.includes(expected), expected);
-  assert.match(html, /Can the reader find it\?.*Paused by you/);
-  assert.doesNotMatch(html, /Continue immediately|Survived|AI inferred/);
+  assert.match(html, /Continue immediately.*Paused by you/);
+  assert.doesNotMatch(html, /Can the reader find it|Testing<|Prototype|AI inferred/);
   assert.doesNotMatch(html, /private|<script>/);
 });
 
-test('the report shows the board status and open question when analysis suggests a change', () => {
+test('a reviewed outcome replaces an imported label and history while keeping successors', () => {
   const track = {
     status: 'Prototype',
     summary: 'Earlier summary',
@@ -138,18 +138,47 @@ test('the report shows the board status and open question when analysis suggests
     messages: [{ project: 'p', session: 0, at: 0 }],
     citations: { i: [0] },
   });
-  assert.match(html, /<strong>1<\/strong> Prototype/);
+  assert.match(html, /<strong>1<\/strong> Changed direction/);
   assert.match(html, /Where it stands<\/th><th>How it evolved<\/th>/);
   const [first, , summary, decision] = html.split('<tbody>')[1].split('</td>');
   assert.doesNotMatch(first, /class="status|attribution|project-names/);
-  assert.match(summary, /Wait for the reader to refresh.*class="status testing">Prototype</);
+  assert.match(summary, /Wait for the reader to refresh.*class="status moved">Changed direction</);
   assert.match(
     decision,
-    /The prototype changed after testing\..*Superseded by<.*Refresh &amp; review.*Still open<.*Will a reader notice.*No acceptance recorded/,
+    /Show unread indicators\..*Superseded by<.*Refresh &amp; review.*class="attribution">AI inferred/,
   );
   assert.doesNotMatch(
     html,
-    /Changed direction|Earlier summary|#256|#257|Curated|AI inferred|Show unread indicators/,
+    /Prototype|Earlier summary|#256|#257|Curated|prototype changed|Still open|Will a reader notice|No acceptance recorded/,
+  );
+  // A decision recorded in the imported history still replaces the AI attribution.
+  const withdrawn = {
+    ...item,
+    history: {
+      owners: ['p'],
+      track: { ...track, outcome: { ...track.outcome, action: 'withdrawn' } } as Track,
+    },
+  };
+  const kept = reportHtml('Mac', ['p'], () => 'Mac', [withdrawn], {
+    messages: [{ project: 'p', session: 0, at: 0 }],
+    citations: { i: [0] },
+  });
+  assert.match(kept, /Show unread indicators\..*Withdrawn by you/);
+  assert.doesNotMatch(kept, /AI inferred/);
+  // Without a reviewed outcome the imported label and history remain.
+  const imported = reportHtml(
+    'Mac',
+    ['p'],
+    () => 'Mac',
+    [{ ...item, suggestedOutcome: undefined }],
+    {
+      messages: [{ project: 'p', session: 0, at: 0 }],
+      citations: { i: [0] },
+    },
+  );
+  assert.match(
+    imported,
+    /class="status testing">Prototype<.*The prototype changed after testing\..*Still open</,
   );
 });
 
@@ -234,6 +263,7 @@ test('PDF totals count the labels in Where it stands, including reviewed outcome
         owners: ['p'],
         track: { status: 'In app', outcome: { conclusion: 'In the app' } } as Track,
       },
+      suggestedOutcome: undefined,
       edits: [{ at: 'today', action: 'pause' }],
     },
     {

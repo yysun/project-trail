@@ -37,8 +37,11 @@ export const decisions = {
   abandon: 'Abandoned',
   reopen: 'Reopened',
 };
+// A reviewed analysis with an outcome replaces an imported track's label and history on the board and in print.
+// The track stays in the detail view, and its recorded decisions and successors stay visible.
+const reviewed = (i: Intention) => !!(i.history && !i.draft && i.proposal && i.suggestedOutcome);
 function outcomeInfo(i: Intention): BoardStatus {
-  if (i.history) return { status: i.history.track.status };
+  if (i.history && !reviewed(i)) return { status: i.history.track.status };
   if (i.draft) return { status: 'Draft' };
   const suggestion = suggestedOutcomeOf(i);
   if (suggestion) return { status: suggestion, attribution: 'AI inferred' };
@@ -190,20 +193,23 @@ function ending(
   zh: boolean,
 ) {
   const track = i.history?.track;
-  const narrative = track
-    ? track.outcome.conclusion
-    : !i.draft && i.suggestedOutcome && i.proposal
-      ? i.proposal.decision
-      : '';
+  const current = reviewed(i);
+  const narrative =
+    track && !current
+      ? track.outcome.conclusion
+      : !i.draft && i.suggestedOutcome && i.proposal
+        ? i.proposal.decision
+        : '';
   const team = teamOf(i);
   const text = team?.evolution ?? team?.goal ?? outcomeText(narrative ?? '').text;
   const label = action
     ? zh
       ? '本人决定 · ' + localLabel(decisions[action], zh)
       : decisions[action] + ' by you'
-    : track && decisionLabel(track);
+    : track && (!current || track.outcome.action) && decisionLabel(track);
   const successors = track?.successors?.map((s) => s.title).join(' · ');
-  const open = track?.outcome.open;
+  // The reviewed history states what remains open in its own words.
+  const open = current ? null : track?.outcome.open;
   const body = [
     ...text.split(/\r?\n/).map((paragraph) => paragraph && `<span>${esc(paragraph)}</span>`),
     successors && `<span><strong>Superseded by</strong> ${esc(successors)}</span>`,
