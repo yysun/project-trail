@@ -28,7 +28,7 @@ import { createServer } from "node:http";
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as setTimeout$1 } from "node:timers/promises";
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
 import { closeSync, createReadStream, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { execFileSync, spawn } from "node:child_process";
@@ -579,7 +579,7 @@ function parseInfo(value) {
 		startedAt
 	};
 }
-function saved(raw) {
+function saved$1(raw) {
 	try {
 		return raw ? parseInfo(JSON.parse(raw)) : null;
 	} catch {
@@ -606,7 +606,7 @@ async function discover(listening) {
 	const dir = home();
 	for (let attempt = 0; attempt < 10; attempt++) {
 		const raw = readPrivate(dir, "server.json");
-		const previous = saved(raw);
+		const previous = saved$1(raw);
 		const preferred = listening?.port ?? port();
 		const server = (previous && previous.port !== preferred ? await probe(previous.port, false) : null) ?? listening ?? await probe(preferred, true);
 		if (!server) return null;
@@ -4520,7 +4520,7 @@ async function collect(roots, send, replies, review) {
 		capabilities: { experimentalApi: true }
 	});
 	send(JSON.stringify({ method: "initialized" }));
-	return inventory$1(roots, rpc, review);
+	return inventory$2(roots, rpc, review);
 }
 async function fromSocket(roots, deadline, review) {
 	const home = process.env.CODEX_HOME || join(homedir(), ".codex");
@@ -4633,7 +4633,7 @@ function extractCodexItem(item, review = false) {
 function eligible(row, roots) {
 	return typeof row.id === "string" && !!row.id && typeof row.cwd === "string" && roots.includes(row.cwd) && (row.source === "vscode" || row.source === "cli") && row.parentThreadId === null && row.attachedToThreadId === null && row.ephemeral === false;
 }
-async function inventory$1(roots, rpc, review = false) {
+async function inventory$2(roots, rpc, review = false) {
 	if (!roots.length) throw Error("Missing checkout");
 	const result = {
 		active: 0,
@@ -4972,7 +4972,7 @@ async function claudeCounts(home, path) {
 	return counts;
 }
 // src/server/discovery.ts
-var digest = (s) => createHash("sha256").update(s).digest("hex").slice(0, 24);
+var digest$1 = (s) => createHash("sha256").update(s).digest("hex").slice(0, 24);
 var info = (path) => lstatSync(path, { throwIfNoEntry: false });
 var codexHome = () => process.env.CODEX_HOME || join(homedir(), ".codex");
 var claudeHome = () => process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
@@ -5002,7 +5002,7 @@ async function discoverProjects(codex = codexHome(), claude = claudeHome()) {
 		const name = basename(path).trim();
 		if (!name) return;
 		const folder = store.get(path) ?? {
-			id: (store === folders ? "found-" : "arch-") + digest(path),
+			id: (store === folders ? "found-" : "arch-") + digest$1(path),
 			path,
 			name,
 			providers: []
@@ -5094,7 +5094,7 @@ async function discoverProjects(codex = codexHome(), claude = claudeHome()) {
 		entries,
 		missing,
 		coverage,
-		token: digest(JSON.stringify([
+		token: digest$1(JSON.stringify([
 			entries,
 			missing,
 			coverage
@@ -5126,7 +5126,7 @@ async function withActivity(inventory, codex = codexHome(), claude = claudeHome(
 		...inventory,
 		entries,
 		missing,
-		token: digest(JSON.stringify([inventory.token, ...[...entries, ...missing].map((f) => [f.id, f.activity])]))
+		token: digest$1(JSON.stringify([inventory.token, ...[...entries, ...missing].map((f) => [f.id, f.activity])]))
 	};
 }
 function combined(folders) {
@@ -5162,7 +5162,7 @@ function historicalView(s, inventory) {
 		};
 	});
 	for (const link of inventory.missing.some((f) => !f.ids) ? [] : s.historyLinks ?? []) if (!folders.some((f) => f.path === link.from)) archived.push({
-		id: "arch-" + digest(link.from),
+		id: "arch-" + digest$1(link.from),
 		name: basename(link.from),
 		providers: [],
 		activity: void 0,
@@ -5211,7 +5211,7 @@ function projectCards(s, inventory) {
 	}))];
 }
 function archiveId(path) {
-	return "arch-" + digest(path);
+	return "arch-" + digest$1(path);
 }
 function selectedMembers(s, ids, inventory) {
 	return ids.map((id) => {
@@ -5249,20 +5249,20 @@ function unlinkHistory(s, id) {
 	return 1;
 }
 // src/server/workspace.ts
-var scan;
+var scan$1;
 var until = 0;
-function inventory(force = false) {
-	if (force || !scan || Date.now() >= until) {
-		const first = !scan;
+function inventory$1(force = false) {
+	if (force || !scan$1 || Date.now() >= until) {
+		const first = !scan$1;
 		const folders = discoverProjects();
-		scan = folders.then((data) => withActivity(data));
-		scan.catch(() => {
+		scan$1 = folders.then((data) => withActivity(data));
+		scan$1.catch(() => {
 			until = 0;
 		});
 		until = Date.now() + 3e4;
 		if (first || force) return folders;
 	}
-	return scan;
+	return scan$1;
 }
 async function workspaceApi(req, res, listenerPort = port()) {
 	const send = (status, body) => {
@@ -5279,7 +5279,7 @@ async function workspaceApi(req, res, listenerPort = port()) {
 		const url = new URL(req.url, expected);
 		if (req.method === "GET") {
 			if (url.searchParams.has("ping")) return send(200, serverInfo(listenerPort));
-			const discovery = url.searchParams.has("discover") ? await inventory() : void 0;
+			const discovery = url.searchParams.has("discover") ? await inventory$1() : void 0;
 			const s = readState();
 			if (url.searchParams.get("revision") === String(s.revision) && (!discovery || discovery.token === url.searchParams.get("discover"))) return send(200, { revision: s.revision });
 			const scope = url.searchParams.get("scope");
@@ -5315,12 +5315,12 @@ async function workspaceApi(req, res, listenerPort = port()) {
 		if (op.type === "link-history") {
 			const fresh = await withActivity(await discoverProjects());
 			const result = update(Number(data.revision), (s) => linkHistory(s, fresh, [op]));
-			scan = Promise.resolve(fresh);
+			scan$1 = Promise.resolve(fresh);
 			return send(200, result);
 		}
 		if (op.type === "unlink-history") return send(200, update(Number(data.revision), (s) => unlinkHistory(s, op.from)));
 		const members = op.type === "group" && Array.isArray(op.members) ? op.members : [];
-		const fresh = members.some((id) => typeof id === "string" && id.startsWith("found-")) ? await inventory(true) : void 0;
+		const fresh = members.some((id) => typeof id === "string" && id.startsWith("found-")) ? await inventory$1(true) : void 0;
 		return send(200, update(Number(data.revision), (s) => change(s, fresh ? {
 			...op,
 			members: selectedMembers(s, members, fresh)
@@ -5398,7 +5398,7 @@ function readDraft(path = draftPath, snapshot) {
 	return existsSync(path) ? validate(JSON.parse(readFileSync(path, "utf8")), snapshot) : null;
 }
 // src/catalog.ts
-var projects = {
+var projects$1 = {
 	Original: "agent-world",
 	Skill: "agent-world-skill",
 	Runner: "agent-world-runner",
@@ -5559,7 +5559,7 @@ function importAnalysis(s, parent, draft = readDraft(), load = readSnapshot) {
 		Mac: "PeekPal Mac",
 		Server: "PeekPal Server"
 	};
-	const folders = Object.fromEntries(Object.entries(projects).map(([k, repo]) => {
+	const folders = Object.fromEntries(Object.entries(projects$1).map(([k, repo]) => {
 		const path = realpathSync(join(parent, repo));
 		rootsFor(path);
 		return [k, register(s, names[k] ?? repo, path)];
@@ -5710,11 +5710,11 @@ function counts(messages) {
 	}
 	return totals;
 }
-async function readProject(dir, historical = [], review = false) {
+async function readProject(dir, historical = [], review = false, allowOffline = false) {
 	const active = scopeFor(dir);
 	const roots = [.../* @__PURE__ */ new Set([...active, ...historical])];
 	const [remote, files] = await Promise.all([readCodex(roots, review).catch(() => null), readClaude(roots, void 0, review).catch(() => null)]);
-	requireThat(remote || files, "Neither Codex nor Claude Code history is available. Check local access.");
+	requireThat(remote || files || allowOffline, "Neither Codex nor Claude Code history is available. Check local access.");
 	const { messages: codex, ...indexed } = remote ?? {
 		messages: [],
 		active: 0,
@@ -5754,6 +5754,383 @@ async function readProject(dir, historical = [], review = false) {
 			gaps: indexed.gaps + local.gaps,
 			providers
 		}
+	};
+}
+// src/core/delta-files.ts
+var ignored = /* @__PURE__ */ new Set([
+	".git",
+	"node_modules",
+	".cache",
+	".local",
+	".venv",
+	"vendor",
+	"dist",
+	"build",
+	"coverage",
+	"fixtures",
+	"__fixtures__"
+]);
+function git(root, ...args) {
+	return execFileSync("git", [
+		"--no-pager",
+		"-C",
+		root,
+		...args
+	], {
+		encoding: "utf8",
+		timeout: 15e3,
+		maxBuffer: 16777216,
+		stdio: [
+			"ignore",
+			"pipe",
+			"ignore"
+		],
+		env: {
+			PATH: process.env.PATH,
+			HOME: process.env.HOME,
+			GIT_NO_LAZY_FETCH: "1",
+			GIT_OPTIONAL_LOCKS: "0",
+			GIT_NO_REPLACE_OBJECTS: "1"
+		}
+	}).trimEnd();
+}
+function pin(root) {
+	requireThat(realpathSync(git(root, "rev-parse", "--show-toplevel")) === root, "Checkout root changed");
+	try {
+		return git(root, "rev-parse", "--verify", "HEAD^{commit}");
+	} catch {
+		requireThat(!git(root, "for-each-ref", "--count=1"), "Cannot pin local revision");
+		return "";
+	}
+}
+function changes(root, prior, head) {
+	if (prior === void 0) return {
+		kind: "new",
+		head
+	};
+	if (head && /^[a-f0-9]{40,64}$/.test(prior)) try {
+		git(root, "merge-base", "--is-ancestor", prior, head);
+		return {
+			kind: "advanced",
+			prior,
+			head,
+			commits: git(root, "log", "--no-notes", "--format=%H %cI %B%x00", prior + ".." + head, "--").split("\0").map((s) => s.trim()).filter(Boolean)
+		};
+	} catch {}
+	return {
+		kind: "recheck",
+		prior,
+		head
+	};
+}
+function scanTrees(root, members, previous) {
+	const trees = {
+		requirements: {},
+		done: {},
+		git: Object.create(null)
+	};
+	const requirements = [], done = [];
+	const repositories = [];
+	const shallow = [];
+	function documents(dir, key) {
+		for (const entry of readdirSync(dir, { withFileTypes: true })) {
+			const path = join(dir, entry.name);
+			if (entry.isDirectory()) {
+				if (!ignored.has(entry.name) && !lstatSync(join(path, ".git"), { throwIfNoEntry: false })) documents(path, key);
+			} else if (entry.isFile() && /\.md$/i.test(entry.name)) {
+				const name = relative(root, path);
+				const st = lstatSync(path, { bigint: true });
+				requireThat(st.isFile(), "Document changed during scan");
+				const stamp = [
+					st.dev,
+					st.ino,
+					st.size,
+					st.ctimeNs,
+					st.mtimeNs
+				].join("/");
+				const old = previous?.[key][name];
+				const hash = old?.stamp === stamp ? old.hash : createHash("sha256").update(readFileSync(path)).digest("hex");
+				trees[key][name] = {
+					stamp,
+					hash
+				};
+				if (hash !== old?.hash) (key === "done" ? done : requirements).push(name);
+			}
+		}
+	}
+	function visit(dir) {
+		for (const entry of readdirSync(dir, { withFileTypes: true })) {
+			const path = join(dir, entry.name);
+			if (entry.name === ".git" && (entry.isDirectory() || entry.isFile())) {
+				const name = relative(root, dir) || ".";
+				const head = pin(dir);
+				trees.git[name] = head;
+				if (git(dir, "rev-parse", "--is-shallow-repository") === "true") shallow.push(name);
+				const prior = previous && Object.hasOwn(previous.git, name) ? previous.git[name] : void 0;
+				if (prior !== head) repositories.push({
+					path: name,
+					...changes(dir, prior, head)
+				});
+			} else if (entry.name === ".docs" && entry.isDirectory()) for (const folder of dir === root ? ["reqs", "done"] : ["done"]) {
+				const target = join(path, folder);
+				if (lstatSync(target, { throwIfNoEntry: false })?.isDirectory()) documents(target, folder === "done" ? "done" : "requirements");
+			}
+			else if (entry.isDirectory() && !ignored.has(entry.name) && !members.has(path)) visit(path);
+		}
+	}
+	visit(root);
+	for (const [path, prior] of Object.entries(previous?.git ?? {})) if (!Object.hasOwn(trees.git, path)) repositories.push({
+		path,
+		kind: "removed",
+		prior
+	});
+	const removed = (key) => Object.keys(previous?.[key] ?? {}).filter((path) => !trees[key][path]);
+	return {
+		trees,
+		requirements: {
+			changed: requirements,
+			removed: removed("requirements")
+		},
+		done: {
+			changed: done,
+			removed: removed("done")
+		},
+		repositories,
+		shallow
+	};
+}
+// src/outcome-text.ts
+var citation = /(?:(?<![\w/]|issue |PR |pull request |color |colour |bug )#\d+\b|\bs-[a-f0-9]{24}\b)(?:\s*[-–—]\s*#?\d+)?/gi;
+var citations = new RegExp(citation.source + "(?:(?:\\s*[,;、，]\\s*(?:and\\s+)?|\\s+(?:and|&)\\s+)" + citation.source + ")*", "gi");
+function outcomeText(decision) {
+	const [lead, ...notes] = decision.trim().split(/\r?\n\s*\r?\n/);
+	const cleaned = lead.replace(citations, "");
+	if (cleaned === lead) return {
+		text: lead,
+		evidence: notes.join("\n\n")
+	};
+	const text = cleaned.replace(/\(\s*\)|\[\s*\]|（\s*）/g, "").replace(/[^\S\r\n]+([.,;:!?，。；：！？])/g, "$1").replace(/[^\S\r\n]+/g, " ").trim();
+	return {
+		text: /^[\s.,;:!?，。；：！？]*$/.test(text) ? "" : text,
+		evidence: decision
+	};
+}
+// src/cli/delta.ts
+var digest = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+function load(file) {
+	const raw = readPrivate(home(), file);
+	if (raw) try {
+		const { data, checksum } = JSON.parse(raw);
+		if (data && digest(data) === checksum) return data;
+	} catch {}
+	return {};
+}
+function projects(s, id) {
+	const members = s.groups.find((g) => g.id === id)?.members ?? [id];
+	requireThat(members.length, "Select a nonempty project group");
+	return members.map((key) => byId(s.projects, key));
+}
+function identity(s, id) {
+	return digest(projects(s, id).map((p) => [
+		p.id,
+		p.path,
+		p.path && linkedFolders(s, p.path)
+	]));
+}
+function rows(s, id) {
+	return Object.fromEntries(scoped(s, id).map((row) => [row.id, digest(row)]));
+}
+function inventory(s, id) {
+	return scoped(s, id).filter((i) => !i.draft).map((i) => {
+		const team = teamOf(i);
+		const track = i.history?.track;
+		const outcome = suggestedOutcomeOf(i);
+		return {
+			id: i.id,
+			project: i.project,
+			title: displayTitle(i),
+			outcome: outcome ?? track?.status,
+			action: decisionOf(i),
+			summary: i.proposal?.summary ?? track?.summary ?? team?.summary,
+			history: team?.evolution ?? team?.goal ?? (outcome && i.proposal ? outcomeText(i.proposal.decision).text : track?.outcome.conclusion)
+		};
+	});
+}
+function saved(p) {
+	return Object.fromEntries(uniqueSources(p.sources).map((m) => [m.id, digest(m)]));
+}
+function changedIds(old, next) {
+	return [.../* @__PURE__ */ new Set([...Object.keys(old), ...Object.keys(next)])].filter((id) => old[id] !== next[id]);
+}
+async function scan(s, p, roots, old) {
+	requireThat(p.path && current(p.path), "Project folder unavailable. Keep the last analysis and reconcile scope.");
+	const { trees, requirements, done, repositories, shallow } = scanTrees(p.path, roots, old?.trees);
+	const { messages, stats: { providers } } = await readProject(p.path, linkedFolders(s, p.path), true, true);
+	const chats = {};
+	const sources = new Map(p.sources.map((m) => [m.id, m]));
+	const conflicts = [];
+	const updates = [];
+	const last = /* @__PURE__ */ new Map();
+	for (const m of messages) {
+		const key = messageId(m);
+		const hash = digest([
+			last.get(m.thread),
+			m.kind,
+			m.at,
+			m.text
+		]);
+		last.set(m.thread, key);
+		const locator = {
+			chat: m.thread,
+			turn: m.turn,
+			item: m.item
+		};
+		chats[key] = {
+			...locator,
+			hash
+		};
+		const source = sources.get(key);
+		if (source && (source.chat !== m.thread || source.text !== m.text || source.kind !== m.kind)) conflicts.push(key);
+		const previous = old?.chats[key];
+		if (previous?.hash === hash) continue;
+		updates.push({
+			...locator,
+			at: m.at,
+			text: m.text,
+			change: previous ? "edited" : "added",
+			...m.kind === "report" ? { role: "assistant" } : {
+				role: "user",
+				id: key,
+				kind: m.kind,
+				saved: !!source
+			}
+		});
+	}
+	const removed = [];
+	for (const [key, m] of Object.entries(old?.chats ?? {})) {
+		if (chats[key]) continue;
+		if ((m.chat.startsWith("claude:") ? providers.claude.status : providers.codex.status) === "unavailable") chats[key] = m;
+		else removed.push({
+			chat: m.chat,
+			turn: m.turn,
+			item: m.item
+		});
+	}
+	const records = saved(p);
+	const sent = new Set(updates.map((m) => "id" in m ? m.id : void 0));
+	const savedChanges = changedIds(old?.saved ?? {}, records).filter((id) => !sent.has(id));
+	const coverage = digest([shallow, ...Object.values(providers).map((v) => [
+		v.status,
+		v.gaps,
+		v.skipped
+	])]);
+	const coverageChanged = !!old && coverage !== old.coverage;
+	const changed = !old || coverageChanged || !!(updates.length + removed.length + savedChanges.length + conflicts.length + requirements.changed.length + requirements.removed.length + done.changed.length + done.removed.length + repositories.length);
+	return {
+		snapshot: {
+			trees,
+			chats,
+			saved: records,
+			coverage
+		},
+		output: {
+			project: p.id,
+			changed,
+			coverageChanged,
+			providers,
+			shallow,
+			conflicts,
+			discovery: {
+				messages: updates,
+				removed,
+				savedChanges,
+				requirements
+			},
+			verification: {
+				done,
+				repositories
+			}
+		}
+	};
+}
+async function analysisDelta(s, id, args) {
+	const [action, token, revision, ...written] = args;
+	const file = `analysis-${digest(id)}.json`;
+	const store = (data) => publish(home(), file, {
+		data,
+		checksum: digest(data)
+	});
+	const scope = identity(s, id);
+	if (action === "finish") return withWriter(home(), () => {
+		const state = readState(), pending = load(file).pending;
+		requireThat(pending && pending.token === token && pending.scope === identity(state, id), "Stale or missing analysis run. Restart.");
+		requireThat(String(state.revision) === revision, "Workspace changed. Reconcile before completion.");
+		const now = rows(state, id);
+		const allowed = new Set(written);
+		requireThat(changedIds(pending.rows, now).every((key) => allowed.has(key) && Object.hasOwn(now, key)), "Unreviewed intention changes. Restart analysis.");
+		for (const p of projects(state, id)) requireThat(!changedIds(pending.members[p.id].saved, saved(p)).length, "Saved history changed. Restart analysis.");
+		const { token: _, ...frozen } = pending;
+		const completedAt = (/* @__PURE__ */ new Date()).toISOString();
+		store({ analyzed: {
+			...frozen,
+			rows: now,
+			completedAt
+		} });
+		return {
+			scope: id,
+			revision: state.revision,
+			readAt: pending.readAt,
+			completedAt
+		};
+	});
+	requireThat(!args.length || action === "begin" && args.length === 1, "Invalid analysis step");
+	const prior = load(file);
+	const old = prior.analyzed?.scope === scope ? prior.analyzed : void 0;
+	const members = projects(s, id);
+	const roots = new Set(members.flatMap((p) => p.path ? [p.path] : []));
+	const snapshot = {
+		scope,
+		readAt: (/* @__PURE__ */ new Date()).toISOString(),
+		revision: s.revision,
+		members: {},
+		rows: rows(s, id)
+	};
+	const results = [];
+	for (const p of members) {
+		const result = await scan(s, p, roots, old?.members[p.id]);
+		snapshot.members[p.id] = result.snapshot;
+		results.push(result.output);
+	}
+	const changedRows = changedIds(old?.rows ?? {}, snapshot.rows);
+	const changed = !old || changedRows.length > 0 || results.some((r) => r.changed);
+	const blocked = results.some((r) => r.conflicts.length);
+	const next = action && !blocked ? randomUUID() : void 0;
+	const check = () => {
+		const state = readState();
+		requireThat(state.revision === s.revision && identity(state, id) === scope && load(file).analyzed?.completedAt === prior.analyzed?.completedAt, "Scope or baseline changed. Restart analysis.");
+	};
+	if (action) withWriter(home(), () => {
+		check();
+		store({
+			analyzed: prior.analyzed,
+			pending: next ? {
+				...snapshot,
+				token: next
+			} : void 0
+		});
+	});
+	else check();
+	return {
+		scope: id,
+		revision: s.revision,
+		readAt: snapshot.readAt,
+		lastAnalyzed: old?.completedAt ?? null,
+		inventory: changed ? inventory(s, id) : void 0,
+		mode: !old ? "full" : changed ? "incremental" : "unchanged",
+		token: next,
+		blocked,
+		changedRows,
+		projects: results
 	};
 }
 // src/cli/open.ts
@@ -5856,8 +6233,8 @@ async function run(args) {
 		const id = !verb ? "" : s.intentions.some((i) => i.id === verb) ? verb : scope(verb);
 		return openStudio(workspaceRoutes(s).link(id));
 	}
+	if (noun === "--delta") return analysisDelta(s, scope(verb), parts);
 	if (noun === "--review-context") {
-		count(0);
 		const p = project(verb);
 		requireThat(p.path && folder(p.path) === p.path, "Select a registered project folder");
 		const linked = linkedFolders(s, p.path);
@@ -5867,7 +6244,7 @@ async function run(args) {
 			revision,
 			project: p.id,
 			providers: stats.providers,
-			messages: messages.map((m) => ({
+			messages: messages.filter((m) => !parts.length || parts.includes(m.thread)).map((m) => ({
 				chat: m.thread,
 				turn: m.turn,
 				item: m.item,

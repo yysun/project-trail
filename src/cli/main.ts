@@ -25,6 +25,7 @@ import { importAnalysis } from '../core/import-analysis.ts';
 import { importSample, ingest } from '../core/evidence.ts';
 import { readProject } from '../../scripts/history.ts';
 import { linkedFolders } from '../core/history-links.ts';
+import { analysisDelta } from './delta.ts';
 import { messageId, uniqueSources } from '../core/deduplicate.ts';
 import { discoverProjects, withActivity } from '../server/discovery.ts';
 import { linkHistory } from '../server/history-links.ts';
@@ -103,9 +104,9 @@ export async function run(args: string[]) {
     const id = !verb ? '' : s.intentions.some((i) => i.id === verb) ? verb : scope(verb);
     return openStudio(workspaceRoutes(s).link(id));
   }
+  if (noun === '--delta') return analysisDelta(s, scope(verb), parts);
   // Internal skill read. Preserve turn order within each chat, including messages without dates.
   if (noun === '--review-context') {
-    count(0);
     const p = project(verb);
     requireThat(p.path && folder(p.path) === p.path, 'Select a registered project folder');
     const linked = linkedFolders(s, p.path);
@@ -119,16 +120,18 @@ export async function run(args: string[]) {
       revision,
       project: p.id,
       providers: stats.providers,
-      messages: messages.map((m) => ({
-        chat: m.thread,
-        turn: m.turn,
-        item: m.item,
-        at: m.at,
-        text: m.text,
-        ...(m.kind === 'report'
-          ? { role: 'assistant' }
-          : { role: 'user', kind: m.kind, id: messageId(m) }),
-      })),
+      messages: messages
+        .filter((m) => !parts.length || parts.includes(m.thread))
+        .map((m) => ({
+          chat: m.thread,
+          turn: m.turn,
+          item: m.item,
+          at: m.at,
+          text: m.text,
+          ...(m.kind === 'report'
+            ? { role: 'assistant' }
+            : { role: 'user', kind: m.kind, id: messageId(m) }),
+        })),
     };
   }
   switch (noun + ' ' + verb) {

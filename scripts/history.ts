@@ -13,7 +13,12 @@ function counts(messages: Evidence[]) {
   return totals;
 }
 
-export async function readProject(dir: string, historical: string[] = [], review = false) {
+export async function readProject(
+  dir: string,
+  historical: string[] = [],
+  review = false,
+  allowOffline = false,
+) {
   const active = scopeFor(dir);
   const roots = [...new Set([...active, ...historical])];
   // Discard an incomplete scan as a unit. Only a completed reader contributes
@@ -23,7 +28,7 @@ export async function readProject(dir: string, historical: string[] = [], review
     readClaude(roots, undefined, review).catch(() => null),
   ]);
   requireThat(
-    remote || files,
+    remote || files || allowOffline,
     'Neither Codex nor Claude Code history is available. Check local access.',
   );
   const { messages: codex, ...indexed } = remote ?? {

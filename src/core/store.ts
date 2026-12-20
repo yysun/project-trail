@@ -31,7 +31,7 @@ function checkFolder(dir: string) {
   );
   return folder;
 }
-type PrivateFile = 'workspace.json' | 'server.json';
+type PrivateFile = 'workspace.json' | 'server.json' | `analysis-${string}.json`;
 export function readPrivate(dir: string, name: PrivateFile) {
   const path = join(dir, name);
   if (!existsSync(dir)) return null;
