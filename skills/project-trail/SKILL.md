@@ -32,7 +32,7 @@ Respect project, source, date, row and field limits. Keep records private in the
 - **Discover goals.** Follow [Evidence](references/evidence.md) through consolidation. Anchor goals in human messages and requirements. Keep assistant replies as context. Stop before delivery checks for discovery alone.
 - **Check a claim.** [Verify delivery](references/evidence.md#verify-delivery) for the identified goal. Report what was implemented, tested or left unknown.
 - **Review saved work.** [Check each stored outcome](references/intention-review.md#check-the-saved-row-first) against its own text before drafting changes. For conversation review, [retain both speakers](references/evidence.md#conversation-context) to locate drift. Report findings without changing the library.
-- **Analyze or refresh.** Use [Evidence](references/evidence.md) to retain both speakers, discover or match goals and verify each one, then [write and review](references/intention-review.md) all four fields together, even for a single-field refresh. Change only requested fields. Return reviewed proposals for a preview.
+- **Analyze or refresh.** For a whole registered project or group with unrestricted local evidence, start with [changes since the last analysis](references/incremental.md). For narrower requests or an explicit full reread, follow [Evidence](references/evidence.md). [Review all four fields](references/intention-review.md) together even for a single-field edit. Change only requested fields. Return proposals for a preview.
 
 ### Save and verify
 

@@ -106,6 +106,23 @@ If you skipped the optional shorthand, replace `trail` with `node "$HOME/.agents
 
 A read collects evidence for later analysis. It never runs inference. Check `providers.codex.status` and `providers.claude.status` before interpreting counts. An `ok` scan can have zero matching chats, skipped records or gaps. An `unavailable` source contributes no new records. The other source can still import successfully. If neither source is available, the command fails before writing. The `sources` list includes earlier evidence even if a chat has disappeared.
 
+### Refresh from changes
+
+Ask “Use ProjectTrail to refresh Playback since the last completed analysis. Show what changed and save the reviewed updates.” For a comparison without saving, ask for a preview. The first successful saved analysis establishes a baseline. A group has its own baseline with one entry per member. A separate project review cannot mark the group complete.
+
+The [incremental workflow](../skills/project-trail/references/incremental.md) compares the current sources with the last completed run. It sends the changed evidence and a compact inventory to the analyst. The analyst retrieves earlier conversations and records for affected goals, checks the entire inventory for conflicts and omissions and leaves unaffected rows alone.
+
+| Source | What triggers review |
+| --- | --- |
+| Chats | New, edited, reordered or missing messages, including assistant replies. Local readers rescan to detect corrections and late arrivals. Only the delta goes to the analyst, with history available by chat. |
+| Requirements and Done | New, changed or removed Markdown paths. Unchanged file identities, sizes and nanosecond change and modification times reuse the previous content hash. Other files are hashed again. |
+| Git | Each selected checkout has a pinned HEAD. A normal advance supplies only the new commit messages. A new, missing or rewritten history requires targeted reconciliation. |
+| Saved work | Changed intentions, manual decisions, newly available citations and changes in source coverage. Membership, paths or active folder links changing require a fresh baseline. |
+
+The CLI keeps a private, disposable `analysis-*.json` file per scope beside the library. It contains local paths, IDs, timestamps and fingerprints. It keeps no conversation bodies, document contents or commit messages. A preview writes nothing. A staged read has its own token. Only after review, authorized saves and readback can the skill promote that exact scan. Failed runs leave the previous completed baseline available. A new staged read replaces the previous pending token. If a message conflicts with an immutable citation, the skill reports it and withholds completion. The library remains usable without the cache.
+
+For packet-only, saved-only, source-limited or partial reviews, the skill uses the requested evidence directly and leaves the baseline alone. Discovery alone never scans completion reports or Git history.
+
 ### What an intention analysis reads
 
 For analysis or conversation review with local chat access, the skill reads the selected conversations in order, including visible assistant replies. This lets the reviewer catch a changed constraint or a claim the user never endorsed. The context read leaves the library unchanged. Ordinary imports and structured citations remain human-only. Saved-only reviews cannot reconstruct missing assistant replies. A supplied packet limits review to its contents.
