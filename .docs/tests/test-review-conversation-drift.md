@@ -1,0 +1,5 @@
+# Verify review of saved outcomes and assistant drift
+
+1. Exercise the installed CLI on synthetic Codex and local transcript sessions. Include an assistant proposal between a constrained request and correction, a human answer, a final response, tools, hidden reasoning and out-of-scope rows. Verify role and order, source IDs for human turns, provider gaps, no writes and unchanged import counts and saved evidence.
+2. Give a fresh reviewer a packet containing a saved Survived label beside a retired requirement, a corrected draft, an assistant substitution followed by a human correction, and a paused control. Require a finding on the original row even when the draft fixes it. Check speaker attribution, no inferred consent, and hold an unchanged conflicting field under a restricted edit. Repeat with missing replies and a consistent row with a missing release check.
+3. Read a saved row after an isolated CLI write and verify the reviewer's comparison uses the stored label and visible prose. No live project reads or repairs.
