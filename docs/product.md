@@ -1,10 +1,14 @@
 # ProjectTrail
 
-**What did I ask for, what became of it, and what still needs my decision?**
+**What was I trying to do, how did my thinking evolve, and why?**
 
 A developer returns to a project after weeks away. The work spans several AI chats and repositories. Today they search prompts, skim agent replies and compare commits to piece together the last decision. A convincing answer in an old chat can send them back to a plan they already replaced.
 
-ProjectTrail follows each intention from its first request to the latest evidence. The developer should be able to decide whether to resume the work, leave it alone or ask for verification.
+ProjectTrail must preserve intentions, including ideas that never reached a requirement or a commit. A reader should be able to follow every consequential turn in the available record, see who changed course and understand why. An assistant misunderstanding followed by a correction can explain why the original goal stayed the same.
+
+**Title** and **How it evolved** are required. **Outcome** and **Where it stands** are best effort. A complete history can end with a request and no recorded decision. In that case, use `Unresolved` and summarize the request. The reviewer still checks that the outcome agrees with the visible title, summary and history.
+
+Verifying delivery and turning experience into reusable lessons in LKB are separate tasks outside the retrospective. Either can build on the saved decisions and citations. Assistant replies remain available only while the source chats survive.
 
 [Open the prototype](design/index.html) · [Read the design and source notes](design/README.md)
 
@@ -19,7 +23,7 @@ A different decision in the same project replaced a YAML requirement with `world
 1. **Choose the scope.** Open one project or drag related projects into a named group. A repository can belong to several groups. Editing a group leaves the original files and chats untouched.
 2. **Find the intention.** Browse Exploration, Features and Engineering. Expand a category to see goals that progressed independently. Compare the same category across aspects when a product question and an implementation share evidence.
 3. **Follow changes.** Open a goal to see the requests that changed it, in order. Follow a handoff or replacement across projects. A project filter should retain the context needed to understand the ending.
-4. **Check the ending.** See what was delivered, what the user accepted and which question remains open. Open the source prompt to challenge the interpretation.
+4. **Read the latest position.** See the last supported choice, any known result and what remains open. Open the source prompt to challenge the interpretation.
 
 An **intention** is a goal whose outcome can change independently. One prompt may advance several intentions. Several chats may continue a single intention. For example, delivering stories from a server and displaying them on a second monitor have separate completion criteria.
 
@@ -33,17 +37,17 @@ Keep three judgments separate. A working implementation can survive a move, lack
 | What was delivered? | The artifact, test or report and its limits. Distinguish a prototype, a reported result and a verified release. |
 | Did the user accept it? | A response about the delivered result. Silence, permission to proceed and approval of a design choice leave acceptance unconfirmed. |
 
-For team intentions, the original requirement states the goal. The evolution explains what changed or held steady across revisions. The current position describes what a reader can rely on today. Keep the three distinct even when the record is brief.
+For team intentions, the original requirement states the goal. The evolution explains what changed or held steady across revisions. The current position summarizes what the available record supports. Keep the three distinct even when the record is brief.
 
 Personal and team reviews use the same five outcomes to describe the direction of the goal. A missing deployment check can limit delivery evidence while the direction remains clear. Only an explicit personal decision establishes acceptance. PeekPal also shows explicit user decisions such as putting an idea on hold.
 
 | Outcome | Use it when |
 | --- | --- |
-| Survived | The capability continues somewhere in the group, even after a move. |
+| Survived | The goal remains in force, even after a move. A request alone is insufficient. |
 | Changed direction | The goal continues with a materially different approach or owner. |
 | Superseded | A later decision replaces the old requirement. Link the two decisions in both directions. |
 | Abandoned | The user explicitly stops the work without choosing a successor. A pause alone is insufficient. |
-| Unresolved | The direction of this goal is still open. Identify the missing decision or evidence. |
+| Unresolved | The choice remains open or the record ends before a decision. Say which applies. |
 
 When a team switches from naming specialists by hand to letting the planner choose them, label specialist selection **Changed direction**. Record any uncertainty about the planner’s reliability separately. A benchmark can settle that question without changing the direction.
 

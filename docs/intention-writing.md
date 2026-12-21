@@ -5,13 +5,13 @@ A reader comes back after weeks away. They remember a problem but may have forgo
 | Section | Reader’s question | What earns its place |
 | --- | --- | --- |
 | **Title** | Which intention am I looking for? | The distinctive goal, choice or question. |
-| **Outcome** | What became of the goal? | The direction supported by the latest evidence, separate from delivery and personal approval. |
-| **Where it stands** | What can I rely on now? | The best-supported answer and any limit that changes the next step. |
-| **How it evolved** | How did we get here? | The original concern, what challenged it and what changed or held steady for the people involved. |
+| **Outcome** | What became of the goal? | A best-effort reading of the direction taken, separate from delivery and personal approval. |
+| **Where it stands** | What was the last known position? | A best-effort summary of the decision, open choice or known result. |
+| **How it evolved** | How did we get here? | The original need and every consequential turn, with reasons, corrections and what held steady. |
 
 ## Read the evidence once for all four fields
 
-Discover goals from human messages and requirements. Once a goal is identified, use the same available evidence for all four fields. Respect the requested scope, including chat-only reviews.
+Discover goals from human messages and requirements. Keep ideas that never became requirements. Use available evidence for all four fields. A separate delivery check is optional and requires an explicit request. Respect the requested scope, including chat-only reviews.
 
 | Evidence | What it can establish |
 | --- | --- |
@@ -35,7 +35,7 @@ Read the titles as a list. Keep the user's own title if they chose one. Otherwis
 
 Read the saved title, summary and visible history without the label first. Compare the direction they imply with the stored label. If they conflict, identify the exact passage and check the evidence before deciding which part needs correction. Repeat on the proposed and saved result.
 
-Use the [five direction labels](product.md#how-to-read-an-ending). Identify the decision, change of approach or unanswered question that supports the label. A team can choose a direction before verifying that it works. Conversely, a successful test can leave the product decision open.
+Use the [five direction labels](product.md#how-to-read-an-ending). If the direction is unclear, use `Unresolved` and let the summary distinguish an open choice from a gap in the record. No extra search is needed. A team can choose a direction before verifying that it works. Conversely, a successful test can leave the product decision open.
 
 ## Where it stands
 
@@ -43,7 +43,7 @@ Use the [five direction labels](product.md#how-to-read-an-ending). Identify the 
 - What can someone do, in which version or setting?
 - Which exception, missing check or open choice changes what they should do next?
 
-Lead with the answer. If a decision specifies which options remain, name them. A request supports saying what someone asked for. A prototype supports saying what happened in that test. A decision to release does not prove that anyone received the release. If the record is silent, distinguish what is unknown from what the user has yet to decide.
+Use the last known decision or request when delivery is unknown. If a decision specifies which options remain, name them. A request supports saying what someone asked for. A prototype supports saying what happened in that test. A decision to release does not prove that anyone received the release. If the record is silent, distinguish what is unknown from what the user has yet to decide.
 
 ## How it evolved
 
@@ -54,7 +54,7 @@ Read each request alongside the assistant’s response and the next user correct
 - Did the aim change, did it become clearer, or did someone find a different way to reach the same goal?
 - What did that mean for the person using the result? Which trade-off still matters?
 
-For a substantial history, follow the problem first, then the ambition. An intermediate step belongs when it explains why the next choice mattered. One clear decision can take one sentence. Let the evidence determine the length. Write naturally in the reader’s language and preserve the user's preferred wording. Never invent a motive to connect events.
+Compare the visible history with the full sequence of exchanges and requirement revisions. Include each step that explains a later choice, even when the original idea ultimately prevailed. A reason that appears only in private notes is missing from the story. One clear decision can take one sentence. Let the evidence determine the length. Write naturally in the reader’s language and preserve the user's preferred wording. Never invent a motive to connect events.
 
 Keep a project event when it explains a choice, a consequence or a constraint. Leave routine verification details, document paths and commit hashes in supporting evidence.
 
@@ -85,7 +85,7 @@ Hide the status and supporting notes. Read the title, current position and histo
 3. Does the history explain the choice without simply repeating the summary? Would removing a sentence lose a decision, a reason or a consequential limit?
 4. Do the cited messages and project evidence support that reading? Was a request upgraded to a result, or a later correction missed?
 
-Restore the outcome and compare it with the prose and the evidence. Then compare the whole set of rows with the original requests. Would a reader miss a decision, a reason or a goal they could verify separately?
+Restore the outcome and compare it with the prose and the evidence. Accept an uncertain ending when the account is consistent. Flag a contradiction even when the label is only a suggestion. Then compare the whole set of rows with the original requests. Would a reader miss a decision, a reason or a goal they could verify separately?
 
 Repair the smallest passage that changes the reader’s understanding. Recheck all four fields together after every edit. Keep simple decisions brief, even when this means a little overlap.
 

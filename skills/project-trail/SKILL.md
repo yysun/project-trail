@@ -1,22 +1,24 @@
 ---
 name: project-trail
-description: Analyze ProjectTrail (项目轨迹) intentions across chats and requirements. Use to resume saved work, trace a decision, check delivery against local evidence, or refresh cited goals for a project or group.
+description: Use ProjectTrail (项目轨迹) for project retrospectives. Recover intentions across chats and requirements, trace why decisions changed, or refresh saved histories for a project or group.
 ---
 
 # ProjectTrail
 
-Identify what someone wanted, what changed and what they can rely on now. Keep personal decisions, team intent and verified results distinct. Only explicit human approval supports acceptance of a specific result.
+Recover what people meant, including ideas that never became requirements. Preserve how their thinking evolved and why. Keep personal decisions and team intent distinct. Only explicit human approval supports acceptance of a specific result.
 
 ## What a finished intention must tell the reader
 
 | Field | Reader’s question |
 | --- | --- |
 | **Title** | Which specific goal or choice is this? |
-| **Outcome** | What became of the goal, and what evidence supports that judgment? |
-| **Where it stands** | What can I rely on now, and what still needs a decision or check? |
-| **How it evolved** | What prompted the goal, what changed or held steady, and why did it matter? |
+| **How it evolved** | What prompted the idea, what changed or held steady at each turning point, and why? |
+| **Outcome** | Which direction did the person or team take, or what choice remains open? |
+| **Where it stands** | What is the last known position, given the evidence at hand? |
 
-Prioritize accuracy, readable prose and complete coverage over brevity. Keep separate goals when each needs its own decision or check. Retain the details that change the reader’s understanding. Preserve uncertainty where evidence ends.
+**Title** and **How it evolved** are required. Make each intention and its full supported history readable in the visible text. Preserve reasons, assistant drift and corrections. Flag gaps.
+
+**Outcome** and **Where it stands** are best effort. Use `Unresolved` when the direction is unclear and summarize the last known request or decision. Always check the label against the visible text. Uncertainty alone never blocks a retrospective.
 
 ## Scope
 
@@ -30,7 +32,7 @@ Respect project, source, date, row and field limits. Keep records private in the
 
 - **Resume saved work.** Run `trail intention list SCOPE` and `trail intention show ID` for relevant goals. Return the latest decision, change and evidence or gap. Stop here for a lookup.
 - **Discover goals.** Follow [Evidence](references/evidence.md) through consolidation. Anchor goals in human messages and requirements. Keep assistant replies as context. Stop before delivery checks for discovery alone.
-- **Check a claim.** [Verify delivery](references/evidence.md#verify-delivery) for the identified goal. Report what was implemented, tested or left unknown.
+- **Only on a separate request**, [verify delivery](references/evidence.md#verify-delivery) for the identified goal. Report what was implemented, tested or left unknown.
 - **Review saved work.** [Check each stored outcome](references/intention-review.md#check-the-saved-row-first) against its own text before drafting changes. For conversation review, [retain both speakers](references/evidence.md#conversation-context) to locate drift. Report findings without changing the library.
 - **Analyze or refresh.** For a whole registered project or group with unrestricted local evidence, start with [changes since the last analysis](references/incremental.md). For narrower requests or an explicit full reread, follow [Evidence](references/evidence.md). [Review all four fields](references/intention-review.md) together even for a single-field edit. Change only requested fields. Return proposals for a preview.
 

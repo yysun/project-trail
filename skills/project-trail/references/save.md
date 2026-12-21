@@ -1,10 +1,10 @@
 # Save reviewed intentions
 
-Submit only authorized, reconciled rows. Keep reviewer comments and intermediate drafts out of the library. Check `trail intention list SCOPE` and `trail intention show ID` for matches by owner, intended outcome and evidence, including renamed goals. Skip unchanged reviews.
+Submit only authorized, reconciled rows. Keep reviewer comments and intermediate drafts out of the library. Check `trail intention list SCOPE` and `trail intention show ID` for matches by owner, intended outcome and evidence, including renamed goals. Skip unchanged reviews. For either review type, preserve the visible history first. If a turning point cannot fit, flag the limit and withhold the row.
 
 Send JSON on stdin. Start with the analyzed revision and use each returned revision for the next write. On conflict, reread and reconcile. Recheck proposals affected by changed evidence or manual decisions before retrying.
 
-Both review types replace snapshots. Carry forward unchanged fields on a targeted refresh, including citations, history, dates and any suggestion. Omitting `outcome` clears the suggestion. Use the [area and outcome values](intention-review.md#classify-each-goal) in English. Keep raw messages, secrets and machine-specific paths out of all fields.
+Both review types replace snapshots. Carry forward unchanged fields on a targeted refresh, including citations, history, dates and any suggestion. Omitting `outcome` clears the suggestion. When writing these fields with limited evidence, use `Unresolved` for unclear direction and the last known request or decision for `summary`. Use the [area and outcome values](intention-review.md#classify-each-goal) in English. Keep raw messages, secrets and machine-specific paths out of all fields.
 
 ## Personal
 
@@ -39,13 +39,13 @@ Match by owner, requirement paths and outcome. For a new goal run `trail intenti
 ```json
 {
   "revision": 8,
-  "note": "API .docs/reqs/2026/05/06/export.md · receipt export requested, no delivery match",
+  "note": "API .docs/reqs/2026/05/06/export.md · receipt export requested for expenses",
   "team": {
     "label": "[Team]",
     "area": "Features",
     "category": "Receipts",
     "goal": "Let customers download receipts.",
-    "summary": "The team requested a receipt download. Availability is unknown.",
+    "summary": "The team requested downloadable receipts for expense claims.",
     "evolution": "Customers needed copies of their receipts for expenses.",
     "outcome": "Unresolved",
     "requirementDates": ["2026-05-06"]
