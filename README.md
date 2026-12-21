@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-![A trail connects three chats about playback to a decision to save progress and an open question about automatic resume.](docs/images/project-trail.webp)
+![Project Trail. A trail connects three chats about playback to a decision to save progress and an open question about automatic resume.](docs/images/project-trail-banner.webp)
 
 **ProjectTrail is an agent skill that reads your local Codex and Claude Code chat histories.** It follows each goal across conversations and repositories so you can see what you decided, what’s still open and which messages led to each decision.
 

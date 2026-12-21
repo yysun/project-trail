@@ -2,7 +2,7 @@
 
 [English](README.md) · 简体中文
 
-![一条小径串起三次对话，在播放器处分岔。保存播放进度已敲定，是否自动续播仍待决定。](docs/images/project-trail.webp)
+![Project Trail。一条小径串起三次对话，在播放器处分岔。保存播放进度已敲定，是否自动续播仍待决定。](docs/images/project-trail-banner.webp)
 
 **项目轨迹（ProjectTrail）是一项能读取本地 Codex 和 Claude Code 聊天记录的智能体技能（Agent Skill）。** 它能跨会话、跨代码仓库追踪同一个目标，帮你回顾做过的决定、找出还没解决的问题，并查到每个决定背后的原话。
 
