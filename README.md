@@ -2,107 +2,73 @@
 
 English · [简体中文](README.zh-CN.md)
 
-![Project Trail. A trail connects three chats about playback to a decision to save progress and an open question about automatic resume.](docs/images/project-trail-banner.webp)
+When you vibe-code with an AI agent, requirements take shape across chats. You ask for a feature, try a version, and revise what you want. By the next session, the original ask, the change of mind, and the final decision may be in three different threads. Which version should the agent build on? What still needs testing?
 
-**ProjectTrail is an agent skill that reads your local Codex and Claude Code chat histories.** It follows each goal across conversations and repositories so you can see what you decided, what’s still open and which messages led to each decision.
+**ProjectTrail gives each goal a history you can use in the next session.** It calls these goals *intentions* and traces them across local Codex and Claude Code chats and project requirements. For example, a player might start with “resume automatically” and end with “save my place and give me a Resume button.” In Studio, you can see why the plan changed, find the message that changed it, and pick up from the latest decision.
 
-ProjectTrail calls each goal an **intention**. For example, you might have agreed to save the playback position but left one question open. Should the app resume automatically when you reopen it?
+Start with one project and one goal you’d otherwise have to dig through old chats to explain.
 
-## Prerequisites
+## What You Need
 
-To import project history, use **at least one** of these tools for your Git project.
+Before you start, make sure you use **at least one** of these local tools for your project:
 
-- **ChatGPT app** with Codex and a running local Codex App Server
-- **Claude app** with Claude Code transcripts saved locally
+- **ChatGPT app** with Codex (and a running local Codex App Server)
+- **Claude app** with local Claude Code transcripts
 - **Codex CLI**
 - **Claude Code CLI**
 
-ProjectTrail reads local Codex and Claude Code sessions. Regular ChatGPT and Claude chats are outside its scope.
+*(Regular ChatGPT and Claude web chats aren't supported.)* You'll also need an agent that supports Agent Skills and can run local Node.js scripts (Node.js 22.18+ or 24+).
 
-## Install the skill
+## Step 1: Install the Skill
 
-Give this prompt to an agent that supports Agent Skills and can run local Node.js scripts.
+Paste this prompt into your agent:
 
 > Install project-trail from GitHub yysun/project-trail.
 
-## Pick up a project
+There's no manual build or global CLI setup required.
 
-Start a new session with your agent in the project you want to review.
+## Step 2: Register, Preview and Save One Intention
 
-> Use ProjectTrail to show me where we left off in this project. What did I decide, and which messages support it?
+Open your agent in the project folder you want to review. If it's a Git project, start at the checkout root. Ask the agent to register the folder and preview what it finds:
 
-If you’re using ProjectTrail here for the first time, [ask your agent to analyze past chats](#analyze-past-chats).
+> Use ProjectTrail to register this folder if needed and import its local chat history. Analyze how the goals evolved and show me a preview of the proposed intentions, with the messages or requirements behind each one. Wait for me to choose which intentions to save.
 
-## Open Studio
+ProjectTrail uses your messages and any relevant `.docs/reqs/` requirements. If one chat source is unavailable, it can import from the other and report the gap. Add **“chat only”** to use chat evidence alone.
 
-Studio is the skill’s local view for browsing timelines, recording decisions and printing reports.
+Pick one intention whose history you recognize. Check that the cited messages support it, then ask the agent to save it:
 
-> Use ProjectTrail to open this project in Studio. If it’s missing, register this folder first.
+> Use ProjectTrail to save the reviewed intention “Resume playback on demand.” Read it back and show me its saved title and source messages.
 
-Follow the local link. On **Projects**, search by project name. Green cards have saved intentions.
+Use a title from your own preview. You’ll look for it in Studio next.
 
-1. **Find a goal.** Open a project and search for a phrase like “resume playback”. Use **Add group** to see related projects together.
-2. **Review what changed.** The filled circle on the timeline marks the latest activity. Open an intention for its history. When messages are available, **Source prompts** lets you search the original wording.
-3. **Save your decision.** Choose **Edit intention** to accept, pause, abandon or reopen the goal. Add a note about what to do next and select **Save**.
+## Step 3: Follow One Decision in Studio
 
-### Three intentions from the PeekPal report
+**Studio** is ProjectTrail's local web view for reviewing timelines and saving your decisions.
 
-PeekPal gained a grid for watching several sessions at once. The second-monitor display became a separate project. The third row shows how a question about tracking individual requests across chats led to ProjectTrail itself.
+> Use ProjectTrail to open this project in Studio.
 
-[![PeekPal PDF excerpt showing the timeline, current status and history of three goals. The first two have no recorded acceptance. The third is marked “Survived · AI inferred”.](docs/images/peekpal-intentions.png)](docs/images/peekpal-intentions.png)
+Open the local link your agent gives you.
 
-## Why do I see chats but no intentions?
+1. Find the title you just saved under **Intentions**. Search by keyword if you need to.
+2. Open it and read **How it evolved**. Check **Source messages** on the same page for the original wording.
+3. To record a decision, click **Edit intention**. Choose **Accept**, **Pause**, **Abandon**, or **Reopen**, add a note if needed, and click **Save**.
 
-Studio can show chat counts before you’ve saved any goals. Browsing alone doesn’t import messages or run AI analysis.
+*Seeing chat counts but no intentions?* If you already have a preview, ask the agent to save your selected intention as in Step 2. [Troubleshoot an empty board](docs/reference.md#why-do-i-see-chat-counts-but-no-intentions).
 
-Choose **New intention** to add a goal yourself, or [ask your agent to find goals in past chats](#analyze-past-chats).
+### Read a real example from PeekPal
 
-## Try these prompts
+[![PeekPal report with three red callouts: 1 marks the saved intention, 2 where it stands, and 3 the change from carousel to grid.](docs/images/peekpal-intentions-annotated.jpg)](docs/images/peekpal-intentions-annotated.jpg)
 
-Replace **Client** and **Server** with your project names.
+1. **Saved intention.** “Follow several live sessions at a glance” is the goal PeekPal was pursuing.
+2. **Where it stands.** The Mac app shows eight sessions side by side. Whether readers can follow all eight at a glance is still untested.
+3. **What changed.** PeekPal replaced the carousel with a grid.
 
-### Create a group
+To read the original message behind a change, go back to the project board in Studio and choose **Source prompts**. Search for a term from the intention, such as “grid” in this example.
 
-> Use ProjectTrail to group Client and Server under Playback and open it in Studio.
+## Go further
 
-### Print or export a PDF
+[Read the board and troubleshoot empty views](docs/reference.md#read-the-board) · [Trace a decision or verify delivery](docs/reference.md#trace-a-decision) · [Group projects](docs/reference.md#group-related-projects) · [Export a PDF](docs/reference.md#export-a-project-or-group) · [Privacy, storage and recovery](docs/reference.md#storage-and-recovery)
 
-> Use ProjectTrail to export the PeekPal group as a PDF.
+## License
 
-Replace **PeekPal** with your saved group name. To [print from Studio](docs/reference.md#export-a-project-or-group), open a project or group and choose **Export PDF** → **Print / Save as PDF**. Select A4 and turn off browser headers and footers.
-
-The report includes all active intentions, even when the board is filtered. Studio chooses the timeline scale automatically. Raw source prompts are excluded.
-
-### Analyze past chats
-
-ProjectTrail can [import history](docs/reference.md#import-history) from either source independently.
-
-- **Codex** — ProjectTrail connects to the running local Codex App Server first. If the connection or read fails, it retries through the Codex CLI.
-- **Claude Code** — ProjectTrail reads local transcript files directly. You don’t need Codex or the Claude Code CLI.
-
-If one source is unavailable, ProjectTrail imports from the other and reports the gap. If neither is available, your saved history stays unchanged.
-
-When you request an [intention analysis](docs/reference.md#what-an-intention-analysis-reads), your agent finds goals in chats and available `.docs/reqs/` requirements. A documented team goal needs no personal chat. Team-only titles carry a label in their own language, such as [Team] or 【团队】. Only human messages establish what you personally wanted or accepted.
-
-**How it evolved** preserves the original idea, why it changed, where the assistant misunderstood it and how you responded. Ideas count even if nobody wrote a requirement or built anything. **Outcome** and **Where it stands** are best effort. Unclear directions get the label `Unresolved`. The reviewer checks every label against the visible text. Ask separately to verify delivery against Done reports and Git. Within each topic, the timeline orders personal prompts and team requirements by first date. Ask for chat only to exclude repository evidence.
-
-**One project**
-
-> Use ProjectTrail to read Client’s chat history and suggest intentions. Show the messages behind each suggestion.
-
-**A whole group**
-
-> Use ProjectTrail to analyze each project in Playback, then summarize the group. Why did we want to save playback progress? How did our thinking about automatic resume change?
-
-### Ask about saved work
-
-You can ask follow-up questions without importing more chats.
-
-- Where did we leave off in Playback? Which decisions are still open?
-- When did I first ask Client to resume playback? Show me the original request.
-- Did I accept resume on launch or just approve the design? Show me the evidence.
-- Which goals did I pause in Server, and why?
-
-**Privacy.** Studio saves imported messages in plain text under `~/.project-trail/` by default. When you request an analysis, your agent receives the selected messages.
-
-[History and missing dates](docs/reference.md#import-history) · [Memory extraction research](docs/memory-extraction.md) · [Storage and lock recovery](docs/reference.md#storage-and-recovery) · [Full reference](docs/reference.md) · [Design PDF](docs/design/Project-Intentions.pdf)
+[MIT License](LICENSE)
